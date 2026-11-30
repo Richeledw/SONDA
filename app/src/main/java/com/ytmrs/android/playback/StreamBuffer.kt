@@ -101,6 +101,7 @@ class StreamBuffer(
     private val refusedFlag = AtomicBoolean(false)
 
     private val urlRef = AtomicReference(initialUrl)
+    val createdAtMs: Long = System.currentTimeMillis()
     private val refreshCount = AtomicInteger(0)
     private val urlMutex = Mutex()
 
@@ -113,7 +114,7 @@ class StreamBuffer(
         .build()
 
     fun start() {
-        if (downloadJob != null || nBlocks == 0) return
+        if (downloadJob?.isActive == true || nBlocks == 0) return
         Log.d(TAG, "StreamBuffer inicio: $nBlocks bloques ($totalBytes bytes, limit=$limitBlocks, ua=${userAgent.take(32)}...)")
         downloadJob = scope.launch {
             val workers = List(WORKERS) { workerIdx ->
@@ -124,12 +125,17 @@ class StreamBuffer(
     }
 
     fun liftLimit() {
+        val needRestart: Boolean
         synchronized(lock) {
             if (limitBlocks < nBlocks) {
                 limitBlocks = nBlocks
                 Log.d(TAG, "StreamBuffer: prefetch promovido a descarga completa ($nBlocks bloques)")
                 lock.notifyAll()
             }
+            needRestart = !cancelled && errorMsg == null && downloadJob?.isActive != true && fetchedCount < nBlocks
+        }
+        if (needRestart) {
+            start()
         }
     }
 

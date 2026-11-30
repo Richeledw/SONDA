@@ -100,6 +100,9 @@ class YtmPlaybackService : MediaSessionService() {
     private val recentTrackIds = LinkedHashSet<String>()
     private var lastSavedAtMs = 0L
     private var hasPreparedMedia = false
+    private var lastRetriedTrackId: String? = null
+    private var retryCountForTrack = 0
+    private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
 
     private var mediaSession: MediaSession? = null
 
@@ -145,6 +148,7 @@ class YtmPlaybackService : MediaSessionService() {
         exoPlayer.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 PlaybackStateBus._state.update { it.copy(isPlaying = isPlaying) }
+                updateWifiLock(isPlaying)
                 if (!isPlaying) {
                     persistStateAsync()
                 }
@@ -174,14 +178,22 @@ class YtmPlaybackService : MediaSessionService() {
             override fun onPlayerError(error: PlaybackException) {
                 val track = PlaybackStateBus._state.value.currentTrack
                 val curPos = exoPlayer.currentPosition.coerceAtLeast(0L)
-                Log.e(TAG, "ExoPlayer error en ${track?.id}: ${error.message}", error)
-                if (track != null && currentBuffer?.isRefused() == true) {
-                    Log.w(TAG, "Reintentando ${track.id} con VISIONOS HLS 234 tras 403")
+                Log.e(TAG, "ExoPlayer error en ${track?.id} (code=${error.errorCodeName}): ${error.message}", error)
+                if (track != null && lastRetriedTrackId != track.id) {
+                    lastRetriedTrackId = track.id
+                    retryCountForTrack = 0
+                }
+                if (track != null && currentBuffer?.isRefused() == true && retryCountForTrack < 2) {
+                    retryCountForTrack++
+                    Log.w(TAG, "Reintentando ${track.id} con VISIONOS HLS 234 tras 403 (intento $retryCountForTrack)")
                     visionosHlsSession.set(true)
-                    startCurrentTrack(resumeAtMs = curPos, autoPlay = true)
-                } else if (track != null && isUrlExpiredOrNetworkError(error)) {
-                    Log.w(TAG, "URL expirada/error tras pausa larga en ${track.id}; re-resolviendo stream en ${curPos}ms")
-                    startCurrentTrack(resumeAtMs = curPos, autoPlay = true)
+                    startCurrentTrack(resumeAtMs = curPos, autoPlay = true, isRetry = true)
+                } else if (track != null && isUrlExpiredOrNetworkError(error) && retryCountForTrack < 2) {
+                    retryCountForTrack++
+                    Log.w(TAG, "Stream interrumpido/expirado en ${track.id}; re-resolviendo en ${curPos}ms (intento $retryCountForTrack)")
+                    prefetchedSlot?.second?.cancel()
+                    prefetchedSlot = null
+                    startCurrentTrack(resumeAtMs = curPos, autoPlay = true, isRetry = true)
                 } else {
                     PlaybackStateBus._state.update {
                         it.copy(
@@ -524,6 +536,7 @@ class YtmPlaybackService : MediaSessionService() {
         prefetchedSlot?.second?.cancel()
         prefetchedSlot = null
         hasPreparedMedia = false
+        updateWifiLock(false)
         stopForeground(STOP_FOREGROUND_REMOVE)
         mediaSession?.run {
             release()
@@ -618,8 +631,12 @@ class YtmPlaybackService : MediaSessionService() {
         }
     }
 
-    private fun startCurrentTrack(resumeAtMs: Long, autoPlay: Boolean) {
+    private fun startCurrentTrack(resumeAtMs: Long, autoPlay: Boolean, isRetry: Boolean = false) {
         val track = playbackQueue.current() ?: return
+        if (!isRetry) {
+            lastRetriedTrackId = track.id
+            retryCountForTrack = 0
+        }
         if (!track.isEpisode && PlaybackStateBus._state.value.playbackSpeed != 1.0f) {
             exoPlayer.setPlaybackSpeed(1.0f)
             PlaybackStateBus._state.update { it.copy(playbackSpeed = 1.0f) }
@@ -769,10 +786,12 @@ class YtmPlaybackService : MediaSessionService() {
         autoPlay: Boolean,
     ) {
         val pre = prefetchedSlot
-        val buffer = if (pre != null && pre.first == track.id && pre.second.isUsable()) {
+        val preFresh = pre != null && pre.first == track.id && pre.second.isUsable() &&
+            (System.currentTimeMillis() - pre.second.createdAtMs) < 180_000L
+        val buffer = if (preFresh) {
             Log.d(TAG, "Usando stream precargado para ${track.id}")
             prefetchedSlot = null
-            pre.second.also { it.liftLimit() }
+            pre!!.second.also { it.liftLimit() }
         } else {
             pre?.second?.cancel()
             prefetchedSlot = null
@@ -854,6 +873,10 @@ class YtmPlaybackService : MediaSessionService() {
                     refreshUrl = {
                         visionOs.audioStream(track.id, ytmApi.visitorData(forceFresh = true), opus = info.opus).url
                     },
+                    onRefused403 = {
+                        visionosHlsSession.set(true)
+                        Log.w(TAG, "Prefetch visionOS 403; activando HLS 234 para la sesión")
+                    },
                 )
                 prefetchedSlot?.second?.cancel()
                 prefetchedSlot = track.id to buf
@@ -865,9 +888,36 @@ class YtmPlaybackService : MediaSessionService() {
         }
     }
 
+    private fun updateWifiLock(acquire: Boolean) {
+        try {
+            if (acquire) {
+                if (wifiLock == null) {
+                    val wm = applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
+                    @Suppress("DEPRECATION")
+                    val mode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                        android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                    } else {
+                        android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                    }
+                    wifiLock = wm?.createWifiLock(mode, "SONDA:PlaybackWifiLock")?.apply {
+                        setReferenceCounted(false)
+                    }
+                }
+                if (wifiLock?.isHeld == false) wifiLock?.acquire()
+            } else {
+                if (wifiLock?.isHeld == true) wifiLock?.release()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "WifiLock error: ${e.message}")
+        }
+    }
+
     private fun isUrlExpiredOrNetworkError(error: PlaybackException): Boolean {
         return error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
             error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+            error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ||
+            error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT ||
+            error.errorCode == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE ||
             error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED
     }
 
