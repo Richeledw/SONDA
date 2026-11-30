@@ -3,9 +3,13 @@ package com.ytmrs.android.ui
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -58,12 +62,15 @@ fun GoogleLoginScreen(
     val accent = LocalYtmAccent.current
     var loading by remember { mutableStateOf(true) }
     var completed by remember { mutableStateOf(false) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
     fun tryCaptureSession(url: String?) {
         if (completed || url == null) return
-        if (!url.startsWith(MUSIC_ORIGIN)) return
+        if (!url.startsWith(MUSIC_ORIGIN) && !url.startsWith(YOUTUBE_ORIGIN)) return
 
         val cm = CookieManager.getInstance()
+        cm.flush()
         val musicCookies = cm.getCookie(MUSIC_ORIGIN)
         val ytCookies = cm.getCookie(YOUTUBE_ORIGIN)
         val merged = SessionStore.mergeCookies(ytCookies, musicCookies)
@@ -71,6 +78,20 @@ fun GoogleLoginScreen(
             completed = true
             sessionStore.saveSession(merged)
             onLoginSuccess()
+        }
+    }
+
+    fun resetCookiesAndReload() {
+        loadError = null
+        loading = true
+        val cm = CookieManager.getInstance()
+        cm.removeAllCookies {
+            cm.flush()
+            webViewRef?.apply {
+                clearCache(true)
+                clearHistory()
+                loadUrl(LOGIN_URL)
+            }
         }
     }
 
@@ -110,6 +131,18 @@ fun GoogleLoginScreen(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
                 color = YtmColors.Text,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "Reiniciar",
+                fontFamily = YtmFonts.Inter,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                color = YtmColors.TextDim,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { resetCookiesAndReload() }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
 
@@ -126,16 +159,23 @@ fun GoogleLoginScreen(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
                     WebView(ctx).apply {
+                        webViewRef = this
                         val cm = CookieManager.getInstance()
                         cm.setAcceptCookie(true)
                         cm.setAcceptThirdPartyCookies(this, true)
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.databaseEnabled = true
+                        settings.javaScriptCanOpenWindowsAutomatically = true
+                        settings.userAgentString = settings.userAgentString
+                            .replace("; wv)", ")")
+                            .replace(Regex("Version/[0-9.]+ "), "")
 
+                        webChromeClient = WebChromeClient()
                         webViewClient = object : WebViewClient() {
                             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                 loading = true
+                                loadError = null
                                 tryCaptureSession(url)
                             }
 
@@ -145,18 +185,97 @@ fun GoogleLoginScreen(
                                 tryCaptureSession(url)
                             }
 
+                            override fun onReceivedError(
+                                view: WebView?,
+                                request: WebResourceRequest?,
+                                error: WebResourceError?,
+                            ) {
+                                if (request?.isForMainFrame == true) {
+                                    loading = false
+                                    loadError = error?.description?.toString()
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: "No se pudo completar la verificación de inicio de sesión."
+                                }
+                            }
+
                             override fun shouldOverrideUrlLoading(
                                 view: WebView?,
                                 request: WebResourceRequest?,
                             ): Boolean {
-                                tryCaptureSession(request?.url?.toString())
-                                return false
+                                val nextUrl = request?.url?.toString() ?: return false
+                                tryCaptureSession(nextUrl)
+                                return !(nextUrl.startsWith("https://") || nextUrl.startsWith("http://"))
                             }
                         }
                         loadUrl(LOGIN_URL)
                     }
                 },
             )
+
+            loadError?.let { msg ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(YtmColors.Bg)
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = "No se pudo iniciar sesión",
+                            fontFamily = YtmFonts.Inter,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = YtmColors.Text,
+                        )
+                        Text(
+                            text = msg,
+                            fontFamily = YtmFonts.Inter,
+                            fontSize = 13.5.sp,
+                            color = YtmColors.TextDim,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(YtmColors.Text)
+                                    .clickable {
+                                        loadError = null
+                                        loading = true
+                                        webViewRef?.reload()
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                            ) {
+                                Text(
+                                    text = "Reintentar",
+                                    fontFamily = YtmFonts.Inter,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.5.sp,
+                                    color = YtmColors.OnText,
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(Color.White.copy(alpha = 0.12f))
+                                    .clickable { resetCookiesAndReload() }
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                            ) {
+                                Text(
+                                    text = "Limpiar cookies",
+                                    fontFamily = YtmFonts.Inter,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 13.5.sp,
+                                    color = YtmColors.Text,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
