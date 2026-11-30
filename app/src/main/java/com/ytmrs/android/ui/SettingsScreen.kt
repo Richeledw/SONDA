@@ -582,15 +582,20 @@ fun SettingsScreen(
                         }
                     }
 
-                    SettingsSection.CONNECTIONS -> item {
-                        SettingsCard {
-                            SettingToggleRow(
-                                title = "SponsorBlock",
-                                desc = "Omite segmentos no musicales cuando están disponibles.",
-                                checked = settings.sponsorBlock,
-                                accent = accent,
-                                onCheckedChange = { v -> onUpdateSettings { it.copy(sponsorBlock = v) } },
-                            )
+                    SettingsSection.CONNECTIONS -> {
+                        item {
+                            SettingsCard {
+                                SettingToggleRow(
+                                    title = "SponsorBlock",
+                                    desc = "Omite segmentos no musicales cuando están disponibles.",
+                                    checked = settings.sponsorBlock,
+                                    accent = accent,
+                                    onCheckedChange = { v -> onUpdateSettings { it.copy(sponsorBlock = v) } },
+                                )
+                            }
+                        }
+                        item {
+                            SpotifyImportSection(accent = accent)
                         }
                     }
 
@@ -1104,6 +1109,337 @@ private fun SettingStepperRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Text("+", color = YtmColors.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpotifyImportSection(accent: Color) {
+    val context = LocalContext.current
+    val spDc by com.ytmrs.android.transfer.SpotifyImporter.spDc.collectAsStateWithLifecycle()
+    val transferState by com.ytmrs.android.transfer.SpotifyImporter.state.collectAsStateWithLifecycle()
+    var showTransferDialog by remember { mutableStateOf(false) }
+    var showLoginDialog by remember { mutableStateOf(false) }
+    var playlistLink by remember { mutableStateOf("") }
+
+    Text(
+        text = "Importar",
+        fontFamily = YtmFonts.Inter,
+        fontWeight = FontWeight.Bold,
+        fontSize = 15.sp,
+        color = YtmColors.Text,
+        modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+    )
+    SettingsCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF1DB954)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "S",
+                    fontFamily = YtmFonts.Inter,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 18.sp,
+                    color = Color.Black,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Transferir desde Spotify",
+                    fontFamily = YtmFonts.Inter,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp,
+                    color = YtmColors.Text,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "Copia tus canciones favoritas o cualquier lista a SONDA. La transferencia se hace en segundo plano.",
+                    fontFamily = YtmFonts.Inter,
+                    fontSize = 12.5.sp,
+                    color = YtmColors.TextDim,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(YtmColors.Text)
+                    .clickable { showTransferDialog = true }
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+            ) {
+                Text(
+                    text = "Abrir",
+                    fontFamily = YtmFonts.Inter,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    color = YtmColors.OnText,
+                )
+            }
+        }
+
+        SettingDivider()
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Cuenta de Spotify",
+                    fontFamily = YtmFonts.Inter,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp,
+                    color = YtmColors.Text,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = if (spDc != null) {
+                        "Sesión iniciada. Listas privadas y canciones favoritas habilitadas."
+                    } else {
+                        "Sin iniciar sesión. Necesario para tus canciones favoritas y listas privadas. Las listas públicas funcionan sin iniciar sesión."
+                    },
+                    fontFamily = YtmFonts.Inter,
+                    fontSize = 12.5.sp,
+                    color = YtmColors.TextDim,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (spDc != null) Color.White.copy(alpha = 0.12f) else YtmColors.Text)
+                    .clickable {
+                        if (spDc != null) {
+                            com.ytmrs.android.transfer.SpotifyImporter.signOut(context)
+                        } else {
+                            showLoginDialog = true
+                        }
+                    }
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+            ) {
+                Text(
+                    text = if (spDc != null) "Cerrar sesión" else "Iniciar sesión en Spotify",
+                    fontFamily = YtmFonts.Inter,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.5.sp,
+                    color = if (spDc != null) YtmColors.Text else YtmColors.OnText,
+                )
+            }
+        }
+    }
+
+    if (showTransferDialog) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { showTransferDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xFF1A181F))
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = "Transferir desde Spotify",
+                    fontFamily = YtmFonts.Inter,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    color = YtmColors.Text,
+                )
+                Text(
+                    text = "Pega el enlace de una lista pública (sin iniciar sesión) o importa tus favoritas si iniciaste sesión.",
+                    fontFamily = YtmFonts.Inter,
+                    fontSize = 12.5.sp,
+                    color = YtmColors.TextDim,
+                )
+                androidx.compose.foundation.text.BasicTextField(
+                    value = playlistLink,
+                    onValueChange = { playlistLink = it },
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        fontFamily = YtmFonts.Inter,
+                        fontSize = 13.5.sp,
+                        color = YtmColors.Text,
+                    ),
+                    cursorBrush = SolidColor(accent),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                    decorationBox = { inner ->
+                        if (playlistLink.isEmpty()) {
+                            Text(
+                                text = "https://open.spotify.com/playlist/...",
+                                fontFamily = YtmFonts.Inter,
+                                fontSize = 13.5.sp,
+                                color = YtmColors.TextFaint,
+                            )
+                        }
+                        inner()
+                    },
+                )
+
+                when (val st = transferState) {
+                    is com.ytmrs.android.transfer.SpotifyTransferState.Running -> {
+                        Text(
+                            text = if (st.total > 0) {
+                                "Importando ${st.playlistName}: ${st.processed}/${st.total} (${st.matched} encontradas)"
+                            } else {
+                                st.playlistName
+                            },
+                            fontFamily = YtmFonts.Inter,
+                            fontSize = 12.5.sp,
+                            color = accent,
+                        )
+                    }
+                    is com.ytmrs.android.transfer.SpotifyTransferState.Completed -> {
+                        Text(
+                            text = "Listo: ${st.matched} de ${st.total} canciones importadas en '${st.playlistName}'.",
+                            fontFamily = YtmFonts.Inter,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.5.sp,
+                            color = Color(0xFF4ADE80),
+                        )
+                    }
+                    is com.ytmrs.android.transfer.SpotifyTransferState.Error -> {
+                        Text(
+                            text = st.message,
+                            fontFamily = YtmFonts.Inter,
+                            fontSize = 12.5.sp,
+                            color = Color(0xFFF87171),
+                        )
+                    }
+                    else -> Unit
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (spDc != null) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color.White.copy(alpha = 0.10f))
+                                .clickable {
+                                    com.ytmrs.android.transfer.SpotifyImporter.startTransfer(context, "liked")
+                                }
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                        ) {
+                            Text(
+                                text = "Favoritas",
+                                fontFamily = YtmFonts.Inter,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.5.sp,
+                                color = YtmColors.Text,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.White.copy(alpha = 0.10f))
+                            .clickable { showTransferDialog = false }
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                    ) {
+                        Text(
+                            text = "Cerrar",
+                            fontFamily = YtmFonts.Inter,
+                            fontSize = 13.sp,
+                            color = YtmColors.Text,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(YtmColors.Text)
+                            .clickable {
+                                com.ytmrs.android.transfer.SpotifyImporter.startTransfer(context, playlistLink)
+                            }
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                    ) {
+                        Text(
+                            text = "Importar",
+                            fontFamily = YtmFonts.Inter,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            color = YtmColors.OnText,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showLoginDialog) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { showLoginDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(520.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(YtmColors.Bg),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(YtmColors.Surface)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Iniciar sesión en Spotify",
+                        fontFamily = YtmFonts.Inter,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.5.sp,
+                        color = YtmColors.Text,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "Cerrar",
+                        fontFamily = YtmFonts.Inter,
+                        fontSize = 13.sp,
+                        color = YtmColors.TextDim,
+                        modifier = Modifier.clickable { showLoginDialog = false },
+                    )
+                }
+                androidx.compose.ui.viewinterop.AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        android.webkit.WebView(ctx).apply {
+                            val cm = android.webkit.CookieManager.getInstance()
+                            cm.setAcceptCookie(true)
+                            cm.setAcceptThirdPartyCookies(this, true)
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            webViewClient = object : android.webkit.WebViewClient() {
+                                override fun onPageFinished(view: android.webkit.WebView?, url: String?) {
+                                    cm.flush()
+                                    val cookies = cm.getCookie("https://open.spotify.com") ?: ""
+                                    val spDcCookie = cookies.split(';')
+                                        .map { it.trim() }
+                                        .firstOrNull { it.startsWith("sp_dc=") }
+                                        ?.removePrefix("sp_dc=")
+                                    if (!spDcCookie.isNullOrBlank()) {
+                                        com.ytmrs.android.transfer.SpotifyImporter.saveSpDc(ctx, spDcCookie)
+                                        showLoginDialog = false
+                                    }
+                                }
+                            }
+                            loadUrl("https://accounts.spotify.com/en/login?continue=https%3A%2F%2Fopen.spotify.com%2F")
+                        }
+                    },
+                )
             }
         }
     }

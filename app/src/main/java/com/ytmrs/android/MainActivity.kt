@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         com.ytmrs.android.network.SharedHttpClient.init(applicationContext)
         com.ytmrs.android.ui.EpisodeProgressStore.init(applicationContext)
+        com.ytmrs.android.transfer.SpotifyImporter.init(applicationContext)
         val isResetOnboarding = intent?.getBooleanExtra("reset_onboarding", false) == true
         val fromMediaSession = intent?.getBooleanExtra("from_media_session", false) == true
         val isColdStart = coldStartPending
