@@ -803,7 +803,7 @@ class YtmPlaybackService : MediaSessionService() {
         val preFresh = pre != null && pre.first == track.id && pre.second.isUsable() &&
             (System.currentTimeMillis() - pre.second.createdAtMs) < 180_000L
         val buffer = if (preFresh) {
-            com.ytmrs.android.diag.SondaLogBuffer.i(TAG, "Transición ${track.id}: usando stream precargado (${pre!!.second.statsSnapshot()})")
+            com.ytmrs.android.diag.SondaLogBuffer.i(TAG, "Transición ${track.id}: usando stream precargado (${pre!!.second.detailedDiag()})")
             prefetchedSlot = null
             pre!!.second.also { it.liftLimit() }
         } else {
@@ -842,6 +842,21 @@ class YtmPlaybackService : MediaSessionService() {
         exoPlayer.setMediaSource(mediaSource, resumeAtMs)
         exoPlayer.prepare()
         exoPlayer.playWhenReady = autoPlay
+
+        if (preFresh) {
+            scope.launch {
+                for (tick in 0..15) {
+                    if (currentBuffer !== buffer) break
+                    val pos = if (hasPreparedMedia) exoPlayer.currentPosition.coerceAtLeast(0L) else 0L
+                    val buf = if (hasPreparedMedia) exoPlayer.bufferedPosition.coerceAtLeast(0L) else 0L
+                    com.ytmrs.android.diag.SondaLogBuffer.i(
+                        TAG,
+                        "PrefetchMonitor t=${tick * 2}s track=${track.id} playing=${exoPlayer.isPlaying} pos=${pos}ms buf=${buf}ms ${buffer.detailedDiag()} ${diagContext()}",
+                    )
+                    delay(2_000L)
+                }
+            }
+        }
     }
 
     private suspend fun startHls(

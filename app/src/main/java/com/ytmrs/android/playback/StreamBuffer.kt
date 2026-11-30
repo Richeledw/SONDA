@@ -103,6 +103,11 @@ class StreamBuffer(
     private val urlRef = AtomicReference(initialUrl)
     val createdAtMs: Long = System.currentTimeMillis()
     private val refreshCount = AtomicInteger(0)
+    private val activeWorkersCount = AtomicInteger(0)
+    @Volatile
+    private var lastHttpCode: Int = 0
+    @Volatile
+    private var lastBlockReport: String = "-"
     private val urlMutex = Mutex()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -162,6 +167,14 @@ class StreamBuffer(
             if (i < HEAD_BLOCKS) head += sz else rest += sz
         }
         Triple(head + rest, head, rest)
+    }
+
+    fun detailedDiag(): String {
+        val (total, head, rest) = statsSnapshot()
+        val ageSec = (System.currentTimeMillis() - createdAtMs) / 1000L
+        val kbps = if (durationMs > 0L) ((totalBytes * 8.0) / durationMs).toInt() else 0
+        val jobActive = downloadJob?.isActive == true
+        return "dl=${total}B(head=${head}B,rest=${rest}B) workers=${activeWorkersCount.get()} jobActive=$jobActive lastHttp=$lastHttpCode lastBlk=$lastBlockReport urlAge=${ageSec}s rate=${kbps}kbps opus=$opus"
     }
 
     fun readAt(pos: Long, out: ByteArray, offset: Int, length: Int): Int {
@@ -261,52 +274,60 @@ class StreamBuffer(
     }
 
     private suspend fun workerLoop(workerId: Int) {
-        while (true) {
-            val idx = claimNextBlock() ?: return
-            val rangeStart = blockStart(idx)
-            val rangeEnd = min(blockStart(idx + 1), totalBytes) - 1L
-            var ok = false
-            var lastErr = "Error descargando bloque $idx"
+        activeWorkersCount.incrementAndGet()
+        try {
+            while (true) {
+                val idx = claimNextBlock() ?: return
+                val rangeStart = blockStart(idx)
+                val rangeEnd = min(blockStart(idx + 1), totalBytes) - 1L
+                var ok = false
+                var lastErr = "Error descargando bloque $idx"
 
-            for (attempt in 0..RETRIES) {
-                if (!isUsable()) {
-                    releaseInFlight(idx)
-                    return
-                }
-                val currentUrl = urlRef.get()
-                val rangedUrl = appendRange(currentUrl, rangeStart, rangeEnd)
-                try {
-                    val bytes = fetchRange(rangedUrl)
-                    putBlock(idx, bytes)
-                    ok = true
-                    break
-                } catch (e: Http403Exception) {
-                    lastErr = "HTTP 403 en bloque $idx"
-                    com.ytmrs.android.diag.SondaLogBuffer.w(TAG, "Worker $workerId: HTTP 403 en bloque $idx (intento $attempt)")
-                    val renewed = renewUrl(currentUrl)
-                    if (!renewed) {
-                        fail("HTTP 403 rechazado tras $MAX_REFRESHES refrescos", refused = true)
+                for (attempt in 0..RETRIES) {
+                    if (!isUsable()) {
                         releaseInFlight(idx)
                         return
                     }
-                } catch (e: Exception) {
-                    lastErr = e.message ?: "Error de red"
-                    Log.w(TAG, "Worker $workerId: fallo bloque $idx intento $attempt: $lastErr")
-                    val fallback = secondHost(currentUrl)
-                    if (fallback != null && urlRef.compareAndSet(currentUrl, fallback)) {
-                        Log.w(TAG, "StreamBuffer: cambiando a segundo host googlevideo")
-                    }
-                    if (attempt < RETRIES) {
-                        delay(400L * (attempt + 1))
+                    val currentUrl = urlRef.get()
+                    val rangedUrl = appendRange(currentUrl, rangeStart, rangeEnd)
+                    try {
+                        val bytes = fetchRange(rangedUrl)
+                        lastBlockReport = "b$idx:${bytes.size}B"
+                        putBlock(idx, bytes)
+                        ok = true
+                        break
+                    } catch (e: Http403Exception) {
+                        lastErr = "HTTP 403 en bloque $idx"
+                        lastBlockReport = "b$idx:403"
+                        com.ytmrs.android.diag.SondaLogBuffer.w(TAG, "Worker $workerId: HTTP 403 en bloque $idx (intento $attempt)")
+                        val renewed = renewUrl(currentUrl)
+                        if (!renewed) {
+                            fail("HTTP 403 rechazado tras $MAX_REFRESHES refrescos", refused = true)
+                            releaseInFlight(idx)
+                            return
+                        }
+                    } catch (e: Exception) {
+                        lastErr = e.message ?: "Error de red"
+                        lastBlockReport = "b$idx:err"
+                        Log.w(TAG, "Worker $workerId: fallo bloque $idx intento $attempt: $lastErr")
+                        val fallback = secondHost(currentUrl)
+                        if (fallback != null && urlRef.compareAndSet(currentUrl, fallback)) {
+                            Log.w(TAG, "StreamBuffer: cambiando a segundo host googlevideo")
+                        }
+                        if (attempt < RETRIES) {
+                            delay(400L * (attempt + 1))
+                        }
                     }
                 }
-            }
 
-            if (!ok) {
-                releaseInFlight(idx)
-                fail(lastErr, refused = false)
-                return
+                if (!ok) {
+                    releaseInFlight(idx)
+                    fail(lastErr, refused = false)
+                    return
+                }
             }
+        } finally {
+            activeWorkersCount.decrementAndGet()
         }
     }
 
@@ -338,6 +359,7 @@ class StreamBuffer(
             .header("User-Agent", userAgent)
             .build()
         http.newCall(req).execute().use { resp ->
+            lastHttpCode = resp.code
             if (resp.code == 403) throw Http403Exception()
             if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
             return resp.body?.bytes() ?: throw IOException("Respuesta vacía")

@@ -24,10 +24,10 @@ object SondaLogBuffer {
     private val timeFmt = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
 
     private val SENSITIVE_PATTERNS = listOf(
-        Regex("""(?i)(cookie|authorization|x-goog-authuser|sapisidhash|sp_dc|password|token)\s*[:=]\s*[^\s,;]+"""),
+        Regex("""(?i)authorization\s*:\s*[^\r\n]+"""),
+        Regex("""(?i)(cookie|x-goog-authuser|sapisidhash|sp_dc|password|token)\s*[:=]\s*[^\s,;]+"""),
         Regex("""(?i)(__Secure-[A-Za-z0-9_-]+|SAPISID|APISID|HSID|SSID|SID|LSID)=[^;\s]+"""),
-        Regex("""(?i)visitorData=[^&\s]+"""),
-        Regex("""(?i)sig=[^&\s]+"""),
+        Regex("""(?i)(visitorData|sig)=[^&\s]+"""),
     )
 
     @Synchronized
