@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>SONDA - primer plano del icono adaptativo (sin filtros)</title>
+  <defs>
+    <linearGradient id="wave-gradient" x1="82" y1="0" x2="1172" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0"    stop-color="#19E6D2"/>
+      <stop offset="0.18" stop-color="#14B8FF"/>
+      <stop offset="0.34" stop-color="#4A55FF"/>
+      <stop offset="0.47" stop-color="#A63BF2"/>
+      <stop offset="0.58" stop-color="#FF3FB5"/>
+      <stop offset="0.72" stop-color="#FF5A6A"/>
+      <stop offset="0.82" stop-color="#FFA11F"/>
+      <stop offset="1"    stop-color="#FFD21F"/>
+    </linearGradient>
+  </defs>
+  <g id="onda" transform="translate(19.515,21.660) scale(0.055)">
+    <path id="cinta" d="M82,615 C163.5,615 163.5,517 245,517 C315,517 315,647 385,647 C480,647 480,423 575,423 C675,423 675,628 775,628 C852.5,628 852.5,517 930,517 C995,517 995,617 1060,617 C1116,617 1116,605 1172,605 L1172,640  C1141,640 1141,660 1110,660 C1042.5,660 1042.5,596 975,596 C882.5,596 882.5,753 790,753 C700,753 700,533 610,533 C512.5,533 512.5,733 415,733 C320,733 320,573 225,573 C153.5,573 153.5,655 82,655 Z" fill="url(#wave-gradient)"/>
+    <path id="borde-superior" d="M82,615 C163.5,615 163.5,517 245,517 C315,517 315,647 385,647 C480,647 480,423 575,423 C675,423 675,628 775,628 C852.5,628 852.5,517 930,517 C995,517 995,617 1060,617 C1116,617 1116,605 1172,605" fill="none" stroke="url(#wave-gradient)" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>

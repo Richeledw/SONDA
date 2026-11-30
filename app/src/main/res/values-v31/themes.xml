@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.YtmAndroid" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0C0A0E</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.YtmAndroid.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0C0A0E</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_wave</item>
+        <item name="postSplashScreenTheme">@style/Theme.YtmAndroid</item>
+    </style>
+</resources>

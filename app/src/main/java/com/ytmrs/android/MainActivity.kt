@@ -1,0 +1,116 @@
+package com.ytmrs.android
+
+import android.Manifest
+import android.app.ActivityManager
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import android.util.Log
+import android.view.View
+import android.view.animation.DecelerateInterpolator
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.ytmrs.android.ui.YtmApp
+
+class MainActivity : ComponentActivity() {
+    private val resetOnboardingCounter = mutableIntStateOf(0)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
+        super.onCreate(savedInstanceState)
+        com.ytmrs.android.network.SharedHttpClient.init(applicationContext)
+        com.ytmrs.android.ui.EpisodeProgressStore.init(applicationContext)
+        val isResetOnboarding = intent?.getBooleanExtra("reset_onboarding", false) == true
+        if (isResetOnboarding) {
+            resetOnboardingCounter.intValue++
+        }
+        if (savedInstanceState == null && !isResetOnboarding) {
+            splashScreen.setOnExitAnimationListener { splashViewProvider ->
+                val icon = splashViewProvider.iconView
+                val root = splashViewProvider.view
+                val anims = mutableListOf<Animator>(
+                    ObjectAnimator.ofFloat(root, View.ALPHA, 1f, 0f),
+                )
+                if (icon != null) {
+                    anims.add(ObjectAnimator.ofFloat(icon, View.SCALE_X, 1f, 1.35f))
+                    anims.add(ObjectAnimator.ofFloat(icon, View.SCALE_Y, 1f, 1.35f))
+                    anims.add(ObjectAnimator.ofFloat(icon, View.ALPHA, 1f, 0f))
+                }
+                AnimatorSet().apply {
+                    playTogether(anims)
+                    duration = 340L
+                    interpolator = DecelerateInterpolator()
+                    addListener(object : AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: Animator) {
+                            splashViewProvider.remove()
+                        }
+
+                        override fun onAnimationCancel(animation: Animator) {
+                            splashViewProvider.remove()
+                        }
+                    })
+                    start()
+                }
+            }
+        }
+        logHistoricalExitReasons()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    1001,
+                )
+            }
+        }
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        setContent {
+            YtmApp(resetOnboardingTrigger = resetOnboardingCounter.intValue)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra("reset_onboarding", false)) {
+            resetOnboardingCounter.intValue++
+        }
+    }
+
+    private fun logHistoricalExitReasons() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val am = getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return
+            val reasons = am.getHistoricalProcessExitReasons(packageName, 0, 5)
+            if (reasons.isEmpty()) {
+                Log.d("YTM", "ExitReasons: sin registros previos")
+            } else {
+                reasons.forEach { info ->
+                    Log.w(
+                        "YTM",
+                        "ExitReason: reason=${info.reason} (${info.description}) " +
+                            "status=${info.status} importance=${info.importance} " +
+                            "rss=${info.rss}KB pss=${info.pss}KB time=${info.timestamp}",
+                    )
+                }
+            }
+        }
+    }
+}

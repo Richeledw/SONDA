@@ -1,0 +1,900 @@
+package com.ytmrs.android.playback
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.util.Log
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
+import com.ytmrs.android.MainActivity
+import com.ytmrs.android.R
+import com.ytmrs.android.model.Thumb
+import com.ytmrs.android.model.Track
+import com.ytmrs.android.network.VisionOsClient
+import com.ytmrs.android.downloads.DownloadManager
+import com.ytmrs.android.network.YtmApi
+import com.ytmrs.android.ui.SettingsStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Servicio en segundo plano de Media3 (`MediaSessionService`).
+ * Dueño único de [ExoPlayer], [StreamBuffer], [PlaybackQueue] y persistencia en [PlaybackStateStore].
+ */
+@OptIn(UnstableApi::class)
+class YtmPlaybackService : MediaSessionService() {
+    companion object {
+        private const val TAG = "YTM"
+        const val CHANNEL_ID = "ytm_playback"
+        const val CMD_PLAY_LIST = "com.ytmrs.android.CMD_PLAY_LIST"
+        const val CMD_PLAY_SHUFFLED = "com.ytmrs.android.CMD_PLAY_SHUFFLED"
+        const val CMD_TOGGLE_SHUFFLE = "com.ytmrs.android.CMD_TOGGLE_SHUFFLE"
+        const val CMD_CYCLE_REPEAT = "com.ytmrs.android.CMD_CYCLE_REPEAT"
+        const val CMD_JUMP_QUEUE = "com.ytmrs.android.CMD_JUMP_QUEUE"
+        const val CMD_REMOVE_QUEUE = "com.ytmrs.android.CMD_REMOVE_QUEUE"
+        const val CMD_CLEAR_QUEUE = "com.ytmrs.android.CMD_CLEAR_QUEUE"
+        const val CMD_CLEAR_ERROR = "com.ytmrs.android.CMD_CLEAR_ERROR"
+        const val CMD_NEXT = "com.ytmrs.android.CMD_NEXT"
+        const val CMD_PREVIOUS = "com.ytmrs.android.CMD_PREVIOUS"
+        const val CMD_PLAY_NEXT = "com.ytmrs.android.CMD_PLAY_NEXT"
+        const val CMD_ADD_TO_QUEUE = "com.ytmrs.android.CMD_ADD_TO_QUEUE"
+        const val CMD_RESTORE_QUEUE = "com.ytmrs.android.CMD_RESTORE_QUEUE"
+        const val CMD_SET_SPEED = "com.ytmrs.android.CMD_SET_SPEED"
+        const val ARG_INDEX = "index"
+        const val ARG_SPEED = "speed"
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var exoPlayer: ExoPlayer
+    private lateinit var stateStore: PlaybackStateStore
+    private lateinit var settingsStore: SettingsStore
+    private lateinit var downloadManager: DownloadManager
+    private val ytmApi = YtmApi()
+    private val visionOs = VisionOsClient()
+    private val playbackQueue = PlaybackQueue()
+
+    private val visionosHlsSession = AtomicBoolean(false)
+    private var currentBuffer: StreamBuffer? = null
+    private var prefetchedSlot: Pair<String, StreamBuffer>? = null
+    private var playJob: Job? = null
+    private var prefetchJob: Job? = null
+    private var autoplayJob: Job? = null
+    private var positionJob: Job? = null
+    private var autoplayEnabled = true
+    private var filterUnreliableEnabled = true
+    private var stopOnTaskRemoved = true
+    private val recentTrackIds = LinkedHashSet<String>()
+    private var lastSavedAtMs = 0L
+    private var hasPreparedMedia = false
+
+    private var mediaSession: MediaSession? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        Log.d(TAG, "YtmPlaybackService onCreate")
+        ensureNotificationChannel()
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this)
+                .setChannelId(CHANNEL_ID)
+                .build().apply {
+                    setSmallIcon(R.drawable.ic_stat_sonda)
+                }
+        )
+
+        stateStore = PlaybackStateStore(applicationContext)
+        settingsStore = SettingsStore(applicationContext)
+        downloadManager = DownloadManager.getInstance(applicationContext)
+        scope.launch {
+            settingsStore.settings.collect { s ->
+                val turnedOn = !autoplayEnabled && s.autoplay
+                autoplayEnabled = s.autoplay
+                filterUnreliableEnabled = s.filterUnreliable
+                stopOnTaskRemoved = s.stopOnTaskRemoved
+                if (turnedOn) {
+                    maybeTopUpAutoplay()
+                }
+            }
+        }
+
+        exoPlayer = ExoPlayer.Builder(applicationContext)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(),
+                /* handleAudioFocus = */ true,
+            )
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .setHandleAudioBecomingNoisy(true)
+            .build()
+
+        exoPlayer.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                PlaybackStateBus._state.update { it.copy(isPlaying = isPlaying) }
+                if (!isPlaying) {
+                    persistStateAsync()
+                }
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                val buffering = playbackState == Player.STATE_BUFFERING
+                val dur = exoPlayer.duration.takeIf { it != C.TIME_UNSET && it > 0 }
+                    ?: PlaybackStateBus._state.value.durationMs
+                PlaybackStateBus._state.update { it.copy(isBuffering = buffering, durationMs = dur) }
+
+                if (playbackState == Player.STATE_ENDED) {
+                    Log.d(TAG, "Pista finalizada; avanzando cola (repeat=${playbackQueue.repeat})")
+                    if (playbackQueue.advance(manual = false)) {
+                        startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
+                    } else if (autoplayEnabled && playbackQueue.repeat != RepeatMode.ALL && playbackQueue.current() != null) {
+                        Log.d(TAG, "Fin de cola con autoplay activo; esperando radio para continuar")
+                        PlaybackStateBus._state.update { it.copy(isPlaying = false, isBuffering = true) }
+                        maybeTopUpAutoplay(advanceOnAppend = true)
+                    } else {
+                        PlaybackStateBus._state.update { it.copy(isPlaying = false, isBuffering = false) }
+                        persistStateAsync()
+                    }
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                val track = PlaybackStateBus._state.value.currentTrack
+                val curPos = exoPlayer.currentPosition.coerceAtLeast(0L)
+                Log.e(TAG, "ExoPlayer error en ${track?.id}: ${error.message}", error)
+                if (track != null && currentBuffer?.isRefused() == true) {
+                    Log.w(TAG, "Reintentando ${track.id} con VISIONOS HLS 234 tras 403")
+                    visionosHlsSession.set(true)
+                    startCurrentTrack(resumeAtMs = curPos, autoPlay = true)
+                } else if (track != null && isUrlExpiredOrNetworkError(error)) {
+                    Log.w(TAG, "URL expirada/error tras pausa larga en ${track.id}; re-resolviendo stream en ${curPos}ms")
+                    startCurrentTrack(resumeAtMs = curPos, autoPlay = true)
+                } else {
+                    PlaybackStateBus._state.update {
+                        it.copy(
+                            isBuffering = false,
+                            isPlaying = false,
+                            error = error.message ?: "Error de reproducción",
+                        )
+                    }
+                }
+            }
+        })
+
+        positionJob = scope.launch {
+            while (isActive) {
+                if (exoPlayer.isPlaying) {
+                    val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+                    val dur = exoPlayer.duration.takeIf { it != C.TIME_UNSET && it > 0 }
+                        ?: PlaybackStateBus._state.value.durationMs
+                    PlaybackStateBus._state.update { it.copy(positionMs = pos, durationMs = dur) }
+                    val now = System.currentTimeMillis()
+                    if (now - lastSavedAtMs >= 5_000L) {
+                        lastSavedAtMs = now
+                        persistStateAsync()
+                    }
+                }
+                delay(if (exoPlayer.isPlaying) 250L else 1000L)
+            }
+        }
+
+        val forwardingPlayer = object : ForwardingPlayer(exoPlayer) {
+            override fun getAvailableCommands(): Player.Commands {
+                return super.getAvailableCommands().buildUpon()
+                    .add(Player.COMMAND_SEEK_TO_NEXT)
+                    .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                    .add(Player.COMMAND_SEEK_TO_PREVIOUS)
+                    .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                    .build()
+            }
+
+            override fun isCommandAvailable(command: Int): Boolean {
+                return when (command) {
+                    Player.COMMAND_SEEK_TO_NEXT,
+                    Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                    Player.COMMAND_SEEK_TO_PREVIOUS,
+                    Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> true
+                    else -> super.isCommandAvailable(command)
+                }
+            }
+
+            override fun play() {
+                if (!hasPreparedMedia || exoPlayer.playbackState == Player.STATE_IDLE) {
+                    val pos = PlaybackStateBus._state.value.positionMs
+                    Log.d(TAG, "Reanudando sesión restaurada/inactiva desde ${pos}ms")
+                    startCurrentTrack(resumeAtMs = pos, autoPlay = true)
+                } else {
+                    super.play()
+                }
+            }
+
+            override fun seekTo(positionMs: Long) {
+                val safe = positionMs.coerceAtLeast(0L)
+                PlaybackStateBus._state.update { it.copy(positionMs = safe) }
+                if (hasPreparedMedia) {
+                    super.seekTo(safe)
+                }
+                persistStateAsync()
+            }
+
+            override fun seekToNext() {
+                nextTrack()
+            }
+
+            override fun seekToNextMediaItem() {
+                nextTrack()
+            }
+
+            override fun seekToPrevious() {
+                previousTrack()
+            }
+
+            override fun seekToPreviousMediaItem() {
+                previousTrack()
+            }
+        }
+
+        val openAppIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+        val callback = object : MediaSession.Callback {
+            override fun onConnect(
+                session: MediaSession,
+                controller: MediaSession.ControllerInfo,
+            ): MediaSession.ConnectionResult {
+                val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                    .add(SessionCommand(CMD_PLAY_LIST, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_PLAY_SHUFFLED, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_TOGGLE_SHUFFLE, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_CYCLE_REPEAT, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_JUMP_QUEUE, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_REMOVE_QUEUE, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_CLEAR_QUEUE, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_CLEAR_ERROR, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_NEXT, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_PREVIOUS, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_PLAY_NEXT, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_ADD_TO_QUEUE, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_RESTORE_QUEUE, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_SET_SPEED, Bundle.EMPTY))
+                    .build()
+                return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                    .setAvailableSessionCommands(sessionCommands)
+                    .build()
+            }
+
+            override fun onCustomCommand(
+                session: MediaSession,
+                controller: MediaSession.ControllerInfo,
+                customCommand: SessionCommand,
+                args: Bundle,
+            ): ListenableFuture<SessionResult> {
+                when (customCommand.customAction) {
+                    CMD_PLAY_LIST -> {
+                        val pending = PlaybackStateBus.pendingPlayList
+                        if (pending != null) {
+                            PlaybackStateBus.pendingPlayList = null
+                            playListInternal(pending.first, pending.second)
+                        }
+                    }
+                    CMD_PLAY_SHUFFLED -> {
+                        val pending = PlaybackStateBus.pendingShuffleList
+                        if (pending != null) {
+                            PlaybackStateBus.pendingShuffleList = null
+                            playShuffledInternal(pending)
+                        }
+                    }
+                    CMD_TOGGLE_SHUFFLE -> {
+                        playbackQueue.toggleShuffle()
+                        syncQueueState()
+                        playbackQueue.upcoming()?.let(::prefetchNext)
+                        persistStateAsync()
+                    }
+                    CMD_CYCLE_REPEAT -> {
+                        playbackQueue.cycleRepeat()
+                        syncQueueState()
+                        playbackQueue.upcoming()?.let(::prefetchNext)
+                        persistStateAsync()
+                    }
+                    CMD_JUMP_QUEUE -> {
+                        val idx = args.getInt(ARG_INDEX, -1)
+                        if (idx >= 0 && playbackQueue.jumpTo(idx)) {
+                            syncQueueState()
+                            startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
+                        }
+                    }
+                    CMD_REMOVE_QUEUE -> {
+                        val idx = args.getInt(ARG_INDEX, -1)
+                        if (idx >= 0 && playbackQueue.removeAt(idx)) {
+                            syncQueueState()
+                            playbackQueue.upcoming()?.let(::prefetchNext)
+                            persistStateAsync()
+                        }
+                    }
+                    CMD_CLEAR_QUEUE -> {
+                        playbackQueue.clearExceptCurrent()
+                        syncQueueState()
+                        persistStateAsync()
+                    }
+                    CMD_CLEAR_ERROR -> {
+                        PlaybackStateBus._state.update { it.copy(error = null) }
+                    }
+                    CMD_SET_SPEED -> {
+                        val speed = args.getFloat(ARG_SPEED, 1.0f).coerceIn(0.75f, 2.0f)
+                        exoPlayer.setPlaybackSpeed(speed)
+                        PlaybackStateBus._state.update { it.copy(playbackSpeed = speed) }
+                    }
+                    CMD_NEXT -> {
+                        nextTrack()
+                    }
+                    CMD_PREVIOUS -> {
+                        previousTrack()
+                    }
+                    CMD_PLAY_NEXT -> {
+                        val track = PlaybackStateBus.pendingTrackAction
+                        PlaybackStateBus.pendingTrackAction = null
+                        if (track != null) {
+                            val wasEmpty = playbackQueue.tracks.isEmpty()
+                            playbackQueue.playNext(track)
+                            syncQueueState()
+                            if (wasEmpty) {
+                                startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
+                            } else {
+                                playbackQueue.upcoming()?.let(::prefetchNext)
+                                persistStateAsync()
+                            }
+                        }
+                    }
+                    CMD_ADD_TO_QUEUE -> {
+                        val track = PlaybackStateBus.pendingTrackAction
+                        PlaybackStateBus.pendingTrackAction = null
+                        if (track != null) {
+                            val wasEmpty = playbackQueue.tracks.isEmpty()
+                            playbackQueue.enqueue(track)
+                            syncQueueState()
+                            if (wasEmpty) {
+                                startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
+                            } else {
+                                playbackQueue.upcoming()?.let(::prefetchNext)
+                                persistStateAsync()
+                            }
+                        }
+                    }
+                    CMD_RESTORE_QUEUE -> {
+                        val snap = PlaybackStateBus.pendingQueueRestore
+                        PlaybackStateBus.pendingQueueRestore = null
+                        if (snap != null) {
+                            val prevId = playbackQueue.current()?.id
+                            playbackQueue.restore(snap.tracks, snap.index, snap.shuffled, snap.repeatMode)
+                            syncQueueState()
+                            if (snap.tracks.isEmpty()) {
+                                exoPlayer.stop()
+                                exoPlayer.clearMediaItems()
+                                hasPreparedMedia = false
+                            } else if (playbackQueue.current()?.id != prevId) {
+                                startCurrentTrack(resumeAtMs = 0L, autoPlay = false)
+                            } else {
+                                playbackQueue.upcoming()?.let(::prefetchNext)
+                            }
+                            persistStateAsync()
+                        }
+                    }
+                }
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            override fun onPlaybackResumption(
+                mediaSession: MediaSession,
+                controller: MediaSession.ControllerInfo,
+            ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+                val future = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+                scope.launch {
+                    val saved = stateStore.load()
+                    if (saved == null || saved.queue.isEmpty()) {
+                        future.setException(IllegalStateException("Sin sesión previa para reanudar"))
+                        return@launch
+                    }
+                    playbackQueue.restore(saved.queue, saved.index, saved.shuffled, saved.repeatMode)
+                    syncQueueState()
+                    val track = playbackQueue.current()!!
+                    Log.d(TAG, "onPlaybackResumption: ${track.title} en ${saved.positionMs}ms")
+                    startCurrentTrack(resumeAtMs = saved.positionMs, autoPlay = true)
+                    val item = buildMediaItem(track, Uri.parse("ytm://stream/${track.id}"))
+                    future.set(
+                        MediaSession.MediaItemsWithStartPosition(
+                            listOf(item),
+                            0,
+                            saved.positionMs,
+                        )
+                    )
+                }
+                return future
+            }
+        }
+
+        mediaSession = MediaSession.Builder(this, forwardingPlayer)
+            .setSessionActivity(openAppIntent)
+            .setCallback(callback)
+            .build()
+
+        // Restaurar última sesión en pausa al iniciar el servicio (sin reproducir solo)
+        scope.launch {
+            if (playbackQueue.tracks.isEmpty()) {
+                val saved = stateStore.load()
+                if (saved != null) {
+                    playbackQueue.restore(saved.queue, saved.index, saved.shuffled, saved.repeatMode)
+                    val cur = playbackQueue.current()
+                    PlaybackStateBus._state.update {
+                        it.copy(
+                            currentTrack = cur,
+                            queue = playbackQueue.tracks,
+                            queueIndex = playbackQueue.index,
+                            shuffled = playbackQueue.shuffled,
+                            repeatMode = playbackQueue.repeat,
+                            isPlaying = false,
+                            isBuffering = false,
+                            positionMs = saved.positionMs,
+                            durationMs = (cur?.durationSec ?: 0) * 1000L,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
+        return mediaSession
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        Log.d(TAG, "onTaskRemoved(stopOnTaskRemoved=$stopOnTaskRemoved)")
+        persistStateSync()
+        if (stopOnTaskRemoved) {
+            playJob?.cancel()
+            prefetchJob?.cancel()
+            autoplayJob?.cancel()
+            currentBuffer?.cancel()
+            currentBuffer = null
+            prefetchedSlot?.second?.cancel()
+            prefetchedSlot = null
+            hasPreparedMedia = false
+            exoPlayer.pause()
+            exoPlayer.stop()
+            exoPlayer.clearMediaItems()
+            PlaybackStateBus._state.update { it.copy(isPlaying = false, isBuffering = false) }
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            pauseAllPlayersAndStopSelf()
+        } else {
+            val player = mediaSession?.player
+            if (player == null || !player.playWhenReady || player.mediaItemCount == 0) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                pauseAllPlayersAndStopSelf()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        Log.d(TAG, "YtmPlaybackService onDestroy")
+        persistStateSync()
+        playJob?.cancel()
+        prefetchJob?.cancel()
+        autoplayJob?.cancel()
+        positionJob?.cancel()
+        currentBuffer?.cancel()
+        currentBuffer = null
+        prefetchedSlot?.second?.cancel()
+        prefetchedSlot = null
+        hasPreparedMedia = false
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        mediaSession?.run {
+            release()
+            mediaSession = null
+        }
+        exoPlayer.release()
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (nm.getNotificationChannel(CHANNEL_ID) == null) {
+                val channel = NotificationChannel(
+                    CHANNEL_ID,
+                    "Reproducción de SONDA",
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply {
+                    description = "Controles multimedia de SONDA"
+                    setShowBadge(false)
+                }
+                nm.createNotificationChannel(channel)
+            }
+        }
+    }
+
+    private fun playListInternal(tracks: List<Track>, startIndex: Int) {
+        if (tracks.isEmpty()) return
+        playbackQueue.replace(tracks, startIndex)
+        syncQueueState()
+        startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
+    }
+
+    private fun playShuffledInternal(tracks: List<Track>) {
+        if (tracks.isEmpty()) return
+        if (!playbackQueue.shuffled) {
+            playbackQueue.toggleShuffle()
+        }
+        playbackQueue.replace(tracks, tracks.indices.random())
+        syncQueueState()
+        startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
+    }
+
+    private fun nextTrack() {
+        val prevIdx = playbackQueue.index
+        val ok = playbackQueue.advance(manual = true)
+        Log.d(
+            TAG,
+            "nextTrack(): ok=$ok, idx=$prevIdx->${playbackQueue.index}, size=${playbackQueue.tracks.size}, " +
+                "shuffled=${playbackQueue.shuffled}, repeat=${playbackQueue.repeat}, playerState=${exoPlayer.playbackState}",
+        )
+        if (ok) {
+            syncQueueState()
+            startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
+        }
+    }
+
+    private fun previousTrack() {
+        val pos = if (hasPreparedMedia) exoPlayer.currentPosition else PlaybackStateBus._state.value.positionMs
+        val prevIdx = playbackQueue.index
+        if (pos > 3_000L) {
+            Log.d(TAG, "previousTrack(): pos=${pos}ms > 3000ms -> seekTo(0), idx=$prevIdx")
+            exoPlayer.seekTo(0L)
+            PlaybackStateBus._state.update { it.copy(positionMs = 0L) }
+            return
+        }
+        val ok = playbackQueue.stepBack()
+        Log.d(
+            TAG,
+            "previousTrack(): pos=${pos}ms <= 3000ms, stepBack=$ok, idx=$prevIdx->${playbackQueue.index}, " +
+                "size=${playbackQueue.tracks.size}, shuffled=${playbackQueue.shuffled}, repeat=${playbackQueue.repeat}",
+        )
+        if (ok) {
+            syncQueueState()
+            startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
+        } else {
+            exoPlayer.seekTo(0L)
+            PlaybackStateBus._state.update { it.copy(positionMs = 0L) }
+        }
+    }
+
+    private fun syncQueueState() {
+        PlaybackStateBus._state.update {
+            it.copy(
+                currentTrack = playbackQueue.current(),
+                queue = playbackQueue.tracks,
+                queueIndex = playbackQueue.index,
+                shuffled = playbackQueue.shuffled,
+                repeatMode = playbackQueue.repeat,
+            )
+        }
+    }
+
+    private fun startCurrentTrack(resumeAtMs: Long, autoPlay: Boolean) {
+        val track = playbackQueue.current() ?: return
+        if (!track.isEpisode && PlaybackStateBus._state.value.playbackSpeed != 1.0f) {
+            exoPlayer.setPlaybackSpeed(1.0f)
+            PlaybackStateBus._state.update { it.copy(playbackSpeed = 1.0f) }
+        }
+        recordRecent(track.id)
+        syncQueueState()
+        maybeTopUpAutoplay()
+        playJob?.cancel()
+        PlaybackStateBus._state.update {
+            it.copy(
+                currentTrack = track,
+                isBuffering = true,
+                isPlaying = false,
+                positionMs = resumeAtMs,
+                durationMs = (track.durationSec ?: 0) * 1000L,
+                error = null,
+            )
+        }
+        persistStateAsync(overridePositionMs = resumeAtMs)
+
+        playJob = scope.launch {
+            try {
+                val localFile = downloadManager.localAudioFile(track.id)
+                if (localFile != null) {
+                    startLocalFile(track, localFile, resumeAtMs, autoPlay)
+                } else {
+                    val visitorData = ytmApi.visitorData()
+                    if (visionosHlsSession.get()) {
+                        startHls(track, visitorData, resumeAtMs, autoPlay)
+                    } else {
+                        startProgressiveOrFallback(track, visitorData, resumeAtMs, autoPlay)
+                    }
+                }
+                hasPreparedMedia = true
+                val upcoming = playbackQueue.upcoming()
+                if (upcoming != null && upcoming.id != track.id) {
+                    prefetchNext(upcoming)
+                }
+            } catch (e: VisionOsClient.RefusedException) {
+                val msg = "${e.status}: ${e.reason}"
+                Log.e(TAG, "InnerTube rechazó ${track.id}: $msg")
+                PlaybackStateBus._state.update { it.copy(isBuffering = false, isPlaying = false, error = msg) }
+            } catch (e: Exception) {
+                val msg = e.message ?: "Error al reproducir"
+                Log.e(TAG, "Error reproduciendo ${track.id}: $msg", e)
+                PlaybackStateBus._state.update { it.copy(isBuffering = false, isPlaying = false, error = msg) }
+            }
+        }
+    }
+
+    private fun recordRecent(trackId: String) {
+        recentTrackIds.remove(trackId)
+        recentTrackIds.add(trackId)
+        while (recentTrackIds.size > 60) {
+            val first = recentTrackIds.firstOrNull() ?: break
+            recentTrackIds.remove(first)
+        }
+    }
+
+    private fun maybeTopUpAutoplay(advanceOnAppend: Boolean = false) {
+        if (!autoplayEnabled || playbackQueue.repeat == RepeatMode.ALL) return
+        if (playbackQueue.remainingAfterCurrent() > 2) return
+        val seedTrack = playbackQueue.tracks.lastOrNull() ?: playbackQueue.current() ?: return
+        if (autoplayJob?.isActive == true) return
+
+        autoplayJob = scope.launch {
+            val delays = longArrayOf(2_000L, 5_000L, 10_000L)
+            var candidates: List<Track>? = null
+            for (attempt in 0..delays.size) {
+                try {
+                    candidates = ytmApi.radio(seedTrack.id, limit = 25)
+                    break
+                } catch (e: Exception) {
+                    if (attempt < delays.size) {
+                        val waitMs = delays[attempt]
+                        Log.w(TAG, "Autoplay radio(${seedTrack.id}) falló (${e.message}); reintentando en ${waitMs}ms")
+                        kotlinx.coroutines.delay(waitMs)
+                    } else {
+                        Log.e(TAG, "Autoplay radio(${seedTrack.id}) falló definitivamente tras reintentos: ${e.message}")
+                    }
+                }
+            }
+
+            val raw = candidates ?: return@launch
+            val filtered = RadioFilter.filter(
+                candidates = raw,
+                existingQueue = playbackQueue.tracks,
+                recentIds = recentTrackIds,
+                filterUnreliable = filterUnreliableEnabled,
+                seedTrack = seedTrack,
+            )
+            if (filtered.isEmpty()) {
+                Log.d(TAG, "Autoplay radio(${seedTrack.id}): sin pistas nuevas tras filtrar (${raw.size} candidatas)")
+                if (advanceOnAppend) {
+                    PlaybackStateBus._state.update { it.copy(isPlaying = false, isBuffering = false) }
+                }
+                return@launch
+            }
+            val addedCount = playbackQueue.appendRadio(filtered)
+            Log.d(TAG, "Autoplay radio(${seedTrack.id}): agregadas $addedCount pistas al final de la cola")
+            syncQueueState()
+            if (advanceOnAppend && playbackQueue.advance(manual = false)) {
+                startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
+            } else {
+                playbackQueue.upcoming()?.let(::prefetchNext)
+                persistStateAsync()
+            }
+        }
+    }
+
+    private fun buildMediaItem(track: Track, uri: Uri): MediaItem {
+        val artUri = Thumb.pick(track.thumbs, 300)?.let { Uri.parse(Thumb.sized(it, 600)) }
+        val metadata = MediaMetadata.Builder()
+            .setTitle(track.title)
+            .setArtist(track.artistLine())
+            .setAlbumTitle(track.album?.name)
+            .setArtworkUri(artUri)
+            .build()
+        return MediaItem.Builder()
+            .setMediaId(track.id)
+            .setUri(uri)
+            .setMediaMetadata(metadata)
+            .build()
+    }
+
+    private fun startLocalFile(
+        track: Track,
+        file: java.io.File,
+        resumeAtMs: Long,
+        autoPlay: Boolean,
+    ) {
+        Log.d(TAG, "Reproduciendo descarga local para ${track.id}: ${file.name}")
+        currentBuffer?.cancel()
+        currentBuffer = null
+        val mediaItem = buildMediaItem(track, Uri.fromFile(file))
+        val dsFactory = androidx.media3.datasource.DefaultDataSource.Factory(applicationContext)
+        val mediaSource = ProgressiveMediaSource.Factory(dsFactory).createMediaSource(mediaItem)
+        exoPlayer.setMediaSource(mediaSource, resumeAtMs)
+        exoPlayer.prepare()
+        exoPlayer.playWhenReady = autoPlay
+    }
+
+    private suspend fun startProgressiveOrFallback(
+        track: Track,
+        visitorData: String,
+        resumeAtMs: Long,
+        autoPlay: Boolean,
+    ) {
+        val pre = prefetchedSlot
+        val buffer = if (pre != null && pre.first == track.id && pre.second.isUsable()) {
+            Log.d(TAG, "Usando stream precargado para ${track.id}")
+            prefetchedSlot = null
+            pre.second.also { it.liftLimit() }
+        } else {
+            pre?.second?.cancel()
+            prefetchedSlot = null
+            val info = visionOs.audioStream(track.id, visitorData, opus = true)
+            StreamBuffer(
+                totalBytes = info.size,
+                durationMs = info.durationMs,
+                opus = info.opus,
+                initialUrl = info.url,
+                userAgent = info.userAgent,
+                headOnly = false,
+                refreshUrl = {
+                    visionOs.audioStream(track.id, ytmApi.visitorData(forceFresh = true), opus = info.opus).url
+                },
+                onRefused403 = {
+                    visionosHlsSession.set(true)
+                    Log.w(TAG, "visionOS file stream rechazado con 403; activando HLS 234 para la sesión")
+                },
+            )
+        }
+
+        currentBuffer?.cancel()
+        currentBuffer = buffer
+        buffer.start()
+
+        val durationMs = buffer.durationMs.takeIf { it > 0 } ?: PlaybackStateBus._state.value.durationMs
+        PlaybackStateBus._state.update { it.copy(durationMs = durationMs) }
+
+        val mediaItem = buildMediaItem(track, Uri.parse("ytm://stream/${track.id}"))
+        val mediaSource = ProgressiveMediaSource.Factory(StreamBufferDataSource.Factory(buffer))
+            .createMediaSource(mediaItem)
+
+        exoPlayer.setMediaSource(mediaSource, resumeAtMs)
+        exoPlayer.prepare()
+        exoPlayer.playWhenReady = autoPlay
+    }
+
+    private suspend fun startHls(
+        track: Track,
+        visitorData: String,
+        resumeAtMs: Long,
+        autoPlay: Boolean,
+    ) {
+        val hls = visionOs.hlsAudio(track.id, visitorData)
+        currentBuffer?.cancel()
+        currentBuffer = null
+
+        val durationMs = hls.durationMs.takeIf { it > 0 } ?: PlaybackStateBus._state.value.durationMs
+        PlaybackStateBus._state.update { it.copy(durationMs = durationMs) }
+
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent(hls.userAgent)
+            .setAllowCrossProtocolRedirects(true)
+        val mediaItem = buildMediaItem(track, Uri.parse(hls.mediaPlaylistUrl))
+        val hlsSource = HlsMediaSource.Factory(httpFactory).createMediaSource(mediaItem)
+
+        exoPlayer.setMediaSource(hlsSource, resumeAtMs)
+        exoPlayer.prepare()
+        exoPlayer.playWhenReady = autoPlay
+    }
+
+    private fun prefetchNext(track: Track) {
+        if (visionosHlsSession.get()) return
+        if (prefetchedSlot?.first == track.id && prefetchedSlot?.second?.isUsable() == true) return
+
+        prefetchJob?.cancel()
+        prefetchJob = scope.launch {
+            try {
+                Log.d(TAG, "Prefetch iniciando para ${track.id} (HEAD_BLOCKS=${StreamBuffer.HEAD_BLOCKS})")
+                val visitorData = ytmApi.visitorData()
+                val info = visionOs.audioStream(track.id, visitorData, opus = true)
+                val buf = StreamBuffer(
+                    totalBytes = info.size,
+                    durationMs = info.durationMs,
+                    opus = info.opus,
+                    initialUrl = info.url,
+                    userAgent = info.userAgent,
+                    headOnly = true,
+                    refreshUrl = {
+                        visionOs.audioStream(track.id, ytmApi.visitorData(forceFresh = true), opus = info.opus).url
+                    },
+                )
+                prefetchedSlot?.second?.cancel()
+                prefetchedSlot = track.id to buf
+                buf.start()
+                PlaybackStateBus._state.update { it.copy(prefetchedTrackId = track.id) }
+            } catch (e: Exception) {
+                Log.w(TAG, "Prefetch falló para ${track.id}: ${e.message}")
+            }
+        }
+    }
+
+    private fun isUrlExpiredOrNetworkError(error: PlaybackException): Boolean {
+        return error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
+            error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+            error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED
+    }
+
+    private fun buildSavedState(overridePositionMs: Long? = null): SavedPlaybackState? {
+        if (playbackQueue.tracks.isEmpty()) return null
+        val pos = overridePositionMs
+            ?: if (hasPreparedMedia) exoPlayer.currentPosition.coerceAtLeast(0L) else PlaybackStateBus._state.value.positionMs
+        return SavedPlaybackState(
+            queue = playbackQueue.tracks,
+            index = playbackQueue.index,
+            positionMs = pos,
+            shuffled = playbackQueue.shuffled,
+            repeatMode = playbackQueue.repeat,
+        )
+    }
+
+    private fun persistStateAsync(overridePositionMs: Long? = null) {
+        val snap = buildSavedState(overridePositionMs) ?: return
+        scope.launch(Dispatchers.IO + NonCancellable) {
+            stateStore.save(snap)
+        }
+    }
+
+    private fun persistStateSync() {
+        val snap = buildSavedState() ?: return
+        runBlocking(Dispatchers.IO) {
+            stateStore.save(snap)
+        }
+    }
+}

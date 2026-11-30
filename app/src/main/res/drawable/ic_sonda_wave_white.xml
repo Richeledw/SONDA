@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SONDA: onda blanca con extremos redondeados, sin fondo -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="110dp"
+    android:height="32.7dp"
+    android:viewportWidth="1135.5"
+    android:viewportHeight="338">
+    <group
+        android:translateX="-58"
+        android:translateY="-419">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M82,615 C163.5,615 163.5,517 245,517 C315,517 315,647 385,647 C480,647 480,423 575,423 C675,423 675,628 775,628 C852.5,628 852.5,517 930,517 C995,517 995,617 1060,617 C1116,617 1116,605 1172,605 A17.5,17.5 0 0 1 1172,640  C1141,640 1141,660 1110,660 C1042.5,660 1042.5,596 975,596 C882.5,596 882.5,753 790,753 C700,753 700,533 610,533 C512.5,533 512.5,733 415,733 C320,733 320,573 225,573 C153.5,573 153.5,655 82,655 A20,20 0 0 1 82,615 Z"/>
+    </group>
+</vector>
