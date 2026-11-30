@@ -12,7 +12,15 @@ Construida en Kotlin con Jetpack Compose y Media3 ExoPlayer. Sin WebView ni repr
 ![Platform](https://img.shields.io/badge/platform-Android%20(Disponible)%20%C2%B7%20Windows%20(Pr%C3%B3ximamente)-4A55FF?style=flat)
 ![License](https://img.shields.io/badge/license-GPL--3.0-19E6D2?style=flat)
 
-[Descargar](#descargar) · [Características](#caracteristicas) · [Capturas](#capturas) · [Instalación](#instalacion) · [Compilar desde el código](#compilar-desde-el-codigo) · [Roadmap](#roadmap) · [Contribuir](#contribuir)
+<p>
+<a href="#descargar">Descargar</a> ·
+<a href="#caracteristicas">Características</a> ·
+<a href="#capturas">Capturas</a> ·
+<a href="#instalacion">Instalación</a> ·
+<a href="#compilar-desde-el-codigo">Compilar desde el código</a> ·
+<a href="#roadmap">Roadmap</a> ·
+<a href="#contribuir">Contribuir</a>
+</p>
 
 <br />
 
