@@ -13,8 +13,8 @@ android {
         applicationId = "com.ytmrs.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.4.0"
+        versionCode = 2
+        versionName = "0.9.0-beta"
     }
 
     buildTypes {

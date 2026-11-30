@@ -167,6 +167,14 @@ fun YtmApp(
         }
     }
 
+    val reduceEffects = remember(context) {
+        val am = context.getSystemService(android.app.ActivityManager::class.java)
+        val pm = context.getSystemService(android.os.PowerManager::class.java)
+        am?.isLowRamDevice == true || pm?.isPowerSaveMode == true
+    }
+    val effectiveFrostedGlass = settings.frostedGlass && !reduceEffects
+    val effectiveAnimatedBg = settings.animatedBg && !reduceEffects
+
     var currentTab by remember { mutableStateOf(NavTab.HOME) }
     var settingsReturnTab by remember { mutableStateOf<NavTab?>(null) }
     var appliedStartTab by remember { mutableStateOf(false) }
@@ -709,7 +717,7 @@ fun YtmApp(
                     accent = accent,
                     accentControls = settings.accentControls,
                     alwaysShowSeek = settings.alwaysShowSeek,
-                    frostedGlass = settings.frostedGlass,
+                    frostedGlass = effectiveFrostedGlass,
                     hazeState = hazeState,
                     onOpenNowPlaying = {
                         if (playerState.currentTrack != null) {
@@ -732,7 +740,7 @@ fun YtmApp(
                     currentTab = currentTab,
                     accent = accent,
                     hazeState = hazeState,
-                    blurEnabled = settings.frostedGlass,
+                    blurEnabled = effectiveFrostedGlass,
                     onSelectTab = {
                         currentTab = it
                         libraryDetailOpen = false
@@ -757,7 +765,7 @@ fun YtmApp(
                     lyricsOffsetMs = settings.lyricsOffsetMs,
                     showTranslation = settings.showTranslation,
                     translationScale = settings.translationScale,
-                    animatedBg = settings.animatedBg,
+                    animatedBg = effectiveAnimatedBg,
                     bgSpeed = settings.bgSpeed,
                     rating = ratingState,
                     initialTab = nowPlayingInitialTab,
@@ -798,7 +806,7 @@ fun YtmApp(
                 displayName = effectiveName,
                 photoModel = effectivePhoto,
                 hazeState = hazeState,
-                blurEnabled = settings.frostedGlass,
+                blurEnabled = effectiveFrostedGlass,
                 onDismiss = { profileDrawerOpen = false },
                 onEditProfileClick = { editProfileOpen = true },
                 onSignInClick = { loginOpen = true },
