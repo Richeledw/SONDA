@@ -33,7 +33,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +59,7 @@ import com.ytmrs.android.theme.StringsEs
 import com.ytmrs.android.theme.YtmColors
 import com.ytmrs.android.theme.YtmFonts
 import com.ytmrs.android.theme.YtmRadii
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 enum class SettingsSection(val title: String, val glyph: String) {
@@ -631,33 +634,210 @@ fun SettingsScreen(
                         }
                     }
 
-                    SettingsSection.ABOUT -> item {
-                        SettingsCard {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.ic_sonda_logo),
-                                    contentDescription = "SONDA",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(10.dp)),
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = "SONDA · v0.4.0",
-                                        fontFamily = YtmFonts.Inter,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
-                                        color = YtmColors.Text,
+                    SettingsSection.ABOUT -> {
+                        item {
+                            val context = LocalContext.current
+                            val scope = rememberCoroutineScope()
+                            val updateState by com.ytmrs.android.update.AppUpdater.state.collectAsStateWithLifecycle()
+                            val verName = remember { com.ytmrs.android.update.AppUpdater.currentVersionName(context) }
+
+                            SettingsCard {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.ic_sonda_logo),
+                                        contentDescription = "SONDA",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .clip(RoundedCornerShape(10.dp)),
                                     )
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        text = "Basado en el proyecto original ytm-rs (github.com/grapedjuice/ytm-rs, GPL-3.0).",
-                                        fontFamily = YtmFonts.Inter,
-                                        fontSize = 13.sp,
-                                        color = YtmColors.TextDim,
-                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Column {
+                                        Text(
+                                            text = "SONDA · v$verName",
+                                            fontFamily = YtmFonts.Inter,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp,
+                                            color = YtmColors.Text,
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = "Basado en el proyecto original ytm-rs (github.com/grapedjuice/ytm-rs, GPL-3.0).",
+                                            fontFamily = YtmFonts.Inter,
+                                            fontSize = 13.sp,
+                                            color = YtmColors.TextDim,
+                                        )
+                                    }
+                                }
+                                SettingDivider()
+                                when (val st = updateState) {
+                                    is com.ytmrs.android.update.UpdateUiState.Idle,
+                                    is com.ytmrs.android.update.UpdateUiState.UpToDate -> {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = if (st is com.ytmrs.android.update.UpdateUiState.UpToDate) {
+                                                    "Ya tienes la última versión."
+                                                } else {
+                                                    "Actualizaciones"
+                                                },
+                                                fontFamily = YtmFonts.Inter,
+                                                fontSize = 13.5.sp,
+                                                color = YtmColors.TextDim,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .background(Color.White.copy(alpha = 0.10f))
+                                                    .clickable {
+                                                        scope.launch {
+                                                            com.ytmrs.android.update.AppUpdater.checkForUpdate(context)
+                                                        }
+                                                    }
+                                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                            ) {
+                                                Text(
+                                                    text = "Buscar",
+                                                    fontFamily = YtmFonts.Inter,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = 13.sp,
+                                                    color = YtmColors.Text,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    is com.ytmrs.android.update.UpdateUiState.Checking -> {
+                                        Text(
+                                            text = "Buscando actualizaciones...",
+                                            fontFamily = YtmFonts.Inter,
+                                            fontSize = 13.5.sp,
+                                            color = YtmColors.TextDim,
+                                        )
+                                    }
+                                    is com.ytmrs.android.update.UpdateUiState.Available -> {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = "Nueva versión ${st.release.tagName} disponible",
+                                                fontFamily = YtmFonts.Inter,
+                                                fontWeight = FontWeight.Medium,
+                                                fontSize = 13.5.sp,
+                                                color = YtmColors.Text,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .background(YtmColors.Text)
+                                                    .clickable {
+                                                        scope.launch {
+                                                            com.ytmrs.android.update.AppUpdater.downloadAndInstall(context, st.release)
+                                                        }
+                                                    }
+                                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                            ) {
+                                                Text(
+                                                    text = "Instalar",
+                                                    fontFamily = YtmFonts.Inter,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = 13.sp,
+                                                    color = YtmColors.OnText,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    is com.ytmrs.android.update.UpdateUiState.Downloading -> {
+                                        Text(
+                                            text = "Descargando ${(st.progress * 100).roundToInt()}%...",
+                                            fontFamily = YtmFonts.Inter,
+                                            fontSize = 13.5.sp,
+                                            color = YtmColors.Text,
+                                        )
+                                    }
+                                    is com.ytmrs.android.update.UpdateUiState.Installing -> {
+                                        Text(
+                                            text = "Instalando actualización...",
+                                            fontFamily = YtmFonts.Inter,
+                                            fontSize = 13.5.sp,
+                                            color = YtmColors.Text,
+                                        )
+                                    }
+                                    is com.ytmrs.android.update.UpdateUiState.NeedsPermission -> {
+                                        Text(
+                                            text = "Permite instalar aplicaciones desconocidas para SONDA e inténtalo de nuevo.",
+                                            fontFamily = YtmFonts.Inter,
+                                            fontSize = 13.sp,
+                                            color = YtmColors.TextDim,
+                                        )
+                                    }
+                                    is com.ytmrs.android.update.UpdateUiState.ReadyToLaunch -> {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = st.message,
+                                                fontFamily = YtmFonts.Inter,
+                                                fontSize = 13.5.sp,
+                                                color = YtmColors.Text,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .background(YtmColors.Text)
+                                                    .clickable { com.ytmrs.android.update.AppUpdater.relaunchApp(context) }
+                                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                            ) {
+                                                Text(
+                                                    text = "Abrir SONDA",
+                                                    fontFamily = YtmFonts.Inter,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = 13.sp,
+                                                    color = YtmColors.OnText,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    is com.ytmrs.android.update.UpdateUiState.Error -> {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = st.message,
+                                                fontFamily = YtmFonts.Inter,
+                                                fontSize = 12.5.sp,
+                                                color = YtmColors.TextDim,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .background(Color.White.copy(alpha = 0.10f))
+                                                    .clickable {
+                                                        scope.launch {
+                                                            com.ytmrs.android.update.AppUpdater.checkForUpdate(context)
+                                                        }
+                                                    }
+                                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                            ) {
+                                                Text(
+                                                    text = "Reintentar",
+                                                    fontFamily = YtmFonts.Inter,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = 12.5.sp,
+                                                    color = YtmColors.Text,
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
