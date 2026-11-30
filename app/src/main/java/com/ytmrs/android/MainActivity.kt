@@ -26,6 +26,11 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.ytmrs.android.ui.YtmApp
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        @Volatile
+        private var coldStartPending = true
+    }
+
     private val resetOnboardingCounter = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,35 +39,44 @@ class MainActivity : ComponentActivity() {
         com.ytmrs.android.network.SharedHttpClient.init(applicationContext)
         com.ytmrs.android.ui.EpisodeProgressStore.init(applicationContext)
         val isResetOnboarding = intent?.getBooleanExtra("reset_onboarding", false) == true
+        val fromMediaSession = intent?.getBooleanExtra("from_media_session", false) == true
+        val isColdStart = coldStartPending
+        coldStartPending = false
         if (isResetOnboarding) {
             resetOnboardingCounter.intValue++
         }
-        if (savedInstanceState == null && !isResetOnboarding) {
-            splashScreen.setOnExitAnimationListener { splashViewProvider ->
-                val icon = splashViewProvider.iconView
-                val root = splashViewProvider.view
-                val anims = mutableListOf<Animator>(
-                    ObjectAnimator.ofFloat(root, View.ALPHA, 1f, 0f),
-                )
-                if (icon != null) {
-                    anims.add(ObjectAnimator.ofFloat(icon, View.SCALE_X, 1f, 1.35f))
-                    anims.add(ObjectAnimator.ofFloat(icon, View.SCALE_Y, 1f, 1.35f))
-                    anims.add(ObjectAnimator.ofFloat(icon, View.ALPHA, 1f, 0f))
-                }
-                AnimatorSet().apply {
-                    playTogether(anims)
-                    duration = 340L
-                    interpolator = DecelerateInterpolator()
-                    addListener(object : AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(animation: Animator) {
-                            splashViewProvider.remove()
+        if (isColdStart && savedInstanceState == null && !isResetOnboarding && !fromMediaSession) {
+            runCatching {
+                splashScreen.setOnExitAnimationListener { splashViewProvider ->
+                    runCatching {
+                        val icon = splashViewProvider.iconView
+                        val root = splashViewProvider.view
+                        val anims = mutableListOf<Animator>(
+                            ObjectAnimator.ofFloat(root, View.ALPHA, 1f, 0f),
+                        )
+                        if (icon != null) {
+                            anims.add(ObjectAnimator.ofFloat(icon, View.SCALE_X, 1f, 1.35f))
+                            anims.add(ObjectAnimator.ofFloat(icon, View.SCALE_Y, 1f, 1.35f))
+                            anims.add(ObjectAnimator.ofFloat(icon, View.ALPHA, 1f, 0f))
                         }
+                        AnimatorSet().apply {
+                            playTogether(anims)
+                            duration = 340L
+                            interpolator = DecelerateInterpolator()
+                            addListener(object : AnimatorListenerAdapter() {
+                                override fun onAnimationEnd(animation: Animator) {
+                                    runCatching { splashViewProvider.remove() }
+                                }
 
-                        override fun onAnimationCancel(animation: Animator) {
-                            splashViewProvider.remove()
+                                override fun onAnimationCancel(animation: Animator) {
+                                    runCatching { splashViewProvider.remove() }
+                                }
+                            })
+                            start()
                         }
-                    })
-                    start()
+                    }.onFailure {
+                        runCatching { splashViewProvider.remove() }
+                    }
                 }
             }
         }
