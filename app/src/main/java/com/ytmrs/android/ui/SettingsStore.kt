@@ -50,6 +50,7 @@ data class AppSettings(
     // Conexiones
     val sponsorBlock: Boolean = false,
     // General
+    val appLanguage: String = "system",
     val songInfoLang: String = "es",
     val countryCode: String = "CO",
     val startTab: String = "HOME",
@@ -83,6 +84,7 @@ class SettingsStore(private val context: Context) {
         private val KEY_FLAT_BG = booleanPreferencesKey("flat_bg")
         private val KEY_FROSTED_GLASS = booleanPreferencesKey("frosted_glass")
         private val KEY_SPONSORBLOCK = booleanPreferencesKey("sponsorblock")
+        private val KEY_APP_LANG = stringPreferencesKey("app_language")
         private val KEY_SONG_LANG = stringPreferencesKey("song_lang")
         private val KEY_COUNTRY = stringPreferencesKey("country_code")
         private val KEY_START_TAB = stringPreferencesKey("start_tab")
@@ -115,6 +117,7 @@ class SettingsStore(private val context: Context) {
             flatBg = p[KEY_FLAT_BG] ?: false,
             frostedGlass = p[KEY_FROSTED_GLASS] ?: true,
             sponsorBlock = p[KEY_SPONSORBLOCK] ?: false,
+            appLanguage = p[KEY_APP_LANG] ?: "system",
             songInfoLang = p[KEY_SONG_LANG] ?: "es",
             countryCode = p[KEY_COUNTRY] ?: "CO",
             startTab = p[KEY_START_TAB] ?: "HOME",
@@ -149,6 +152,7 @@ class SettingsStore(private val context: Context) {
                 flatBg = p[KEY_FLAT_BG] ?: false,
                 frostedGlass = p[KEY_FROSTED_GLASS] ?: true,
                 sponsorBlock = p[KEY_SPONSORBLOCK] ?: false,
+                appLanguage = p[KEY_APP_LANG] ?: "system",
                 songInfoLang = p[KEY_SONG_LANG] ?: "es",
                 countryCode = p[KEY_COUNTRY] ?: "CO",
                 startTab = p[KEY_START_TAB] ?: "HOME",
@@ -179,6 +183,7 @@ class SettingsStore(private val context: Context) {
             p[KEY_FLAT_BG] = next.flatBg
             p[KEY_FROSTED_GLASS] = next.frostedGlass
             p[KEY_SPONSORBLOCK] = next.sponsorBlock
+            p[KEY_APP_LANG] = next.appLanguage
             p[KEY_SONG_LANG] = next.songInfoLang
             p[KEY_COUNTRY] = next.countryCode
             p[KEY_START_TAB] = next.startTab

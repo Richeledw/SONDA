@@ -594,43 +594,112 @@ fun SettingsScreen(
                         }
                     }
 
-                    SettingsSection.GENERAL -> item {
-                        SettingsCard {
-                            SettingCycleRow(
-                                title = "Idioma de la información de las canciones",
-                                desc = "Idioma de títulos y secciones de YouTube Music cuando hay traducciones.",
-                                value = if (settings.songInfoLang == "es") "Español" else "Inglés (Estados Unidos)",
-                                onClick = {
-                                    val next = if (settings.songInfoLang == "es") "en" else "es"
-                                    onUpdateSettings { it.copy(songInfoLang = next) }
-                                },
+                    SettingsSection.GENERAL -> {
+                        item {
+                            val appLangOptions = listOf(
+                                "system" to "Sistema (${java.util.Locale.getDefault().displayLanguage.replaceFirstChar { it.uppercase() }})",
+                                "en" to "English",
+                                "es" to "Español",
+                                "de" to "Deutsch",
+                                "ja" to "日本語",
+                                "fr" to "Français",
+                                "pt" to "Português",
+                                "ru" to "Русский",
+                                "it" to "Italiano",
                             )
-                            SettingDivider()
-                            SettingCycleRow(
-                                title = "País para listas y recomendaciones",
-                                desc = "País para el que se muestran las listas de éxitos y recomendaciones.",
-                                value = settings.countryCode,
-                                onClick = {
-                                    val codes = listOf("CO", "US", "ES", "MX")
-                                    val next = codes[(codes.indexOf(settings.countryCode) + 1) % codes.size]
-                                    onUpdateSettings { it.copy(countryCode = next) }
-                                },
+                            Text(
+                                text = "Idioma",
+                                fontFamily = YtmFonts.Inter,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = YtmColors.Text,
+                                modifier = Modifier.padding(bottom = 8.dp),
                             )
-                            SettingDivider()
-                            SettingCycleRow(
-                                title = "Abrir en",
-                                desc = "La página con la que arranca la app.",
-                                value = when (settings.startTab) {
-                                    "EXPLORE" -> StringsEs.NAV_EXPLORE
-                                    "LIBRARY" -> StringsEs.NAV_LIBRARY
-                                    else -> StringsEs.NAV_HOME
-                                },
-                                onClick = {
-                                    val tabs = listOf("HOME", "EXPLORE", "LIBRARY")
-                                    val next = tabs[(tabs.indexOf(settings.startTab) + 1) % tabs.size]
-                                    onUpdateSettings { it.copy(startTab = next) }
-                                },
+                            SettingsCard {
+                                SettingDropdownRow(
+                                    title = "Idioma",
+                                    desc = "Las palabras propias de la app. Los títulos, nombres y secciones del catálogo llegan como los envía el servicio.",
+                                    selectedKey = settings.appLanguage,
+                                    options = appLangOptions,
+                                    onSelect = { code ->
+                                        onUpdateSettings { it.copy(appLanguage = code) }
+                                    },
+                                )
+                            }
+                        }
+                        item {
+                            val infoLangOptions = listOf(
+                                "es" to "Español",
+                                "en" to "English",
+                                "de" to "Deutsch",
+                                "ja" to "日本語",
+                                "fr" to "Français",
+                                "pt" to "Português",
+                                "ru" to "Русский",
+                                "it" to "Italiano",
                             )
+                            val countryOptions = listOf(
+                                "CO" to "Colombia (CO)",
+                                "US" to "Estados Unidos (US)",
+                                "ES" to "España (ES)",
+                                "MX" to "México (MX)",
+                                "AR" to "Argentina (AR)",
+                                "CL" to "Chile (CL)",
+                                "PE" to "Perú (PE)",
+                                "BR" to "Brasil (BR)",
+                                "GB" to "Reino Unido (GB)",
+                                "DE" to "Alemania (DE)",
+                                "FR" to "Francia (FR)",
+                                "IT" to "Italia (IT)",
+                                "JP" to "Japón (JP)",
+                            )
+                            Text(
+                                text = "Información de las canciones",
+                                fontFamily = YtmFonts.Inter,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = YtmColors.Text,
+                                modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+                            )
+                            SettingsCard {
+                                SettingDropdownRow(
+                                    title = "Idioma de la información de las canciones",
+                                    desc = "Idioma de los títulos de canciones, nombres de artistas, álbumes y secciones, cuando hay traducciones disponibles.",
+                                    selectedKey = settings.songInfoLang,
+                                    options = infoLangOptions,
+                                    onSelect = { hl ->
+                                        onUpdateSettings { it.copy(songInfoLang = hl) }
+                                    },
+                                )
+                                SettingDivider()
+                                SettingDropdownRow(
+                                    title = "País para listas y recomendaciones",
+                                    desc = "País para el que se muestran las listas de éxitos y las recomendaciones.",
+                                    selectedKey = settings.countryCode,
+                                    options = countryOptions,
+                                    onSelect = { gl ->
+                                        onUpdateSettings { it.copy(countryCode = gl) }
+                                    },
+                                )
+                            }
+                        }
+                        item {
+                            SettingsCard {
+                                SettingCycleRow(
+                                    title = "Abrir en",
+                                    desc = "La página con la que arranca la app.",
+                                    value = when (settings.startTab) {
+                                        "EXPLORE" -> StringsEs.NAV_EXPLORE
+                                        "LIBRARY" -> StringsEs.NAV_LIBRARY
+                                        else -> StringsEs.NAV_HOME
+                                    },
+                                    onClick = {
+                                        val tabs = listOf("HOME", "EXPLORE", "LIBRARY")
+                                        val next = tabs[(tabs.indexOf(settings.startTab) + 1) % tabs.size]
+                                        onUpdateSettings { it.copy(startTab = next) }
+                                    },
+                                )
+                            }
                         }
                     }
 
@@ -1035,6 +1104,84 @@ private fun SettingStepperRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Text("+", color = YtmColors.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingDropdownRow(
+    title: String,
+    desc: String,
+    selectedKey: String,
+    options: List<Pair<String, String>>,
+    onSelect: (String) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = options.firstOrNull { it.first == selectedKey }?.second ?: selectedKey
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontFamily = YtmFonts.Inter,
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.5.sp,
+                color = YtmColors.Text,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = desc,
+                fontFamily = YtmFonts.Inter,
+                fontSize = 12.5.sp,
+                color = YtmColors.TextDim,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Box {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .clickable { expanded = true }
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+            ) {
+                Text(
+                    text = selectedLabel,
+                    fontFamily = YtmFonts.Inter,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp,
+                    color = YtmColors.Text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            androidx.compose.material3.DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.background(Color(0xFF1F1D24)),
+            ) {
+                for ((key, label) in options) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = if (key == selectedKey) "$label  ✓" else label,
+                                fontFamily = YtmFonts.Inter,
+                                fontWeight = if (key == selectedKey) FontWeight.SemiBold else FontWeight.Normal,
+                                fontSize = 13.5.sp,
+                                color = YtmColors.Text,
+                            )
+                        },
+                        onClick = {
+                            expanded = false
+                            onSelect(key)
+                        },
+                    )
+                }
             }
         }
     }

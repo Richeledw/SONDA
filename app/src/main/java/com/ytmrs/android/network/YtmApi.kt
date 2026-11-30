@@ -42,6 +42,10 @@ class YtmApi {
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
         private const val REFRESH_MS = 24L * 3600L * 1000L
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+        @Volatile
+        var overrideHl: String? = null
+        @Volatile
+        var overrideGl: String? = null
     }
 
     private data class WebContext(
@@ -557,8 +561,8 @@ class YtmApi {
         val tz = TimeZone.getDefault()
         val utcOffsetMin = tz.getOffset(System.currentTimeMillis()) / 60_000
         val locale = Locale.getDefault()
-        val hl = locale.language.ifBlank { "es" }
-        val gl = locale.country.ifBlank { "US" }
+        val hl = overrideHl?.takeIf { it.isNotBlank() } ?: locale.language.ifBlank { "es" }
+        val gl = overrideGl?.takeIf { it.isNotBlank() } ?: locale.country.ifBlank { "US" }
 
         val payload = JSONObject(body.toString()).apply {
             put("context", JSONObject().apply {

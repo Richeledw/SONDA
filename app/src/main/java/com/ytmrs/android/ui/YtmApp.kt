@@ -141,8 +141,25 @@ fun YtmApp(
         }
     }
 
-    LaunchedEffect(settings.countryCode) {
+    LaunchedEffect(settings.appLanguage) {
+        com.ytmrs.android.theme.StringsEs.setLanguage(settings.appLanguage)
+        val localeList = if (settings.appLanguage == "system" || settings.appLanguage.isBlank()) {
+            androidx.core.os.LocaleListCompat.getEmptyLocaleList()
+        } else {
+            androidx.core.os.LocaleListCompat.forLanguageTags(settings.appLanguage)
+        }
+        androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(localeList)
+    }
+
+    LaunchedEffect(settings.songInfoLang, settings.countryCode) {
+        val prevHl = com.ytmrs.android.network.YtmApi.overrideHl
+        val prevGl = com.ytmrs.android.network.YtmApi.overrideGl
+        com.ytmrs.android.network.YtmApi.overrideHl = settings.songInfoLang
+        com.ytmrs.android.network.YtmApi.overrideGl = settings.countryCode
         exploreViewModel.refreshIfCountryChanged(settings.countryCode)
+        if ((prevHl != null && prevHl != settings.songInfoLang) || (prevGl != null && prevGl != settings.countryCode)) {
+            homeViewModel.loadHome()
+        }
     }
 
     var lastResumedEpisodeId by remember { mutableStateOf<String?>(null) }
