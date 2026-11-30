@@ -4,7 +4,7 @@
 
 # SONDA
 
-**YouTube Music en una app nativa rápida, ligera y con letras karaoke sincronizadas en tiempo real.**
+**SONDA en una app nativa rápida, ligera y con letras karaoke sincronizadas en tiempo real.**
 
 Construida en Kotlin con Jetpack Compose y Media3 ExoPlayer. Sin WebView ni reproductor basado en navegador.
 
