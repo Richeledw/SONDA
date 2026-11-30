@@ -14,8 +14,9 @@ Construida en Kotlin con Jetpack Compose y Media3 ExoPlayer. Sin WebView ni repr
 
 <p>
 <a href="#descargar">Descargar</a> ·
+<a href="#por-que-sonda">Por qué SONDA</a> ·
 <a href="#caracteristicas">Características</a> ·
-<a href="#capturas">Capturas</a> ·
+<a href="#uso">Uso</a> ·
 <a href="#instalacion">Instalación</a> ·
 <a href="#compilar-desde-el-codigo">Compilar desde el código</a> ·
 <a href="#roadmap">Roadmap</a> ·
@@ -27,6 +28,19 @@ Construida en Kotlin con Jetpack Compose y Media3 ExoPlayer. Sin WebView ni repr
 <img src="docs/assets/hero-preview.png" alt="Vista previa de SONDA en Android" width="100%" />
 
 </div>
+
+---
+
+<h2 id="por-que-sonda">Por qué SONDA</h2>
+
+Muchas aplicaciones alternativas de streaming son sitios web envueltos en un WebView oculto. **SONDA** dibuja toda la interfaz de forma nativa con **Jetpack Compose** y reproduce el audio directamente con **Media3 ExoPlayer**, lo que se traduce en un arranque instantáneo, menor consumo de batería y un APK ligero.
+
+| | SONDA (Android) | Cliente web / PWA en navegador |
+| :--- | :--- | :--- |
+| **Tamaño de descarga (APK)** | **~4.2 MB** | — |
+| **Motor de reproducción** | **Nativo (Media3 ExoPlayer)** | WebView / Motor del navegador |
+| **Ejecuta un navegador web dentro** | **No** | Sí |
+| **Letras karaoke palabra por palabra** | **Sí (integradas + traducción)** | No / Depende de extensiones |
 
 ---
 
@@ -43,6 +57,18 @@ Construida en Kotlin con Jetpack Compose y Media3 ExoPlayer. Sin WebView ni repr
 <h2 id="capturas">Capturas</h2>
 
 La vista superior muestra la experiencia real en Android: **Inicio** con mezcla de recomendaciones y barra de vidrio oscuro, **Reproductor completo** con color dinámico, **Letras karaoke sincronizadas** y navegación fluida.
+
+---
+
+<h2 id="uso">Uso</h2>
+
+| Para… | Haz esto |
+| :--- | :--- |
+| **Iniciar sesión** | Abre el menú de **Perfil › Iniciar sesión** (o **Ajustes › Cuenta**). Desbloquea tu feed personalizado, biblioteca, canciones que te gustan e historial. La exploración y búsqueda también funcionan sin iniciar sesión. |
+| **Descargar canciones** | Abre el menú `⋮` de cualquier canción y toca **Descargar**. Podrás escucharlas sin conexión desde **Biblioteca › Descargas**. |
+| **Cambiar el tema y color** | Ve a **Ajustes › Apariencia**. Cambia entre modo **Oscuro**, **Claro** o **Sistema**, activa el color dinámico extraído de la carátula y ajusta el fondo animado `SondaAurora`. |
+| **Sintonizar la letra** | Ve a **Ajustes › Letras** para cambiar el tamaño del texto, activar o desactivar la traducción automática y ajustar el desfase de sincronización en milisegundos. |
+| **Escuchar pódcasts** | Entra en **Explorar › Pódcasts** o usa el filtro **Pódcasts** en la búsqueda. Usa los botones **`-15s` / `+30s`** en el reproductor y cambia la velocidad (**`0.75x` a `2x`**) desde el menú `⋮`. |
 
 ---
 
