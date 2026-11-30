@@ -153,6 +153,17 @@ class StreamBuffer(
 
     fun isRefused(): Boolean = refusedFlag.get()
 
+    /** Solo lectura para diagnóstico: bytes descargados totales, cabeza (bloques 0..1) y resto. */
+    fun statsSnapshot(): Triple<Long, Long, Long> = synchronized(lock) {
+        var head = 0L
+        var rest = 0L
+        for (i in 0 until nBlocks) {
+            val sz = blocks[i]?.size?.toLong() ?: 0L
+            if (i < HEAD_BLOCKS) head += sz else rest += sz
+        }
+        Triple(head + rest, head, rest)
+    }
+
     fun readAt(pos: Long, out: ByteArray, offset: Int, length: Int): Int {
         if (pos >= totalBytes) return -1
         val bIdx = blockOf(pos)
@@ -238,7 +249,7 @@ class StreamBuffer(
     }
 
     private fun fail(reason: String, refused: Boolean) {
-        Log.e(TAG, "StreamBuffer fallo (refused=$refused): $reason")
+        com.ytmrs.android.diag.SondaLogBuffer.e(TAG, "StreamBuffer fallo (refused=$refused): $reason")
         if (refused) {
             refusedFlag.set(true)
             onRefused403?.invoke()
@@ -271,7 +282,7 @@ class StreamBuffer(
                     break
                 } catch (e: Http403Exception) {
                     lastErr = "HTTP 403 en bloque $idx"
-                    Log.w(TAG, "Worker $workerId: HTTP 403 en bloque $idx (intento $attempt)")
+                    com.ytmrs.android.diag.SondaLogBuffer.w(TAG, "Worker $workerId: HTTP 403 en bloque $idx (intento $attempt)")
                     val renewed = renewUrl(currentUrl)
                     if (!renewed) {
                         fail("HTTP 403 rechazado tras $MAX_REFRESHES refrescos", refused = true)
@@ -307,10 +318,10 @@ class StreamBuffer(
             val fresh = refresher()
             urlRef.set(fresh)
             refreshCount.incrementAndGet()
-            Log.d(TAG, "StreamBuffer: URL refrescada tras 403 (#${refreshCount.get()})")
+            com.ytmrs.android.diag.SondaLogBuffer.i(TAG, "StreamBuffer: URL refrescada tras 403 (#${refreshCount.get()})")
             true
         } catch (e: Exception) {
-            Log.w(TAG, "StreamBuffer: fallo refrescando URL: ${e.message}")
+            com.ytmrs.android.diag.SondaLogBuffer.w(TAG, "StreamBuffer: fallo refrescando URL: ${e.message}")
             false
         }
     }

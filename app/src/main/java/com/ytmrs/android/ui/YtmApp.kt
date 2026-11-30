@@ -187,7 +187,9 @@ fun YtmApp(
     val reduceEffects = remember(context) {
         val am = context.getSystemService(android.app.ActivityManager::class.java)
         val pm = context.getSystemService(android.os.PowerManager::class.java)
-        am?.isLowRamDevice == true || pm?.isPowerSaveMode == true
+        am?.isLowRamDevice == true ||
+            pm?.isPowerSaveMode == true ||
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S
     }
     val effectiveFrostedGlass = settings.frostedGlass && !reduceEffects
     val effectiveAnimatedBg = settings.animatedBg && !reduceEffects

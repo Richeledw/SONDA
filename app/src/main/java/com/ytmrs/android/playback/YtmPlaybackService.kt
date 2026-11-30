@@ -149,9 +149,14 @@ class YtmPlaybackService : MediaSessionService() {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 PlaybackStateBus._state.update { it.copy(isPlaying = isPlaying) }
                 updateWifiLock(isPlaying)
+                logPlaybackDiag("onIsPlayingChanged(isPlaying=$isPlaying, suppression=${suppressionName(exoPlayer.playbackSuppressionReason)})")
                 if (!isPlaying) {
                     persistStateAsync()
                 }
+            }
+
+            override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+                logPlaybackDiag("onPlaybackSuppressionReasonChanged(${suppressionName(playbackSuppressionReason)})")
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -159,9 +164,17 @@ class YtmPlaybackService : MediaSessionService() {
                 val dur = exoPlayer.duration.takeIf { it != C.TIME_UNSET && it > 0 }
                     ?: PlaybackStateBus._state.value.durationMs
                 PlaybackStateBus._state.update { it.copy(isBuffering = buffering, durationMs = dur) }
+                val stateName = when (playbackState) {
+                    Player.STATE_IDLE -> "IDLE"
+                    Player.STATE_BUFFERING -> "BUFFERING"
+                    Player.STATE_READY -> "READY"
+                    Player.STATE_ENDED -> "ENDED"
+                    else -> "$playbackState"
+                }
+                logPlaybackDiag("onPlaybackStateChanged($stateName)")
 
                 if (playbackState == Player.STATE_ENDED) {
-                    Log.d(TAG, "Pista finalizada; avanzando cola (repeat=${playbackQueue.repeat})")
+                    com.ytmrs.android.diag.SondaLogBuffer.i(TAG, "Pista finalizada; avanzando cola (repeat=${playbackQueue.repeat})")
                     if (playbackQueue.advance(manual = false)) {
                         startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
                     } else if (autoplayEnabled && playbackQueue.repeat != RepeatMode.ALL && playbackQueue.current() != null) {
@@ -178,7 +191,7 @@ class YtmPlaybackService : MediaSessionService() {
             override fun onPlayerError(error: PlaybackException) {
                 val track = PlaybackStateBus._state.value.currentTrack
                 val curPos = exoPlayer.currentPosition.coerceAtLeast(0L)
-                Log.e(TAG, "ExoPlayer error en ${track?.id} (code=${error.errorCodeName}): ${error.message}", error)
+                com.ytmrs.android.diag.SondaLogBuffer.e(TAG, "ExoPlayer error en ${track?.id} (code=${error.errorCodeName}) ${diagContext()}: ${error.message}")
                 if (track != null && lastRetriedTrackId != track.id) {
                     lastRetriedTrackId = track.id
                     retryCountForTrack = 0
@@ -790,10 +803,11 @@ class YtmPlaybackService : MediaSessionService() {
         val preFresh = pre != null && pre.first == track.id && pre.second.isUsable() &&
             (System.currentTimeMillis() - pre.second.createdAtMs) < 180_000L
         val buffer = if (preFresh) {
-            Log.d(TAG, "Usando stream precargado para ${track.id}")
+            com.ytmrs.android.diag.SondaLogBuffer.i(TAG, "Transición ${track.id}: usando stream precargado (${pre!!.second.statsSnapshot()})")
             prefetchedSlot = null
             pre!!.second.also { it.liftLimit() }
         } else {
+            com.ytmrs.android.diag.SondaLogBuffer.i(TAG, "Transición ${track.id}: resolviendo stream nuevo (pre=${pre != null}, usable=${pre?.second?.isUsable()})")
             pre?.second?.cancel()
             prefetchedSlot = null
             val info = visionOs.audioStream(track.id, visitorData, opus = true)
@@ -911,6 +925,41 @@ class YtmPlaybackService : MediaSessionService() {
         } catch (e: Exception) {
             Log.w(TAG, "WifiLock error: ${e.message}")
         }
+    }
+
+    private fun suppressionName(reason: Int): String = when (reason) {
+        Player.PLAYBACK_SUPPRESSION_REASON_NONE -> "NONE"
+        Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS -> "TRANSIENT_AUDIO_FOCUS_LOSS"
+        Player.PLAYBACK_SUPPRESSION_REASON_UNSUITABLE_AUDIO_OUTPUT -> "UNSUITABLE_AUDIO_OUTPUT"
+        else -> "REASON_$reason"
+    }
+
+    private fun diagContext(): String {
+        val cm = applicationContext.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        val net = when {
+            caps == null -> "SinRed"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "WiFi"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "Móvil"
+            else -> "OtraRed"
+        }
+        val pm = applicationContext.getSystemService(android.os.PowerManager::class.java)
+        val screenOn = pm?.isInteractive ?: true
+        val am = applicationContext.getSystemService(android.app.ActivityManager::class.java)
+        val fg = am?.runningAppProcesses?.any {
+            it.processName == packageName &&
+                it.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        } ?: false
+        return "net=$net screenOn=$screenOn fg=$fg"
+    }
+
+    private fun logPlaybackDiag(event: String) {
+        val trackId = PlaybackStateBus._state.value.currentTrack?.id ?: "-"
+        val pos = if (hasPreparedMedia) exoPlayer.currentPosition.coerceAtLeast(0L) else 0L
+        val buf = if (hasPreparedMedia) exoPlayer.bufferedPosition.coerceAtLeast(0L) else 0L
+        val stats = currentBuffer?.statsSnapshot()
+        val bufInfo = if (stats != null) "dl=${stats.first}B(head=${stats.second},rest=${stats.third})" else "dl=local/hls"
+        com.ytmrs.android.diag.SondaLogBuffer.i(TAG, "$event track=$trackId pos=${pos}ms buf=${buf}ms $bufInfo ${diagContext()}")
     }
 
     private fun isUrlExpiredOrNetworkError(error: PlaybackException): Boolean {

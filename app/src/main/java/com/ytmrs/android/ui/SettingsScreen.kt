@@ -913,6 +913,45 @@ fun SettingsScreen(
                                         }
                                     }
                                 }
+                                SettingDivider()
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Exportar registros",
+                                            fontFamily = YtmFonts.Inter,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 14.sp,
+                                            color = YtmColors.Text,
+                                        )
+                                        Text(
+                                            text = "Genera un archivo de texto con logs YTM (sin cookies ni tokens) para soporte.",
+                                            fontFamily = YtmFonts.Inter,
+                                            fontSize = 12.sp,
+                                            color = YtmColors.TextDim,
+                                        )
+                                    }
+                                    Spacer(Modifier.width(10.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(Color.White.copy(alpha = 0.10f))
+                                            .clickable {
+                                                com.ytmrs.android.diag.SondaLogBuffer.exportAndShare(context)
+                                            }
+                                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    ) {
+                                        Text(
+                                            text = "Exportar",
+                                            fontFamily = YtmFonts.Inter,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 13.sp,
+                                            color = YtmColors.Text,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -1530,50 +1569,90 @@ private fun BatteryOptimizationCard() {
     var ignoringBattery by remember {
         mutableStateOf(pm?.isIgnoringBatteryOptimizations(context.packageName) == true)
     }
+    val brand = remember { android.os.Build.MANUFACTURER.orEmpty() }
+    val oemGuide = remember(brand) {
+        when (brand.lowercase()) {
+            "xiaomi", "redmi", "poco" ->
+                "En $brand: Ajustes > Aplicaciones > SONDA > Ahorro de batería > Sin restricciones, y activa Inicio automático."
+            "samsung" ->
+                "En Samsung: Ajustes > Cuidado del dispositivo > Batería > Límites de uso en segundo plano > Aplicaciones nunca inactivas > añade SONDA."
+            "tecno", "infinix", "itel", "transsion" ->
+                "En $brand: Administrador de teléfono / Maratón de energía > Gestión de aplicaciones > activa Inicio automático y Batería sin restricciones para SONDA."
+            "huawei", "honor" ->
+                "En $brand: Ajustes > Batería > Inicio de aplicaciones > desactiva Gestión automática para SONDA y permite inicio en segundo plano."
+            "oppo", "realme", "oneplus" ->
+                "En $brand: Ajustes > Aplicaciones > SONDA > Uso de batería > Permitir actividad en segundo plano y Permitir inicio automático."
+            else ->
+                "En $brand: Ajustes > Aplicaciones > SONDA > Batería > Sin restricciones."
+        }
+    }
 
     SettingsCard {
         Text(
-            text = "Reproducción en segundo plano sin restricciones",
+            text = "La música se pausa en segundo plano",
             fontFamily = YtmFonts.Inter,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
             color = YtmColors.Text,
         )
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = if (ignoringBattery) {
-                "La optimización de batería ya está desactivada para SONDA."
+                "Optimización de batería desactivada para SONDA. $oemGuide"
             } else {
-                "Evita que el sistema cierre la música al apagar la pantalla o minimizar la app."
+                "Tu dispositivo ($brand) puede pausar la app con la pantalla apagada. $oemGuide"
             },
             fontFamily = YtmFonts.Inter,
             fontSize = 12.5.sp,
             color = YtmColors.TextDim,
         )
-        if (!ignoringBattery) {
-            Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!ignoringBattery) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(YtmColors.Text)
+                        .clickable {
+                            val intent = Intent(
+                                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                Uri.parse("package:${context.packageName}"),
+                            )
+                            runCatching { context.startActivity(intent) }.onFailure {
+                                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                            }
+                            ignoringBattery = pm?.isIgnoringBatteryOptimizations(context.packageName) == true
+                        }
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                ) {
+                    Text(
+                        text = "Permitir segundo plano",
+                        fontFamily = YtmFonts.Inter,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.5.sp,
+                        color = YtmColors.OnText,
+                    )
+                }
+            }
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(18.dp))
-                    .background(YtmColors.Text)
+                    .background(Color.White.copy(alpha = 0.10f))
                     .clickable {
-                        val intent = Intent(
-                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        val appInfoIntent = Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.parse("package:${context.packageName}"),
                         )
-                        runCatching { context.startActivity(intent) }.onFailure {
-                            context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                        }
-                        ignoringBattery = pm?.isIgnoringBatteryOptimizations(context.packageName) == true
+                        runCatching { context.startActivity(appInfoIntent) }
                     }
-                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
             ) {
                 Text(
-                    text = "Desactivar optimización de batería",
+                    text = "Ajustes de la app",
                     fontFamily = YtmFonts.Inter,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    color = YtmColors.OnText,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.5.sp,
+                    color = YtmColors.Text,
                 )
             }
         }
