@@ -54,6 +54,7 @@ data class AppSettings(
     val songInfoLang: String = "es",
     val countryCode: String = "CO",
     val startTab: String = "HOME",
+    val notifyUpdates: Boolean = true,
     // Perfil local (solo en el dispositivo)
     val localProfileName: String? = null,
     val localProfilePhotoPath: String? = null,
@@ -88,6 +89,7 @@ class SettingsStore(private val context: Context) {
         private val KEY_SONG_LANG = stringPreferencesKey("song_lang")
         private val KEY_COUNTRY = stringPreferencesKey("country_code")
         private val KEY_START_TAB = stringPreferencesKey("start_tab")
+        private val KEY_NOTIFY_UPDATES = booleanPreferencesKey("notify_updates")
         private val KEY_LOCAL_PROFILE_NAME = stringPreferencesKey("local_profile_name")
         private val KEY_LOCAL_PROFILE_PHOTO = stringPreferencesKey("local_profile_photo")
         private val KEY_HAS_SEEN_ONBOARDING = booleanPreferencesKey("has_seen_onboarding")
@@ -121,6 +123,7 @@ class SettingsStore(private val context: Context) {
             songInfoLang = p[KEY_SONG_LANG] ?: "es",
             countryCode = p[KEY_COUNTRY] ?: "CO",
             startTab = p[KEY_START_TAB] ?: "HOME",
+            notifyUpdates = p[KEY_NOTIFY_UPDATES] ?: true,
             localProfileName = p[KEY_LOCAL_PROFILE_NAME]?.takeIf { it.isNotBlank() },
             localProfilePhotoPath = p[KEY_LOCAL_PROFILE_PHOTO]?.takeIf { it.isNotBlank() },
             hasSeenOnboarding = p[KEY_HAS_SEEN_ONBOARDING] ?: false,
@@ -156,6 +159,7 @@ class SettingsStore(private val context: Context) {
                 songInfoLang = p[KEY_SONG_LANG] ?: "es",
                 countryCode = p[KEY_COUNTRY] ?: "CO",
                 startTab = p[KEY_START_TAB] ?: "HOME",
+                notifyUpdates = p[KEY_NOTIFY_UPDATES] ?: true,
                 localProfileName = p[KEY_LOCAL_PROFILE_NAME]?.takeIf { it.isNotBlank() },
                 localProfilePhotoPath = p[KEY_LOCAL_PROFILE_PHOTO]?.takeIf { it.isNotBlank() },
                 hasSeenOnboarding = p[KEY_HAS_SEEN_ONBOARDING] ?: false,
@@ -187,6 +191,7 @@ class SettingsStore(private val context: Context) {
             p[KEY_SONG_LANG] = next.songInfoLang
             p[KEY_COUNTRY] = next.countryCode
             p[KEY_START_TAB] = next.startTab
+            p[KEY_NOTIFY_UPDATES] = next.notifyUpdates
             p[KEY_HAS_SEEN_ONBOARDING] = next.hasSeenOnboarding
             if (next.localProfileName.isNullOrBlank()) {
                 p.remove(KEY_LOCAL_PROFILE_NAME)

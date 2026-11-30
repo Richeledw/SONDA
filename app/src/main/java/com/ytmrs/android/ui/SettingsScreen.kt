@@ -744,6 +744,16 @@ fun SettingsScreen(
                                     }
                                 }
                                 SettingDivider()
+                                SettingToggleRow(
+                                    title = "Avisarme de nuevas versiones",
+                                    desc = "Comprueba actualizaciones al abrir la app.",
+                                    checked = settings.notifyUpdates,
+                                    accent = accent,
+                                    onCheckedChange = { enabled ->
+                                        onUpdateSettings { it.copy(notifyUpdates = enabled) }
+                                    },
+                                )
+                                SettingDivider()
                                 when (val st = updateState) {
                                     is com.ytmrs.android.update.UpdateUiState.Idle,
                                     is com.ytmrs.android.update.UpdateUiState.UpToDate -> {
@@ -762,6 +772,7 @@ fun SettingsScreen(
                                                 color = YtmColors.TextDim,
                                                 modifier = Modifier.weight(1f),
                                             )
+                                            Spacer(Modifier.width(10.dp))
                                             Box(
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(16.dp))
@@ -774,7 +785,7 @@ fun SettingsScreen(
                                                     .padding(horizontal = 14.dp, vertical = 8.dp),
                                             ) {
                                                 Text(
-                                                    text = "Buscar",
+                                                    text = "Buscar actualizaciones",
                                                     fontFamily = YtmFonts.Inter,
                                                     fontWeight = FontWeight.SemiBold,
                                                     fontSize = 13.sp,
@@ -792,35 +803,47 @@ fun SettingsScreen(
                                         )
                                     }
                                     is com.ytmrs.android.update.UpdateUiState.Available -> {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text(
-                                                text = "Nueva versión ${st.release.tagName} disponible",
-                                                fontFamily = YtmFonts.Inter,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 13.5.sp,
-                                                color = YtmColors.Text,
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(16.dp))
-                                                    .background(YtmColors.Text)
-                                                    .clickable {
-                                                        scope.launch {
-                                                            com.ytmrs.android.update.AppUpdater.downloadAndInstall(context, st.release)
-                                                        }
-                                                    }
-                                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                        Column(modifier = Modifier.fillMaxWidth()) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
                                             ) {
                                                 Text(
-                                                    text = "Instalar",
+                                                    text = "Nueva versión disponible (${st.release.tagName})",
                                                     fontFamily = YtmFonts.Inter,
                                                     fontWeight = FontWeight.SemiBold,
-                                                    fontSize = 13.sp,
-                                                    color = YtmColors.OnText,
+                                                    fontSize = 13.5.sp,
+                                                    color = YtmColors.Text,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                Spacer(Modifier.width(8.dp))
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(16.dp))
+                                                        .background(YtmColors.Text)
+                                                        .clickable {
+                                                            scope.launch {
+                                                                com.ytmrs.android.update.AppUpdater.downloadAndInstall(context, st.release)
+                                                            }
+                                                        }
+                                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                                ) {
+                                                    Text(
+                                                        text = "Instalar",
+                                                        fontFamily = YtmFonts.Inter,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        fontSize = 13.sp,
+                                                        color = YtmColors.OnText,
+                                                    )
+                                                }
+                                            }
+                                            if (st.release.releaseNotes.isNotBlank()) {
+                                                Spacer(Modifier.height(6.dp))
+                                                Text(
+                                                    text = st.release.releaseNotes,
+                                                    fontFamily = YtmFonts.Inter,
+                                                    fontSize = 12.sp,
+                                                    color = YtmColors.TextDim,
                                                 )
                                             }
                                         }
@@ -828,6 +851,14 @@ fun SettingsScreen(
                                     is com.ytmrs.android.update.UpdateUiState.Downloading -> {
                                         Text(
                                             text = "Descargando ${(st.progress * 100).roundToInt()}%...",
+                                            fontFamily = YtmFonts.Inter,
+                                            fontSize = 13.5.sp,
+                                            color = YtmColors.Text,
+                                        )
+                                    }
+                                    is com.ytmrs.android.update.UpdateUiState.Verifying -> {
+                                        Text(
+                                            text = "Verificando integridad SHA-256...",
                                             fontFamily = YtmFonts.Inter,
                                             fontSize = 13.5.sp,
                                             color = YtmColors.Text,

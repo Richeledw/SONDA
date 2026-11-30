@@ -132,6 +132,46 @@ fun YtmApp(
     val downloads by downloadManager.downloads.collectAsStateWithLifecycle(initialValue = emptyList())
     val totalDownloadBytes by downloadManager.totalBytes.collectAsStateWithLifecycle(initialValue = 0L)
     val downloadedIds = remember(downloads) { downloads.map { it.videoId }.toHashSet() }
+    val updateState by com.ytmrs.android.update.AppUpdater.state.collectAsStateWithLifecycle()
+    var whatsNewRelease by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var checkedAutoUpdate by remember { mutableStateOf(false) }
+    var dismissedUpdateDialog by remember { mutableStateOf(false) }
+    var askedNotificationPermission by remember { mutableStateOf(false) }
+    val notifPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { }
+
+    fun ensureNotificationPermission() {
+        if (askedNotificationPermission) return
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                askedNotificationPermission = true
+                notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        whatsNewRelease = com.ytmrs.android.update.AppUpdater.consumeWhatsNew(context)
+    }
+
+    LaunchedEffect(loadedSettings?.notifyUpdates) {
+        val loaded = loadedSettings ?: return@LaunchedEffect
+        if (loaded.notifyUpdates && !checkedAutoUpdate) {
+            checkedAutoUpdate = true
+            com.ytmrs.android.update.AppUpdater.checkForUpdate(context, silent = true)
+        }
+    }
+
+    LaunchedEffect(playerState.isPlaying) {
+        if (playerState.isPlaying) {
+            ensureNotificationPermission()
+        }
+    }
 
     LaunchedEffect(session != null) {
         if (session != null) {
@@ -501,6 +541,7 @@ fun YtmApp(
                                 }
                             },
                             onDownloadAll = { col ->
+                                ensureNotificationPermission()
                                 scope.launch {
                                     downloadManager.enqueueAll(col.tracks, settings.wifiOnlyDownloads)
                                         .onSuccess { count ->
@@ -996,6 +1037,7 @@ fun YtmApp(
                     } else null,
                     isDownloaded = selectedTrack.id in downloadedIds,
                     onDownload = { track ->
+                        ensureNotificationPermission()
                         downloadManager.enqueueTrack(track, settings.wifiOnlyDownloads)
                             .onSuccess {
                                 undoAction = null
@@ -1099,6 +1141,86 @@ fun YtmApp(
                             onClick = { pendingRemoveConfirm = null },
                         ) {
                             Text("Cancelar", color = YtmColors.TextDim)
+                        }
+                    },
+                )
+            }
+
+            whatsNewRelease?.let { (ver, notes) ->
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { whatsNewRelease = null },
+                    containerColor = YtmColors.Menu,
+                    titleContentColor = YtmColors.Text,
+                    textContentColor = YtmColors.TextDim,
+                    title = {
+                        Text(
+                            text = "Novedades en v$ver",
+                            fontFamily = YtmFonts.Inter,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = notes.ifBlank { "SONDA se actualizó correctamente a la versión $ver." },
+                            fontFamily = YtmFonts.Inter,
+                            fontSize = 13.5.sp,
+                        )
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(
+                            onClick = { whatsNewRelease = null },
+                        ) {
+                            Text("Entendido", color = accent)
+                        }
+                    },
+                )
+            }
+
+            val availableUpdate = updateState as? com.ytmrs.android.update.UpdateUiState.Available
+            if (availableUpdate != null && !dismissedUpdateDialog && settings.notifyUpdates && settingsSection != SettingsSection.ABOUT) {
+                LaunchedEffect(availableUpdate.release.versionCode) {
+                    ensureNotificationPermission()
+                }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { dismissedUpdateDialog = true },
+                    containerColor = YtmColors.Menu,
+                    titleContentColor = YtmColors.Text,
+                    textContentColor = YtmColors.TextDim,
+                    title = {
+                        Text(
+                            text = "Nueva versión disponible (${availableUpdate.release.tagName})",
+                            fontFamily = YtmFonts.Inter,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = availableUpdate.release.releaseNotes.ifBlank {
+                                "Hay una nueva versión de SONDA lista para descargar e instalar."
+                            },
+                            fontFamily = YtmFonts.Inter,
+                            fontSize = 13.5.sp,
+                        )
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(
+                            onClick = {
+                                dismissedUpdateDialog = true
+                                scope.launch {
+                                    com.ytmrs.android.update.AppUpdater.downloadAndInstall(context, availableUpdate.release)
+                                }
+                            },
+                        ) {
+                            Text("Instalar", color = accent)
+                        }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(
+                            onClick = { dismissedUpdateDialog = true },
+                        ) {
+                            Text("Más tarde", color = YtmColors.TextDim)
                         }
                     },
                 )

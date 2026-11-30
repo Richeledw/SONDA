@@ -12,6 +12,7 @@ import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.ytmrs.android.BuildConfig
 import com.ytmrs.android.MainActivity
 import com.ytmrs.android.R
 import com.ytmrs.android.network.SharedHttpClient
@@ -25,12 +26,15 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.security.MessageDigest
 
 data class AppReleaseInfo(
     val tagName: String,
     val versionName: String,
+    val versionCode: Int? = null,
     val apkUrl: String,
     val apkSizeBytes: Long,
+    val sha256: String? = null,
     val releaseNotes: String,
 )
 
@@ -40,6 +44,7 @@ sealed interface UpdateUiState {
     data object UpToDate : UpdateUiState
     data class Available(val release: AppReleaseInfo) : UpdateUiState
     data class Downloading(val release: AppReleaseInfo, val progress: Float) : UpdateUiState
+    data object Verifying : UpdateUiState
     data object Installing : UpdateUiState
     data object NeedsPermission : UpdateUiState
     data class ReadyToLaunch(val message: String) : UpdateUiState
@@ -47,76 +52,114 @@ sealed interface UpdateUiState {
 }
 
 /**
- * Actualizador integrado de SONDA usando GitHub Releases + PackageInstaller
- * con limpieza del APK temporal y relanzamiento limpio tras instalar.
+ * Actualizador integrado de SONDA (latest.json en GitHub Pages o API de GitHub Releases),
+ * verificación SHA-256, PackageInstaller y pantalla de Novedades tras actualizar.
  */
 object AppUpdater {
     private const val TAG = "YTM"
+    private const val LATEST_JSON_URL = "https://richeledw.github.io/SONDA/latest.json"
     private const val LATEST_RELEASE_URL = "https://api.github.com/repos/Richeledw/SONDA/releases/latest"
     private const val UPDATES_DIR = "updates"
     private const val APK_FILE = "sonda-update.apk"
+    private const val PREFS_UPDATE = "sonda_update_prefs"
+    private const val KEY_WHATS_NEW_VER = "whats_new_ver"
+    private const val KEY_WHATS_NEW_NOTES = "whats_new_notes"
     const val CHANNEL_UPDATE = "sonda_updates"
 
     private val _state = MutableStateFlow<UpdateUiState>(UpdateUiState.Idle)
     val state: StateFlow<UpdateUiState> = _state.asStateFlow()
 
-    fun currentVersionName(context: Context): String {
-        return runCatching {
-            val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-            pInfo.versionName ?: "0.0.0"
-        }.getOrDefault("0.0.0")
-    }
+    fun currentVersionName(context: Context): String = BuildConfig.VERSION_NAME
 
-    suspend fun checkForUpdate(context: Context) {
-        _state.value = UpdateUiState.Checking
-        val current = currentVersionName(context)
+    fun currentVersionCode(): Int = BuildConfig.VERSION_CODE
+
+    suspend fun checkForUpdate(context: Context, silent: Boolean = false) {
+        if (!silent) _state.value = UpdateUiState.Checking
+        val currentVer = currentVersionName(context)
+        val currentCode = currentVersionCode()
         val result = withContext(Dispatchers.IO) {
             runCatching {
-                val req = Request.Builder()
-                    .url(LATEST_RELEASE_URL)
-                    .header("Accept", "application/vnd.github+json")
-                    .header("User-Agent", "SONDA-Android/$current")
-                    .build()
-                SharedHttpClient.client.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                    val body = resp.body?.string() ?: error("Respuesta vacía")
-                    val json = JSONObject(body)
-                    val tag = json.optString("tag_name")
-                    val ver = tag.removePrefix("v")
-                    val assets = json.optJSONArray("assets")
-                    var apkUrl: String? = null
-                    var apkSize = 0L
-                    if (assets != null) {
-                        for (i in 0 until assets.length()) {
-                            val asset = assets.optJSONObject(i) ?: continue
-                            val name = asset.optString("name")
-                            if (name.endsWith(".apk", ignoreCase = true)) {
-                                apkUrl = asset.optString("browser_download_url")
-                                apkSize = asset.optLong("size", 0L)
-                                break
-                            }
-                        }
-                    }
-                    val url = apkUrl?.takeIf { it.isNotBlank() } ?: error("No se encontró APK en la release")
-                    AppReleaseInfo(
-                        tagName = tag,
-                        versionName = ver,
-                        apkUrl = url,
-                        apkSizeBytes = apkSize,
-                        releaseNotes = json.optString("body"),
-                    )
-                }
+                fetchFromLatestJson(currentVer) ?: fetchFromGitHubApi(currentVer)
             }
         }
         result.onSuccess { rel ->
-            if (isNewerVersion(rel.versionName, current)) {
+            val newerByCode = rel.versionCode != null && rel.versionCode > currentCode
+            val newerByName = isNewerVersion(rel.versionName, currentVer)
+            if (newerByCode || newerByName) {
                 _state.value = UpdateUiState.Available(rel)
-            } else {
+            } else if (!silent) {
                 _state.value = UpdateUiState.UpToDate
             }
         }.onFailure { err ->
             Log.w(TAG, "Error buscando actualización: ${err.message}")
-            _state.value = UpdateUiState.Error("No se pudo comprobar actualizaciones: ${err.message}")
+            if (!silent) {
+                _state.value = UpdateUiState.Error("No se pudo comprobar actualizaciones: ${err.message}")
+            }
+        }
+    }
+
+    private fun fetchFromLatestJson(currentVer: String): AppReleaseInfo? {
+        return runCatching {
+            val req = Request.Builder()
+                .url(LATEST_JSON_URL)
+                .header("User-Agent", "SONDA-Android/$currentVer")
+                .build()
+            SharedHttpClient.client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@runCatching null
+                val json = JSONObject(resp.body?.string() ?: return@runCatching null)
+                val ver = json.optString("versionName").takeIf { it.isNotBlank() } ?: return@runCatching null
+                val url = json.optString("apkUrl").takeIf { it.isNotBlank() } ?: return@runCatching null
+                AppReleaseInfo(
+                    tagName = json.optString("tagName").ifBlank { "v$ver" },
+                    versionName = ver,
+                    versionCode = json.optInt("versionCode", -1).takeIf { it > 0 },
+                    apkUrl = url,
+                    apkSizeBytes = json.optLong("size", 0L),
+                    sha256 = json.optString("sha256").takeIf { it.length == 64 },
+                    releaseNotes = json.optString("notes"),
+                )
+            }
+        }.getOrNull()
+    }
+
+    private fun fetchFromGitHubApi(currentVer: String): AppReleaseInfo {
+        val req = Request.Builder()
+            .url(LATEST_RELEASE_URL)
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "SONDA-Android/$currentVer")
+            .build()
+        SharedHttpClient.client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            val body = resp.body?.string() ?: error("Respuesta vacía")
+            val json = JSONObject(body)
+            val tag = json.optString("tag_name")
+            val ver = tag.removePrefix("v")
+            val notes = json.optString("body")
+            val assets = json.optJSONArray("assets")
+            var apkUrl: String? = null
+            var apkSize = 0L
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(i) ?: continue
+                    val name = asset.optString("name")
+                    if (name.endsWith(".apk", ignoreCase = true)) {
+                        apkUrl = asset.optString("browser_download_url")
+                        apkSize = asset.optLong("size", 0L)
+                        break
+                    }
+                }
+            }
+            val url = apkUrl?.takeIf { it.isNotBlank() } ?: error("No se encontró APK en la release")
+            val shaRegex = Regex("""(?i)sha-?256\s*[:=]\s*([0-9a-f]{64})""")
+            val shaFromNotes = shaRegex.find(notes)?.groupValues?.getOrNull(1)
+            return AppReleaseInfo(
+                tagName = tag,
+                versionName = ver,
+                apkUrl = url,
+                apkSizeBytes = apkSize,
+                sha256 = shaFromNotes,
+                releaseNotes = notes,
+            )
         }
     }
 
@@ -134,6 +177,12 @@ object AppUpdater {
             runCatching { context.startActivity(intent) }
             return
         }
+
+        // Guardar notas para mostrar "Novedades" en el primer inicio tras actualizar
+        context.applicationContext.getSharedPreferences(PREFS_UPDATE, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_WHATS_NEW_NOTES, release.releaseNotes)
+            .apply()
 
         val apkFile = withContext(Dispatchers.IO) {
             val dir = File(context.cacheDir, UPDATES_DIR).apply { mkdirs() }
@@ -167,6 +216,17 @@ object AppUpdater {
             outFile
         }
 
+        val expectedSha = release.sha256
+        if (!expectedSha.isNullOrBlank()) {
+            _state.value = UpdateUiState.Verifying
+            val actualSha = withContext(Dispatchers.IO) { sha256Hex(apkFile) }
+            if (!actualSha.equals(expectedSha, ignoreCase = true)) {
+                cleanupTempUpdates(context)
+                _state.value = UpdateUiState.Error("Verificación SHA-256 fallida. Descarga cancelada por seguridad.")
+                return
+            }
+        }
+
         runCatching {
             _state.value = UpdateUiState.Installing
             installViaPackageInstaller(context, apkFile)
@@ -175,6 +235,19 @@ object AppUpdater {
             cleanupTempUpdates(context)
             _state.value = UpdateUiState.Error(err.message ?: "No se pudo iniciar la instalación")
         }
+    }
+
+    private fun sha256Hex(file: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buf = ByteArray(32 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n == -1) break
+                md.update(buf, 0, n)
+            }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun installViaPackageInstaller(context: Context, apkFile: File) {
@@ -218,6 +291,21 @@ object AppUpdater {
         }
     }
 
+    fun markWhatsNewPending(context: Context) {
+        context.applicationContext.getSharedPreferences(PREFS_UPDATE, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_WHATS_NEW_VER, BuildConfig.VERSION_NAME)
+            .apply()
+    }
+
+    fun consumeWhatsNew(context: Context): Pair<String, String>? {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_UPDATE, Context.MODE_PRIVATE)
+        val ver = prefs.getString(KEY_WHATS_NEW_VER, null)?.takeIf { it.isNotBlank() } ?: return null
+        val notes = prefs.getString(KEY_WHATS_NEW_NOTES, null).orEmpty()
+        prefs.edit().remove(KEY_WHATS_NEW_VER).remove(KEY_WHATS_NEW_NOTES).apply()
+        return ver to notes
+    }
+
     fun cleanupTempUpdates(context: Context) {
         runCatching {
             File(context.cacheDir, UPDATES_DIR).deleteRecursively()
@@ -232,19 +320,20 @@ object AppUpdater {
     }
 
     internal fun isNewerVersion(remote: String, local: String): Boolean {
-        fun parts(v: String): List<Int> = v.substringBefore('-')
-            .split('.')
-            .map { it.toIntOrNull() ?: 0 }
-        val r = parts(remote)
-        val l = parts(local)
+        fun nums(v: String): List<Int> = v.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+        val r = nums(remote)
+        val l = nums(local)
         val max = maxOf(r.size, l.size)
         for (i in 0 until max) {
             val rv = r.getOrElse(i) { 0 }
             val lv = l.getOrElse(i) { 0 }
             if (rv != lv) return rv > lv
         }
-        // Si los números coinciden pero local es pre-release (ej. 0.9.0-beta) y remoto estable (0.9.0)
-        return local.contains('-') && !remote.contains('-')
+        val rPre = remote.substringAfter('-', "")
+        val lPre = local.substringAfter('-', "")
+        if (lPre.isNotEmpty() && rPre.isEmpty()) return true
+        if (lPre.isEmpty() && rPre.isNotEmpty()) return false
+        return rPre > lPre
     }
 }
 
@@ -273,6 +362,7 @@ class AppUpdateInstallerReceiver : BroadcastReceiver() {
         AppUpdater.cleanupTempUpdates(context)
         AppUpdater.onInstallResult(status, msg)
         if (status == PackageInstaller.STATUS_SUCCESS) {
+            AppUpdater.markWhatsNewPending(context)
             AppUpdater.relaunchApp(context)
         }
     }
@@ -282,6 +372,7 @@ class PackageReplacedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         AppUpdater.cleanupTempUpdates(context)
+        AppUpdater.markWhatsNewPending(context)
         showUpdatedNotification(context)
     }
 
@@ -305,10 +396,11 @@ class PackageReplacedReceiver : BroadcastReceiver() {
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val ver = BuildConfig.VERSION_NAME
         val notif = NotificationCompat.Builder(context, AppUpdater.CHANNEL_UPDATE)
             .setSmallIcon(R.drawable.ic_stat_sonda)
-            .setContentTitle("SONDA actualizado")
-            .setContentText("Toca para abrir la nueva versión.")
+            .setContentTitle("SONDA se actualizó a la versión $ver")
+            .setContentText("Toca para abrir.")
             .setAutoCancel(true)
             .setContentIntent(pi)
             .build()
