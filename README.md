@@ -56,7 +56,9 @@ Muchas aplicaciones alternativas de streaming son sitios web envueltos en un Web
 
 <h2 id="capturas">Capturas</h2>
 
-La vista superior muestra la experiencia real en Android: **Inicio** con mezcla de recomendaciones y barra de vidrio oscuro, **Reproductor completo** con color dinámico, **Letras karaoke sincronizadas** y navegación fluida.
+| Inicio y recomendaciones | Reproductor completo | Letras sincronizadas | Biblioteca y descargas |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/assets/screenshots/01-home.png" alt="Inicio y recomendaciones" width="210" /> | <img src="docs/assets/screenshots/02-player.png" alt="Reproductor completo" width="210" /> | <img src="docs/assets/screenshots/03-lyrics.png" alt="Letras sincronizadas" width="210" /> | <img src="docs/assets/screenshots/04-library.png" alt="Biblioteca y descargas" width="210" /> |
 
 ---
 
