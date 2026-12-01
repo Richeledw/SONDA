@@ -398,6 +398,7 @@ fun SpotifyLoginDialog(
                             val cm = CookieManager.getInstance()
                             cm.setAcceptCookie(true)
                             cm.setAcceptThirdPartyCookies(this, true)
+                            SpotifyImporter.clearSpotifyWebViewCookies()
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             @Suppress("DEPRECATION")
@@ -405,6 +406,21 @@ fun SpotifyLoginDialog(
                             settings.javaScriptCanOpenWindowsAutomatically = true
                             webChromeClient = WebChromeClient()
                             webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(
+                                    view: WebView?,
+                                    request: WebResourceRequest?,
+                                ): Boolean {
+                                    val nextUrl = request?.url?.toString() ?: return false
+                                    if (nextUrl.startsWith("https://accounts.google.com/o/oauth2") &&
+                                        !nextUrl.contains("prompt=")
+                                    ) {
+                                        val sep = if ('?' in nextUrl) '&' else '?'
+                                        view?.loadUrl("${nextUrl}${sep}prompt=select_account")
+                                        return true
+                                    }
+                                    return !(nextUrl.startsWith("https://") || nextUrl.startsWith("http://"))
+                                }
+
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                     loading = true
                                     errorText = null
@@ -413,14 +429,16 @@ fun SpotifyLoginDialog(
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     loading = false
                                     cm.flush()
-                                    val cookies = cm.getCookie("https://open.spotify.com") ?: ""
-                                    val spDcCookie = cookies.split(";")
-                                        .map { it.trim() }
-                                        .firstOrNull { it.startsWith("sp_dc=") }
-                                        ?.removePrefix("sp_dc=")
-                                    if (!spDcCookie.isNullOrBlank()) {
-                                        SpotifyImporter.saveSpDc(ctx, spDcCookie)
-                                        onDismiss()
+                                    if (url?.startsWith("https://open.spotify.com") == true) {
+                                        val cookies = cm.getCookie("https://open.spotify.com") ?: ""
+                                        val spDcCookie = cookies.split(";")
+                                            .map { it.trim() }
+                                            .firstOrNull { it.startsWith("sp_dc=") }
+                                            ?.removePrefix("sp_dc=")
+                                        if (!spDcCookie.isNullOrBlank()) {
+                                            SpotifyImporter.saveSpDc(ctx, spDcCookie)
+                                            onDismiss()
+                                        }
                                     }
                                 }
 
