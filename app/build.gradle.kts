@@ -111,4 +111,5 @@ dependencies {
     implementation(libs.haze)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.profileinstaller)
+    testImplementation("junit:junit:4.13.2")
 }

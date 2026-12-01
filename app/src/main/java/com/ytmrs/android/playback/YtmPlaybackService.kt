@@ -127,13 +127,28 @@ class YtmPlaybackService : MediaSessionService() {
                 autoplayEnabled = s.autoplay
                 filterUnreliableEnabled = s.filterUnreliable
                 stopOnTaskRemoved = s.stopOnTaskRemoved
+                EqualizerEngine.update(s.eqEnabled, s.eqNoClip, s.eqBands)
                 if (turnedOn) {
                     maybeTopUpAutoplay()
                 }
             }
         }
 
-        exoPlayer = ExoPlayer.Builder(applicationContext)
+        val renderersFactory = object : androidx.media3.exoplayer.DefaultRenderersFactory(applicationContext) {
+            override fun buildAudioSink(
+                context: android.content.Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): androidx.media3.exoplayer.audio.AudioSink {
+                return androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf(EqualizerEngine.processor))
+                    .build()
+            }
+        }
+
+        exoPlayer = ExoPlayer.Builder(applicationContext, renderersFactory)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)

@@ -31,6 +31,10 @@ data class AppSettings(
     val stopOnTaskRemoved: Boolean = true,
     val smartShuffle: Boolean = false,
     val rememberPosition: Boolean = true,
+    // Ecualizador
+    val eqEnabled: Boolean = false,
+    val eqNoClip: Boolean = true,
+    val eqBands: List<Float> = List(10) { 0f },
     // Letras
     val lyricsScale: Float = 1.0f,
     val lyricsOffsetMs: Int = 0,
@@ -70,6 +74,15 @@ class SettingsStore(private val context: Context) {
         private val KEY_STOP_ON_TASK_REMOVED = booleanPreferencesKey("stop_on_task_removed")
         private val KEY_SMART_SHUFFLE = booleanPreferencesKey("smart_shuffle")
         private val KEY_REMEMBER_POS = booleanPreferencesKey("remember_pos")
+        private val KEY_EQ_ENABLED = booleanPreferencesKey("eq_enabled")
+        private val KEY_EQ_NO_CLIP = booleanPreferencesKey("eq_no_clip")
+        private val KEY_EQ_BANDS = stringPreferencesKey("eq_bands")
+
+        private fun parseEqBands(raw: String?): List<Float> {
+            if (raw.isNullOrBlank()) return List(10) { 0f }
+            val parts = raw.split(',').mapNotNull { it.trim().toFloatOrNull() }
+            return List(10) { i -> parts.getOrElse(i) { 0f }.coerceIn(-12f, 12f) }
+        }
         private val KEY_LYRICS_SCALE = floatPreferencesKey("lyrics_scale")
         private val KEY_LYRICS_OFFSET_MS = androidx.datastore.preferences.core.intPreferencesKey("lyrics_offset_ms")
         private val KEY_SHOW_TRANSLATION = booleanPreferencesKey("show_translation")
@@ -104,6 +117,9 @@ class SettingsStore(private val context: Context) {
             stopOnTaskRemoved = p[KEY_STOP_ON_TASK_REMOVED] ?: true,
             smartShuffle = p[KEY_SMART_SHUFFLE] ?: false,
             rememberPosition = p[KEY_REMEMBER_POS] ?: true,
+            eqEnabled = p[KEY_EQ_ENABLED] ?: false,
+            eqNoClip = p[KEY_EQ_NO_CLIP] ?: true,
+            eqBands = parseEqBands(p[KEY_EQ_BANDS]),
             lyricsScale = p[KEY_LYRICS_SCALE] ?: 1.0f,
             lyricsOffsetMs = p[KEY_LYRICS_OFFSET_MS] ?: 0,
             showTranslation = p[KEY_SHOW_TRANSLATION] ?: true,
@@ -140,6 +156,9 @@ class SettingsStore(private val context: Context) {
                 stopOnTaskRemoved = p[KEY_STOP_ON_TASK_REMOVED] ?: true,
                 smartShuffle = p[KEY_SMART_SHUFFLE] ?: false,
                 rememberPosition = p[KEY_REMEMBER_POS] ?: true,
+                eqEnabled = p[KEY_EQ_ENABLED] ?: false,
+                eqNoClip = p[KEY_EQ_NO_CLIP] ?: true,
+                eqBands = parseEqBands(p[KEY_EQ_BANDS]),
                 lyricsScale = p[KEY_LYRICS_SCALE] ?: 1.0f,
             lyricsOffsetMs = p[KEY_LYRICS_OFFSET_MS] ?: 0,
             showTranslation = p[KEY_SHOW_TRANSLATION] ?: true,
@@ -172,6 +191,9 @@ class SettingsStore(private val context: Context) {
             p[KEY_STOP_ON_TASK_REMOVED] = next.stopOnTaskRemoved
             p[KEY_SMART_SHUFFLE] = next.smartShuffle
             p[KEY_REMEMBER_POS] = next.rememberPosition
+            p[KEY_EQ_ENABLED] = next.eqEnabled
+            p[KEY_EQ_NO_CLIP] = next.eqNoClip
+            p[KEY_EQ_BANDS] = next.eqBands.take(10).joinToString(",")
             p[KEY_LYRICS_SCALE] = next.lyricsScale
             p[KEY_LYRICS_OFFSET_MS] = next.lyricsOffsetMs
             p[KEY_SHOW_TRANSLATION] = next.showTranslation

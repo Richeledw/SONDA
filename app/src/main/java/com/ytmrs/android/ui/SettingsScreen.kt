@@ -65,6 +65,7 @@ import kotlin.math.roundToInt
 enum class SettingsSection(val title: String, val glyph: String) {
     ACCOUNT("Cuenta", Lucide.CIRCLE_USER),
     PLAYBACK("Reproducción", Lucide.PLAY),
+    EQUALIZER("Ecualizador", Lucide.MUSIC),
     LYRICS("Letras", Lucide.MIC_VOCAL),
     APPEARANCE("Apariencia", Lucide.HEADPHONES),
     CONNECTIONS("Conexiones", Lucide.RADIO),
@@ -76,6 +77,7 @@ enum class SettingsSection(val title: String, val glyph: String) {
 private fun SettingsSection.localizedTitle(): String = when (this) {
     SettingsSection.ACCOUNT -> androidx.compose.ui.res.stringResource(R.string.settings_account)
     SettingsSection.PLAYBACK -> androidx.compose.ui.res.stringResource(R.string.settings_playback)
+    SettingsSection.EQUALIZER -> "Ecualizador"
     SettingsSection.LYRICS -> androidx.compose.ui.res.stringResource(R.string.settings_lyrics)
     SettingsSection.APPEARANCE -> androidx.compose.ui.res.stringResource(R.string.settings_appearance)
     SettingsSection.CONNECTIONS -> androidx.compose.ui.res.stringResource(R.string.settings_connections)
@@ -185,7 +187,7 @@ fun SettingsScreen(
             val groups = remember(q) {
                 val baseGroups = listOf(
                     listOf(SettingsSection.ACCOUNT, SettingsSection.APPEARANCE),
-                    listOf(SettingsSection.PLAYBACK, SettingsSection.LYRICS, SettingsSection.CONNECTIONS),
+                    listOf(SettingsSection.PLAYBACK, SettingsSection.EQUALIZER, SettingsSection.LYRICS, SettingsSection.CONNECTIONS),
                     listOf(SettingsSection.GENERAL, SettingsSection.ABOUT),
                 )
                 if (q.isEmpty()) {
@@ -415,6 +417,16 @@ fun SettingsScreen(
                             }
                         }
                         item { BatteryOptimizationCard() }
+                    }
+
+                    SettingsSection.EQUALIZER -> {
+                        item {
+                            EqualizerSettingsContent(
+                                settings = settings,
+                                accent = accent,
+                                onUpdateSettings = onUpdateSettings,
+                            )
+                        }
                     }
 
                     SettingsSection.LYRICS -> item {
@@ -970,6 +982,7 @@ fun SettingsScreen(
 private fun sectionKeywords(section: SettingsSection): List<String> = when (section) {
     SettingsSection.ACCOUNT -> listOf("google", "sesión", "perfil", "foto", "nombre")
     SettingsSection.PLAYBACK -> listOf("opus", "calidad", "autoplay", "wifi", "descargas", "aleatorio", "recordar", "posición", "detener")
+    SettingsSection.EQUALIZER -> listOf("ecualizador", "eq", "bandas", "graves", "agudos", "clipping", "flat", "bass")
     SettingsSection.LYRICS -> listOf("tamaño", "traducción", "idioma", "desfase", "sincronización")
     SettingsSection.APPEARANCE -> listOf("tema", "oscuro", "acento", "fondo", "vidrio", "barra", "brillo", "animación")
     SettingsSection.CONNECTIONS -> listOf("sponsorblock", "segmentos")
