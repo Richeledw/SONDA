@@ -65,7 +65,6 @@ import kotlin.math.roundToInt
 enum class SettingsSection(val title: String, val glyph: String) {
     ACCOUNT("Cuenta", Lucide.CIRCLE_USER),
     PLAYBACK("Reproducción", Lucide.PLAY),
-    EQUALIZER("Ecualizador", Lucide.MUSIC),
     LYRICS("Letras", Lucide.MIC_VOCAL),
     APPEARANCE("Apariencia", Lucide.HEADPHONES),
     CONNECTIONS("Conexiones", Lucide.RADIO),
@@ -77,7 +76,6 @@ enum class SettingsSection(val title: String, val glyph: String) {
 private fun SettingsSection.localizedTitle(): String = when (this) {
     SettingsSection.ACCOUNT -> androidx.compose.ui.res.stringResource(R.string.settings_account)
     SettingsSection.PLAYBACK -> androidx.compose.ui.res.stringResource(R.string.settings_playback)
-    SettingsSection.EQUALIZER -> "Ecualizador"
     SettingsSection.LYRICS -> androidx.compose.ui.res.stringResource(R.string.settings_lyrics)
     SettingsSection.APPEARANCE -> androidx.compose.ui.res.stringResource(R.string.settings_appearance)
     SettingsSection.CONNECTIONS -> androidx.compose.ui.res.stringResource(R.string.settings_connections)
@@ -187,7 +185,7 @@ fun SettingsScreen(
             val groups = remember(q) {
                 val baseGroups = listOf(
                     listOf(SettingsSection.ACCOUNT, SettingsSection.APPEARANCE),
-                    listOf(SettingsSection.PLAYBACK, SettingsSection.EQUALIZER, SettingsSection.LYRICS, SettingsSection.CONNECTIONS),
+                    listOf(SettingsSection.PLAYBACK, SettingsSection.LYRICS, SettingsSection.CONNECTIONS),
                     listOf(SettingsSection.GENERAL, SettingsSection.ABOUT),
                 )
                 if (q.isEmpty()) {
@@ -416,10 +414,6 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        item { BatteryOptimizationCard() }
-                    }
-
-                    SettingsSection.EQUALIZER -> {
                         item {
                             EqualizerSettingsContent(
                                 settings = settings,
@@ -427,6 +421,7 @@ fun SettingsScreen(
                                 onUpdateSettings = onUpdateSettings,
                             )
                         }
+                        item { BatteryOptimizationCard() }
                     }
 
                     SettingsSection.LYRICS -> item {
@@ -981,8 +976,7 @@ fun SettingsScreen(
 
 private fun sectionKeywords(section: SettingsSection): List<String> = when (section) {
     SettingsSection.ACCOUNT -> listOf("google", "sesión", "perfil", "foto", "nombre")
-    SettingsSection.PLAYBACK -> listOf("opus", "calidad", "autoplay", "wifi", "descargas", "aleatorio", "recordar", "posición", "detener")
-    SettingsSection.EQUALIZER -> listOf("ecualizador", "eq", "bandas", "graves", "agudos", "clipping", "flat", "bass")
+    SettingsSection.PLAYBACK -> listOf("opus", "calidad", "autoplay", "wifi", "descargas", "aleatorio", "recordar", "posición", "detener", "ecualizador", "eq", "bandas", "graves", "agudos", "clipping", "flat", "bass")
     SettingsSection.LYRICS -> listOf("tamaño", "traducción", "idioma", "desfase", "sincronización")
     SettingsSection.APPEARANCE -> listOf("tema", "oscuro", "acento", "fondo", "vidrio", "barra", "brillo", "animación")
     SettingsSection.CONNECTIONS -> listOf("sponsorblock", "segmentos")
@@ -1192,21 +1186,14 @@ private fun SpotifyImportSection(accent: Color) {
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
+            Image(
+                painter = painterResource(id = R.drawable.ic_spotify_logo),
+                contentDescription = "Spotify",
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF1DB954)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "S",
-                    fontFamily = YtmFonts.Inter,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 18.sp,
-                    color = Color.Black,
-                )
-            }
+                    .clip(RoundedCornerShape(10.dp)),
+            )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

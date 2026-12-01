@@ -1,9 +1,16 @@
 package com.ytmrs.android.ui
 
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -331,13 +338,17 @@ fun SpotifyTransferDialog(
 fun SpotifyLoginDialog(
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
-    Dialog(onDismissRequest = onDismiss) {
+    var loading by remember { mutableStateOf(true) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(520.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .fillMaxSize()
                 .background(YtmColors.Bg)
                 .statusBarsPadding(),
         ) {
@@ -361,35 +372,112 @@ fun SpotifyLoginDialog(
                     fontFamily = YtmFonts.Inter,
                     fontSize = 13.sp,
                     color = YtmColors.TextDim,
-                    modifier = Modifier.clickable { onDismiss() },
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onDismiss() }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { ctx ->
-                    WebView(ctx).apply {
-                        val cm = CookieManager.getInstance()
-                        cm.setAcceptCookie(true)
-                        cm.setAcceptThirdPartyCookies(this, true)
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        webViewClient = object : WebViewClient() {
-                            override fun onPageFinished(view: WebView?, url: String?) {
-                                val cookies = cm.getCookie("https://open.spotify.com") ?: ""
-                                val spDcCookie = cookies.split(";")
-                                    .map { it.trim() }
-                                    .firstOrNull { it.startsWith("sp_dc=") }
-                                    ?.removePrefix("sp_dc=")
-                                if (!spDcCookie.isNullOrBlank()) {
-                                    SpotifyImporter.saveSpDc(ctx, spDcCookie)
-                                    onDismiss()
+            if (loading) {
+                LinearProgressIndicator(
+                    color = Color(0xFF1DB954),
+                    trackColor = Color.White.copy(alpha = 0.08f),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        WebView(ctx).apply {
+                            webViewRef = this
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                            )
+                            val cm = CookieManager.getInstance()
+                            cm.setAcceptCookie(true)
+                            cm.setAcceptThirdPartyCookies(this, true)
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            @Suppress("DEPRECATION")
+                            settings.databaseEnabled = true
+                            settings.javaScriptCanOpenWindowsAutomatically = true
+                            webChromeClient = WebChromeClient()
+                            webViewClient = object : WebViewClient() {
+                                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                                    loading = true
+                                    errorText = null
+                                }
+
+                                override fun onPageFinished(view: WebView?, url: String?) {
+                                    loading = false
+                                    cm.flush()
+                                    val cookies = cm.getCookie("https://open.spotify.com") ?: ""
+                                    val spDcCookie = cookies.split(";")
+                                        .map { it.trim() }
+                                        .firstOrNull { it.startsWith("sp_dc=") }
+                                        ?.removePrefix("sp_dc=")
+                                    if (!spDcCookie.isNullOrBlank()) {
+                                        SpotifyImporter.saveSpDc(ctx, spDcCookie)
+                                        onDismiss()
+                                    }
+                                }
+
+                                override fun onReceivedError(
+                                    view: WebView?,
+                                    request: WebResourceRequest?,
+                                    error: WebResourceError?,
+                                ) {
+                                    if (request?.isForMainFrame == true) {
+                                        loading = false
+                                        errorText = error?.description?.toString()?.takeIf { it.isNotBlank() }
+                                            ?: "No se pudo cargar Spotify."
+                                    }
                                 }
                             }
+                            loadUrl("https://accounts.spotify.com/en/login?continue=https%3A%2F%2Fopen.spotify.com%2F")
                         }
-                        loadUrl("https://accounts.spotify.com/en/login?continue=https%3A%2F%2Fopen.spotify.com%2F")
+                    },
+                )
+                errorText?.let { msg ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(YtmColors.Bg)
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = msg,
+                            fontFamily = YtmFonts.Inter,
+                            fontSize = 14.sp,
+                            color = YtmColors.TextDim,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(YtmColors.Text)
+                                .clickable {
+                                    errorText = null
+                                    loading = true
+                                    webViewRef?.reload()
+                                }
+                                .padding(horizontal = 16.dp, vertical = 9.dp),
+                        ) {
+                            Text(
+                                text = "Reintentar",
+                                fontFamily = YtmFonts.Inter,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp,
+                                color = YtmColors.OnText,
+                            )
+                        }
                     }
-                },
-            )
+                }
+            }
         }
     }
 }

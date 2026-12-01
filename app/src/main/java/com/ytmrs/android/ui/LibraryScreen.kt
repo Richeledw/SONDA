@@ -81,19 +81,6 @@ fun LibraryScreen(
     var pendingDeleteId by remember { mutableStateOf<Pair<String, String>?>(null) }
     var createPlaylistOpen by remember { mutableStateOf(false) }
     var newPlaylistTitle by remember { mutableStateOf("") }
-    var spotifyTransferOpen by remember { mutableStateOf(false) }
-    var spotifyLoginOpen by remember { mutableStateOf(false) }
-
-    if (spotifyTransferOpen) {
-        SpotifyTransferDialog(
-            accent = accent,
-            onDismiss = { spotifyTransferOpen = false },
-            onOpenLogin = { spotifyLoginOpen = true },
-        )
-    }
-    if (spotifyLoginOpen) {
-        SpotifyLoginDialog(onDismiss = { spotifyLoginOpen = false })
-    }
 
     if (createPlaylistOpen) {
         AlertDialog(
@@ -303,57 +290,6 @@ fun LibraryScreen(
                             )
                             Text(
                                 text = "Guardada en YouTube",
-                                fontFamily = YtmFonts.Inter,
-                                fontSize = 12.sp,
-                                color = YtmColors.TextDim,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-
-                    item {
-                        Column(
-                            modifier = Modifier
-                                .width(152.dp)
-                                .clickable { spotifyTransferOpen = true },
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(152.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(Color(0xFF1DB954).copy(alpha = 0.16f))
-                                    .border(1.dp, Color(0xFF1DB954).copy(alpha = 0.35f), RoundedCornerShape(16.dp)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(52.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(Color(0xFF1DB954)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = "S",
-                                        fontFamily = YtmFonts.Inter,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 24.sp,
-                                        color = Color.Black,
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = "Importar de Spotify",
-                                fontFamily = YtmFonts.Inter,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
-                                color = YtmColors.Text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = "Listas y favoritas",
                                 fontFamily = YtmFonts.Inter,
                                 fontSize = 12.sp,
                                 color = YtmColors.TextDim,
