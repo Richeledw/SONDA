@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.YtmAndroid" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.YtmAndroid" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">#0C0A0E</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

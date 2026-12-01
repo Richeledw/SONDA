@@ -181,14 +181,29 @@ fun YtmApp(
         }
     }
 
-    LaunchedEffect(settings.appLanguage) {
-        com.ytmrs.android.theme.StringsEs.setLanguage(settings.appLanguage)
-        val localeList = if (settings.appLanguage == "system" || settings.appLanguage.isBlank()) {
-            androidx.core.os.LocaleListCompat.getEmptyLocaleList()
+    LaunchedEffect(loadedSettings?.appLanguage) {
+        val lang = loadedSettings?.appLanguage ?: return@LaunchedEffect
+        com.ytmrs.android.theme.StringsEs.setLanguage(lang)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            val lm = context.getSystemService(android.app.LocaleManager::class.java)
+            val target = if (lang == "system" || lang.isBlank()) {
+                android.os.LocaleList.getEmptyLocaleList()
+            } else {
+                android.os.LocaleList.forLanguageTags(lang)
+            }
+            if (lm != null && lm.applicationLocales != target) {
+                lm.applicationLocales = target
+            }
         } else {
-            androidx.core.os.LocaleListCompat.forLanguageTags(settings.appLanguage)
+            val localeList = if (lang == "system" || lang.isBlank()) {
+                androidx.core.os.LocaleListCompat.getEmptyLocaleList()
+            } else {
+                androidx.core.os.LocaleListCompat.forLanguageTags(lang)
+            }
+            if (androidx.appcompat.app.AppCompatDelegate.getApplicationLocales() != localeList) {
+                androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(localeList)
+            }
         }
-        androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(localeList)
     }
 
     LaunchedEffect(settings.songInfoLang, settings.countryCode) {
@@ -234,10 +249,10 @@ fun YtmApp(
     val effectiveFrostedGlass = settings.frostedGlass && !reduceEffects
     val effectiveAnimatedBg = settings.animatedBg && !reduceEffects
 
-    var currentTab by remember { mutableStateOf(NavTab.HOME) }
-    var settingsReturnTab by remember { mutableStateOf<NavTab?>(null) }
-    var appliedStartTab by remember { mutableStateOf(false) }
-    var settingsSection by remember { mutableStateOf<SettingsSection?>(null) }
+    var currentTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(NavTab.HOME) }
+    var settingsReturnTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<NavTab?>(null) }
+    var appliedStartTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var settingsSection by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<SettingsSection?>(null) }
     var libraryDetailOpen by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
     var welcomeOpen by remember { mutableStateOf(false) }

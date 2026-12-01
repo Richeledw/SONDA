@@ -376,11 +376,11 @@ fun GlassBottomNavBar(
             tabs.forEachIndexed { idx, tab ->
                 val isSelected = idx == selectedIndex
                 val (fullLabel, glyph) = when (tab) {
-                    NavTab.HOME -> StringsEs.NAV_HOME to Lucide.HOUSE
-                    NavTab.EXPLORE -> StringsEs.NAV_EXPLORE to Lucide.COMPASS
-                    NavTab.LIBRARY -> StringsEs.NAV_LIBRARY to Lucide.LIBRARY
-                    NavTab.JAM -> StringsEs.NAV_LISTEN_TOGETHER to Lucide.USERS
-                    NavTab.SETTINGS -> StringsEs.SETTINGS_TITLE to Lucide.SETTINGS
+                    NavTab.HOME -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_home) to Lucide.HOUSE
+                    NavTab.EXPLORE -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_explore) to Lucide.COMPASS
+                    NavTab.LIBRARY -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_library) to Lucide.LIBRARY
+                    NavTab.JAM -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_jam) to Lucide.USERS
+                    NavTab.SETTINGS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.settings_title) to Lucide.SETTINGS
                 }
                 val labelText = fullLabel
                 val iconScale by animateFloatAsState(
