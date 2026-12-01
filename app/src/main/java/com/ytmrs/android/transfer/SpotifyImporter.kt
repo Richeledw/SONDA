@@ -3,22 +3,29 @@ package com.ytmrs.android.transfer
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.SharedPreferences
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.ytmrs.android.R
 import com.ytmrs.android.model.SearchFilter
 import com.ytmrs.android.model.Track
 import com.ytmrs.android.network.SharedHttpClient
 import com.ytmrs.android.network.YtmApi
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONObject
@@ -32,6 +39,12 @@ data class SpotifyTrackItem(
 data class SpotifyPlaylistData(
     val name: String,
     val tracks: List<SpotifyTrackItem>,
+)
+
+data class SpotifyPlaylistSummary(
+    val id: String,
+    val name: String,
+    val trackCount: Int,
 )
 
 sealed interface SpotifyTransferState {
@@ -55,20 +68,19 @@ sealed interface SpotifyTransferState {
 }
 
 /**
- * Importador de listas públicas (sin login vía embed JSON) y privadas/favoritas (con cookie `sp_dc`)
- * desde Spotify hacia SONDA, ejecutado en segundo plano con notificación de progreso.
+ * Importador de listas públicas (sin login vía embed JSON) y privadas/favoritas (con cookie `sp_dc` cifrada)
+ * desde Spotify hacia SONDA, ejecutado en segundo plano mediante WorkManager.
  */
 object SpotifyImporter {
     private const val TAG = "YTM"
-    private const val PREFS = "sonda_spotify_prefs"
+    private const val PREFS = "sonda_spotify_prefs_enc"
+    private const val LEGACY_PREFS = "sonda_spotify_prefs"
     private const val KEY_SP_DC = "sp_dc"
-    private const val CHANNEL_IMPORT = "sonda_import"
-    private const val NOTIF_ID = 902
+    internal const val CHANNEL_IMPORT = "sonda_import"
+    internal const val NOTIF_ID = 902
+    private const val WORK_NAME = "sonda_spotify_import"
     private const val UA =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var transferJob: Job? = null
 
     private val _spDc = MutableStateFlow<String?>(null)
     val spDc: StateFlow<String?> = _spDc.asStateFlow()
@@ -76,29 +88,46 @@ object SpotifyImporter {
     private val _state = MutableStateFlow<SpotifyTransferState>(SpotifyTransferState.Idle)
     val state: StateFlow<SpotifyTransferState> = _state.asStateFlow()
 
+    private fun encryptedPrefs(context: Context): SharedPreferences {
+        val appCtx = context.applicationContext
+        val masterKey = MasterKey.Builder(appCtx)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+        return EncryptedSharedPreferences.create(
+            appCtx,
+            PREFS,
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+        )
+    }
+
     fun init(context: Context) {
-        val saved = context.applicationContext
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_SP_DC, null)
-            ?.takeIf { it.isNotBlank() }
-        _spDc.value = saved
+        val appCtx = context.applicationContext
+        val enc = runCatching { encryptedPrefs(appCtx) }.getOrNull() ?: return
+        // Migra cualquier cookie heredada sin cifrar y limpia las preferencias antiguas
+        val legacy = appCtx.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
+        val legacyCookie = legacy.getString(KEY_SP_DC, null)?.takeIf { it.isNotBlank() }
+        if (legacyCookie != null) {
+            enc.edit().putString(KEY_SP_DC, legacyCookie).apply()
+            legacy.edit().clear().apply()
+        }
+        _spDc.value = enc.getString(KEY_SP_DC, null)?.takeIf { it.isNotBlank() }
     }
 
     fun saveSpDc(context: Context, cookieValue: String) {
-        context.applicationContext
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_SP_DC, cookieValue)
-            .apply()
+        runCatching {
+            encryptedPrefs(context).edit().putString(KEY_SP_DC, cookieValue).apply()
+        }
         _spDc.value = cookieValue
     }
 
     fun signOut(context: Context) {
-        context.applicationContext
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .remove(KEY_SP_DC)
-            .apply()
+        runCatching {
+            encryptedPrefs(context).edit().remove(KEY_SP_DC).apply()
+            context.applicationContext.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
+                .edit().clear().apply()
+        }
         _spDc.value = null
     }
 
@@ -127,7 +156,6 @@ object SpotifyImporter {
     fun startTransfer(
         context: Context,
         rawSource: String,
-        ytmApi: YtmApi = YtmApi(),
     ) {
         val appCtx = context.applicationContext
         val sourceId = parsePlaylistId(rawSource)
@@ -139,88 +167,153 @@ object SpotifyImporter {
             _state.value = SpotifyTransferState.Error("Inicia sesión en Spotify para importar tus canciones favoritas.")
             return
         }
+        _state.value = SpotifyTransferState.Running("Preparando importación…", 0, 0, 0)
+        val req = OneTimeWorkRequestBuilder<SpotifyImportWorker>()
+            .setInputData(workDataOf(SpotifyImportWorker.KEY_SOURCE_ID to sourceId))
+            .build()
+        WorkManager.getInstance(appCtx).enqueueUniqueWork(
+            WORK_NAME,
+            ExistingWorkPolicy.REPLACE,
+            req,
+        )
+    }
 
-        transferJob?.cancel()
-        transferJob = scope.launch {
-            try {
-                _state.value = SpotifyTransferState.Running("Leyendo lista de Spotify…", 0, 0, 0)
-                val data = if (sourceId == "LIKED") {
-                    fetchLikedWithCookie(_spDc.value!!)
-                } else {
-                    val cookie = _spDc.value
-                    if (!cookie.isNullOrBlank()) {
-                        runCatching { fetchPlaylistWithCookie(sourceId, cookie) }
-                            .getOrElse { fetchPublicEmbedPlaylist(sourceId) }
-                    } else {
-                        fetchPublicEmbedPlaylist(sourceId)
+    suspend fun fetchUserPlaylists(context: Context): List<SpotifyPlaylistSummary> =
+        withContext(Dispatchers.IO) {
+            if (_spDc.value == null) init(context)
+            val spDc = _spDc.value?.takeIf { it.isNotBlank() } ?: return@withContext emptyList()
+            val token = fetchAccessToken(spDc)
+            val result = mutableListOf<SpotifyPlaylistSummary>()
+            var nextUrl: String? = "https://api.spotify.com/v1/me/playlists?limit=50"
+            var pages = 0
+            while (nextUrl != null && pages < 5) {
+                pages++
+                val req = Request.Builder()
+                    .url(nextUrl!!)
+                    .header("Authorization", "Bearer $token")
+                    .header("User-Agent", UA)
+                    .build()
+                SharedHttpClient.client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        nextUrl = null
+                        return@use
                     }
-                }
-
-                if (data.tracks.isEmpty()) {
-                    _state.value = SpotifyTransferState.Error("La lista no contiene canciones disponibles.")
-                    return@launch
-                }
-
-                val total = data.tracks.size
-                val matchedIds = ArrayList<String>(total)
-                val unmatched = mutableListOf<String>()
-
-                for ((idx, item) in data.tracks.withIndex()) {
-                    _state.value = SpotifyTransferState.Running(
-                        playlistName = data.name,
-                        processed = idx,
-                        total = total,
-                        matched = matchedIds.size,
-                    )
-                    updateNotification(appCtx, "Importando ${data.name}", "${idx + 1}/$total · ${matchedIds.size} encontradas", idx + 1, total)
-                    val query = "${item.title} ${item.artist}".trim()
-                    val best = runCatching {
-                        val candidates = ytmApi.searchTracks(query, SearchFilter.SONGS)
-                        pickBestMatch(item, candidates)
-                    }.getOrNull()
-                    if (best != null) {
-                        matchedIds.add(best.id)
-                    } else {
-                        unmatched.add("${item.title} — ${item.artist}")
-                    }
-                }
-
-                var createdPlaylistId: String? = null
-                if (matchedIds.isNotEmpty()) {
-                    createdPlaylistId = runCatching {
-                        val firstId = matchedIds.first()
-                        val plId = ytmApi.createPlaylist(data.name, firstId)
-                        if (matchedIds.size > 1) {
-                            matchedIds.drop(1).chunked(40).forEach { chunk ->
-                                ytmApi.addVideosToPlaylist(plId, chunk)
-                            }
+                    val json = JSONObject(resp.body?.string() ?: "{}")
+                    val items = json.optJSONArray("items")
+                    if (items != null) {
+                        for (i in 0 until items.length()) {
+                            val obj = items.optJSONObject(i) ?: continue
+                            val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
+                            val name = obj.optString("name").ifBlank { "Lista sin nombre" }
+                            val total = obj.optJSONObject("tracks")?.optInt("total", 0) ?: 0
+                            result.add(SpotifyPlaylistSummary(id = id, name = name, trackCount = total))
                         }
-                        plId
-                    }.onFailure { err ->
-                        Log.w(TAG, "Error creando lista en cuenta: ${err.message}")
-                    }.getOrNull()
+                    }
+                    nextUrl = json.optString("next").takeIf { it.isNotBlank() && it != "null" }
                 }
-
-                _state.value = SpotifyTransferState.Completed(
-                    playlistName = data.name,
-                    playlistId = createdPlaylistId,
-                    matched = matchedIds.size,
-                    total = total,
-                    unmatchedTitles = unmatched,
-                )
-                updateNotification(
-                    appCtx,
-                    "Importación completada: ${data.name}",
-                    "${matchedIds.size} de $total canciones importadas",
-                    total,
-                    total,
-                    ongoing = false,
-                )
-            } catch (e: Exception) {
-                Log.e(TAG, "Spotify import error: ${e.message}", e)
-                _state.value = SpotifyTransferState.Error(e.message ?: "Error al importar desde Spotify")
-                updateNotification(appCtx, "Error al importar lista", e.message ?: "Inténtalo de nuevo", 0, 0, ongoing = false)
             }
+            result
+        }
+
+    internal suspend fun executeTransfer(
+        context: Context,
+        sourceId: String,
+        onProgress: suspend (title: String, text: String, processed: Int, total: Int) -> Unit,
+    ): Boolean {
+        val appCtx = context.applicationContext
+        if (_spDc.value == null) init(appCtx)
+        val ytmApi = YtmApi()
+        return try {
+            _state.value = SpotifyTransferState.Running("Leyendo lista de Spotify…", 0, 0, 0)
+            onProgress("Importando de Spotify", "Leyendo lista…", 0, 0)
+
+            val data = if (sourceId == "LIKED") {
+                val cookie = _spDc.value?.takeIf { it.isNotBlank() }
+                    ?: error("Inicia sesión en Spotify para importar tus canciones favoritas.")
+                fetchLikedWithCookie(cookie)
+            } else {
+                val cookie = _spDc.value
+                if (!cookie.isNullOrBlank()) {
+                    runCatching { fetchPlaylistWithCookie(sourceId, cookie) }
+                        .getOrElse { fetchPublicEmbedPlaylist(sourceId) }
+                } else {
+                    fetchPublicEmbedPlaylist(sourceId)
+                }
+            }
+
+            if (data.tracks.isEmpty()) {
+                _state.value = SpotifyTransferState.Error("La lista no contiene canciones disponibles.")
+                return false
+            }
+
+            val total = data.tracks.size
+            val matchedIds = ArrayList<String>(total)
+            val unmatched = mutableListOf<String>()
+
+            for ((idx, item) in data.tracks.withIndex()) {
+                _state.value = SpotifyTransferState.Running(
+                    playlistName = data.name,
+                    processed = idx,
+                    total = total,
+                    matched = matchedIds.size,
+                )
+                onProgress(
+                    "Importando ${data.name}",
+                    "${idx + 1}/$total · ${matchedIds.size} encontradas",
+                    idx + 1,
+                    total,
+                )
+                val query = "${item.title} ${item.artist}".trim()
+                val best = runCatching {
+                    val candidates = ytmApi.searchTracks(query, SearchFilter.SONGS)
+                    pickBestMatch(item, candidates)
+                }.getOrNull()
+                if (best != null) {
+                    matchedIds.add(best.id)
+                } else {
+                    unmatched.add("${item.title} — ${item.artist}")
+                }
+            }
+
+            var createdPlaylistId: String? = null
+            if (matchedIds.isNotEmpty()) {
+                createdPlaylistId = runCatching {
+                    val firstId = matchedIds.first()
+                    val plId = ytmApi.createPlaylist(data.name, firstId)
+                    if (matchedIds.size > 1) {
+                        matchedIds.drop(1).chunked(40).forEach { chunk ->
+                            ytmApi.addVideosToPlaylist(plId, chunk)
+                        }
+                    }
+                    plId
+                }.onFailure { err ->
+                    Log.w(TAG, "Error creando lista en cuenta: ${err.message}")
+                }.getOrNull()
+            }
+
+            _state.value = SpotifyTransferState.Completed(
+                playlistName = data.name,
+                playlistId = createdPlaylistId,
+                matched = matchedIds.size,
+                total = total,
+                unmatchedTitles = unmatched,
+            )
+            postSummaryNotification(
+                appCtx,
+                "Importación completada: ${data.name}",
+                "${matchedIds.size} de $total canciones importadas" +
+                    if (unmatched.isNotEmpty()) " · ${unmatched.size} sin coincidencia" else "",
+            )
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Spotify import error: ${e.message}")
+            _state.value = SpotifyTransferState.Error(e.message ?: "Error al importar desde Spotify")
+            postSummaryNotification(
+                appCtx,
+                "Error al importar desde Spotify",
+                e.message ?: "Inténtalo de nuevo",
+            )
+            false
         }
     }
 
@@ -363,29 +456,66 @@ object SpotifyImporter {
         }
     }
 
-    private fun updateNotification(
-        context: Context,
-        title: String,
-        text: String,
-        progress: Int,
-        max: Int,
-        ongoing: Boolean = true,
-    ) {
-        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+    internal fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = context.getSystemService(NotificationManager::class.java) ?: return
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_IMPORT, "Importación de listas", NotificationManager.IMPORTANCE_LOW)
             )
         }
-        val builder = NotificationCompat.Builder(context, CHANNEL_IMPORT)
+    }
+
+    private fun postSummaryNotification(context: Context, title: String, text: String) {
+        ensureChannel(context)
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        val notif = NotificationCompat.Builder(context, CHANNEL_IMPORT)
             .setSmallIcon(R.drawable.ic_stat_sonda)
             .setContentTitle(title)
             .setContentText(text)
-            .setOngoing(ongoing)
-            .setAutoCancel(!ongoing)
-        if (max > 0 && ongoing) {
-            builder.setProgress(max, progress, false)
+            .setOngoing(false)
+            .setAutoCancel(true)
+            .build()
+        runCatching { nm.notify(NOTIF_ID + 1, notif) }
+    }
+}
+
+class SpotifyImportWorker(
+    appContext: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(appContext, params) {
+
+    companion object {
+        const val KEY_SOURCE_ID = "source_id"
+    }
+
+    override suspend fun doWork(): Result {
+        val sourceId = inputData.getString(KEY_SOURCE_ID)?.takeIf { it.isNotBlank() }
+            ?: return Result.failure()
+        SpotifyImporter.ensureChannel(applicationContext)
+        setForeground(createForegroundInfo("Importando de Spotify", "Iniciando…", 0, 0))
+        val ok = SpotifyImporter.executeTransfer(applicationContext, sourceId) { title, text, processed, total ->
+            setForeground(createForegroundInfo(title, text, processed, total))
         }
-        runCatching { nm.notify(NOTIF_ID, builder.build()) }
+        return if (ok) Result.success() else Result.failure()
+    }
+
+    private fun createForegroundInfo(title: String, text: String, progress: Int, max: Int): ForegroundInfo {
+        val builder = NotificationCompat.Builder(applicationContext, SpotifyImporter.CHANNEL_IMPORT)
+            .setSmallIcon(R.drawable.ic_stat_sonda)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+        if (max > 0) {
+            builder.setProgress(max, progress, false)
+        } else {
+            builder.setProgress(0, 0, true)
+        }
+        val notif = builder.build()
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(SpotifyImporter.NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            ForegroundInfo(SpotifyImporter.NOTIF_ID, notif)
+        }
     }
 }
