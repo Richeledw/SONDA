@@ -58,7 +58,7 @@ import com.ytmrs.android.theme.YtmColors
 import com.ytmrs.android.theme.YtmFonts
 
 private const val LOGIN_URL =
-    "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F"
+    "https://accounts.google.com/AccountChooser?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F"
 private const val MUSIC_ORIGIN = "https://music.youtube.com"
 private const val YOUTUBE_ORIGIN = "https://www.youtube.com"
 

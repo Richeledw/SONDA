@@ -127,8 +127,30 @@ object SpotifyImporter {
             encryptedPrefs(context).edit().remove(KEY_SP_DC).apply()
             context.applicationContext.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
                 .edit().clear().apply()
+            clearSpotifyWebViewCookies()
         }
         _spDc.value = null
+    }
+
+    private fun clearSpotifyWebViewCookies() {
+        val cm = android.webkit.CookieManager.getInstance()
+        val origins = listOf(
+            "https://accounts.spotify.com",
+            "https://open.spotify.com",
+            "https://www.spotify.com",
+            "https://spotify.com",
+        )
+        for (origin in origins) {
+            val raw = cm.getCookie(origin) ?: continue
+            for (part in raw.split(";")) {
+                val name = part.substringBefore('=').trim()
+                if (name.isNotEmpty()) {
+                    cm.setCookie(origin, "$name=; Max-Age=0; Path=/")
+                    cm.setCookie(origin, "$name=; Max-Age=0; Path=/; Domain=.spotify.com")
+                }
+            }
+        }
+        cm.flush()
     }
 
     fun resetState() {
