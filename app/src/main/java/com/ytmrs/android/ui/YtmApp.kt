@@ -206,13 +206,18 @@ fun YtmApp(
         }
     }
 
-    LaunchedEffect(settings.songInfoLang, settings.countryCode) {
+    LaunchedEffect(settings.appLanguage, settings.countryCode) {
+        val effectiveHl = if (settings.appLanguage == "system" || settings.appLanguage.isBlank()) {
+            java.util.Locale.getDefault().language.lowercase().takeIf { it.isNotBlank() } ?: "es"
+        } else {
+            settings.appLanguage.lowercase()
+        }
         val prevHl = com.ytmrs.android.network.YtmApi.overrideHl
         val prevGl = com.ytmrs.android.network.YtmApi.overrideGl
-        com.ytmrs.android.network.YtmApi.overrideHl = settings.songInfoLang
+        com.ytmrs.android.network.YtmApi.overrideHl = effectiveHl
         com.ytmrs.android.network.YtmApi.overrideGl = settings.countryCode
         exploreViewModel.refreshIfCountryChanged(settings.countryCode)
-        if ((prevHl != null && prevHl != settings.songInfoLang) || (prevGl != null && prevGl != settings.countryCode)) {
+        if ((prevHl != null && prevHl != effectiveHl) || (prevGl != null && prevGl != settings.countryCode)) {
             homeViewModel.loadHome()
         }
     }

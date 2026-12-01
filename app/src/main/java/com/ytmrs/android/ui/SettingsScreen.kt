@@ -69,7 +69,6 @@ enum class SettingsSection(val title: String, val glyph: String) {
     APPEARANCE("Apariencia", Lucide.HEADPHONES),
     CONNECTIONS("Conexiones", Lucide.RADIO),
     GENERAL("General", Lucide.SETTINGS),
-    LANGUAGE("Idioma", Lucide.COMPASS),
     ABOUT("Acerca de", Lucide.MUSIC),
 }
 
@@ -81,7 +80,6 @@ private fun SettingsSection.localizedTitle(): String = when (this) {
     SettingsSection.APPEARANCE -> androidx.compose.ui.res.stringResource(R.string.settings_appearance)
     SettingsSection.CONNECTIONS -> androidx.compose.ui.res.stringResource(R.string.settings_connections)
     SettingsSection.GENERAL -> androidx.compose.ui.res.stringResource(R.string.settings_general)
-    SettingsSection.LANGUAGE -> androidx.compose.ui.res.stringResource(R.string.settings_language)
     SettingsSection.ABOUT -> androidx.compose.ui.res.stringResource(R.string.settings_about)
 }
 
@@ -188,7 +186,7 @@ fun SettingsScreen(
                 val baseGroups = listOf(
                     listOf(SettingsSection.ACCOUNT, SettingsSection.APPEARANCE),
                     listOf(SettingsSection.PLAYBACK, SettingsSection.LYRICS, SettingsSection.CONNECTIONS),
-                    listOf(SettingsSection.GENERAL, SettingsSection.LANGUAGE, SettingsSection.ABOUT),
+                    listOf(SettingsSection.GENERAL, SettingsSection.ABOUT),
                 )
                 if (q.isEmpty()) {
                     baseGroups
@@ -614,63 +612,11 @@ fun SettingsScreen(
 
                     SettingsSection.GENERAL -> {
                         item {
-                            SettingsCard {
-                                SettingCycleRow(
-                                    title = androidx.compose.ui.res.stringResource(R.string.settings_start_tab),
-                                    desc = androidx.compose.ui.res.stringResource(R.string.settings_start_tab_desc),
-                                    value = when (settings.startTab) {
-                                        "EXPLORE" -> androidx.compose.ui.res.stringResource(R.string.nav_explore)
-                                        "LIBRARY" -> androidx.compose.ui.res.stringResource(R.string.nav_library)
-                                        else -> androidx.compose.ui.res.stringResource(R.string.nav_home)
-                                    },
-                                    onClick = {
-                                        val tabs = listOf("HOME", "EXPLORE", "LIBRARY")
-                                        val next = tabs[(tabs.indexOf(settings.startTab) + 1) % tabs.size]
-                                        onUpdateSettings { it.copy(startTab = next) }
-                                    },
-                                )
-                            }
-                        }
-                    }
-
-                    SettingsSection.LANGUAGE -> {
-                        item {
                             val sysLangName = java.util.Locale.getDefault().displayLanguage.replaceFirstChar { it.uppercase() }
                             val appLangOptions = listOf(
                                 "system" to androidx.compose.ui.res.stringResource(R.string.settings_language_system, sysLangName),
                                 "en" to "English",
                                 "es" to "Español",
-                                "de" to "Deutsch",
-                                "ja" to "日本語",
-                                "fr" to "Français",
-                                "pt" to "Português",
-                                "ru" to "Русский",
-                                "it" to "Italiano",
-                            )
-                            Text(
-                                text = androidx.compose.ui.res.stringResource(R.string.settings_language),
-                                fontFamily = YtmFonts.Inter,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = YtmColors.Text,
-                                modifier = Modifier.padding(bottom = 8.dp),
-                            )
-                            SettingsCard {
-                                SettingDropdownRow(
-                                    title = androidx.compose.ui.res.stringResource(R.string.settings_language),
-                                    desc = androidx.compose.ui.res.stringResource(R.string.settings_language_desc),
-                                    selectedKey = settings.appLanguage,
-                                    options = appLangOptions,
-                                    onSelect = { code ->
-                                        onUpdateSettings { it.copy(appLanguage = code) }
-                                    },
-                                )
-                            }
-                        }
-                        item {
-                            val infoLangOptions = listOf(
-                                "es" to "Español",
-                                "en" to "English",
                                 "de" to "Deutsch",
                                 "ja" to "日本語",
                                 "fr" to "Français",
@@ -693,22 +639,19 @@ fun SettingsScreen(
                                 "IT" to "${androidx.compose.ui.res.stringResource(R.string.country_it)} (IT)",
                                 "JP" to "${androidx.compose.ui.res.stringResource(R.string.country_jp)} (JP)",
                             )
-                            Text(
-                                text = androidx.compose.ui.res.stringResource(R.string.settings_song_info),
-                                fontFamily = YtmFonts.Inter,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = YtmColors.Text,
-                                modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
-                            )
                             SettingsCard {
                                 SettingDropdownRow(
-                                    title = androidx.compose.ui.res.stringResource(R.string.settings_song_info_language),
-                                    desc = androidx.compose.ui.res.stringResource(R.string.settings_song_info_language_desc),
-                                    selectedKey = settings.songInfoLang,
-                                    options = infoLangOptions,
-                                    onSelect = { hl ->
-                                        onUpdateSettings { it.copy(songInfoLang = hl) }
+                                    title = androidx.compose.ui.res.stringResource(R.string.settings_language),
+                                    desc = androidx.compose.ui.res.stringResource(R.string.settings_language_desc),
+                                    selectedKey = settings.appLanguage,
+                                    options = appLangOptions,
+                                    onSelect = { code ->
+                                        val resolvedHl = if (code == "system") {
+                                            java.util.Locale.getDefault().language.lowercase().takeIf { it.isNotBlank() } ?: "es"
+                                        } else {
+                                            code
+                                        }
+                                        onUpdateSettings { it.copy(appLanguage = code, songInfoLang = resolvedHl) }
                                     },
                                 )
                                 SettingDivider()
@@ -719,6 +662,21 @@ fun SettingsScreen(
                                     options = countryOptions,
                                     onSelect = { gl ->
                                         onUpdateSettings { it.copy(countryCode = gl) }
+                                    },
+                                )
+                                SettingDivider()
+                                SettingCycleRow(
+                                    title = androidx.compose.ui.res.stringResource(R.string.settings_start_tab),
+                                    desc = androidx.compose.ui.res.stringResource(R.string.settings_start_tab_desc),
+                                    value = when (settings.startTab) {
+                                        "EXPLORE" -> androidx.compose.ui.res.stringResource(R.string.nav_explore)
+                                        "LIBRARY" -> androidx.compose.ui.res.stringResource(R.string.nav_library)
+                                        else -> androidx.compose.ui.res.stringResource(R.string.nav_home)
+                                    },
+                                    onClick = {
+                                        val tabs = listOf("HOME", "EXPLORE", "LIBRARY")
+                                        val next = tabs[(tabs.indexOf(settings.startTab) + 1) % tabs.size]
+                                        onUpdateSettings { it.copy(startTab = next) }
                                     },
                                 )
                             }
@@ -1015,8 +973,7 @@ private fun sectionKeywords(section: SettingsSection): List<String> = when (sect
     SettingsSection.LYRICS -> listOf("tamaño", "traducción", "idioma", "desfase", "sincronización")
     SettingsSection.APPEARANCE -> listOf("tema", "oscuro", "acento", "fondo", "vidrio", "barra", "brillo", "animación")
     SettingsSection.CONNECTIONS -> listOf("sponsorblock", "segmentos")
-    SettingsSection.GENERAL -> listOf("inicio", "pestaña", "abrir", "start")
-    SettingsSection.LANGUAGE -> listOf("país", "idioma", "language", "country", "sprache", "言語", "langue")
+    SettingsSection.GENERAL -> listOf("país", "idioma", "inicio", "pestaña", "abrir", "language", "country", "start")
     SettingsSection.ABOUT -> listOf("sonda", "versión", "gpl", "actualizaciones")
 }
 
