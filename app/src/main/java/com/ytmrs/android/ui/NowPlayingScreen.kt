@@ -436,37 +436,53 @@ private fun LandscapeNowPlayingBody(
                 ),
             )
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 14.dp),
     ) {
+        // Barra superior compartida y compacta para que carátula y letra arranquen al mismo nivel
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(36.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onClose),
+                contentAlignment = Alignment.Center,
+            ) {
+                LucideIcon(glyph = Lucide.CHEVRON_DOWN, size = 20.sp, tint = Color.White)
+            }
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable(enabled = onTrackMenu != null) { onTrackMenu?.invoke(track) },
+                contentAlignment = Alignment.Center,
+            ) {
+                LucideIcon(glyph = Lucide.ELLIPSIS_VERTICAL, size = 19.sp, tint = Color.White)
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+
         Row(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Panel izquierdo (42%): cerrar, carátula cuadrada sin recorte, título y artista
+            // Panel izquierdo (45%): carátula cuadrada sin recorte, título y artista
             Column(
                 modifier = Modifier
-                    .weight(0.42f)
+                    .weight(0.45f)
                     .fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onClose),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LucideIcon(glyph = Lucide.CHEVRON_DOWN, size = 20.sp, tint = Color.White)
-                    }
-                }
-
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -495,12 +511,12 @@ private fun LandscapeNowPlayingBody(
                     }
                 }
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = track.title,
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 16.5.sp,
+                    fontSize = 16.sp,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -518,63 +534,39 @@ private fun LandscapeNowPlayingBody(
                         textAlign = TextAlign.Center,
                     )
                 }
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
             }
 
-            // Panel derecho (58%): botón ⋮ arriba a la derecha + letras o cola
-            Column(
+            // Panel derecho (55%): letras o cola alineadas arriba con la carátula
+            Box(
                 modifier = Modifier
-                    .weight(0.58f)
+                    .weight(0.55f)
                     .fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .clickable(enabled = onTrackMenu != null) { onTrackMenu?.invoke(track) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LucideIcon(glyph = Lucide.ELLIPSIS_VERTICAL, size = 19.sp, tint = Color.White)
-                    }
-                }
-
-                Spacer(Modifier.height(4.dp))
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                ) {
-                    if (rightTab == NowPlayingTab.UP_NEXT) {
-                        QueueBody(
-                            state = state,
-                            accent = accent,
-                            onJumpTo = onJumpToQueue,
-                            onRemoveAt = onRemoveFromQueue,
-                            onClearQueue = onClearQueue,
-                            onTrackMenu = onTrackMenu,
-                        )
-                    } else {
-                        LyricsBody(
-                            trackId = track.id,
-                            lyricsState = lyricsState,
-                            positionMs = state.positionMs,
-                            isPlaying = state.isPlaying,
-                            accent = accent,
-                            lyricsScale = lyricsScale * 0.85f,
-                            lyricsOffsetMs = lyricsOffsetMs,
-                            showTranslation = showTranslation,
-                            translationScale = translationScale,
-                            onSelectSource = onSelectLyricsSource,
-                            onSeekTo = onSeekTo,
-                        )
-                    }
+                if (rightTab == NowPlayingTab.UP_NEXT) {
+                    QueueBody(
+                        state = state,
+                        accent = accent,
+                        onJumpTo = onJumpToQueue,
+                        onRemoveAt = onRemoveFromQueue,
+                        onClearQueue = onClearQueue,
+                        onTrackMenu = onTrackMenu,
+                    )
+                } else {
+                    LyricsBody(
+                        trackId = track.id,
+                        lyricsState = lyricsState,
+                        positionMs = state.positionMs,
+                        isPlaying = state.isPlaying,
+                        accent = accent,
+                        lyricsScale = lyricsScale * 1.04f,
+                        lyricsOffsetMs = lyricsOffsetMs,
+                        showTranslation = showTranslation,
+                        translationScale = translationScale,
+                        onSelectSource = onSelectLyricsSource,
+                        onSeekTo = onSeekTo,
+                        isLandscape = true,
+                    )
                 }
             }
         }
@@ -617,7 +609,7 @@ private fun LandscapeNowPlayingBody(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .height(46.dp),
             ) {
                 // Izquierda: Me gusta / No me gusta
                 Row(
@@ -626,43 +618,43 @@ private fun LandscapeNowPlayingBody(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onLikeClick),
                         contentAlignment = Alignment.Center,
                     ) {
                         LucideIcon(
                             glyph = Lucide.HEART,
-                            size = 18.sp,
+                            size = 17.sp,
                             tint = if (rating == SongRating.LIKE) accent else Color.White.copy(alpha = 0.85f),
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onDislikeClick),
                         contentAlignment = Alignment.Center,
                     ) {
                         LucideIcon(
                             glyph = Lucide.THUMBS_DOWN,
-                            size = 18.sp,
+                            size = 17.sp,
                             tint = if (rating == SongRating.DISLIKE) accent else Color.White.copy(alpha = 0.85f),
                         )
                     }
                 }
 
-                // Centro: 5 controles principales con zonas táctiles de 48dp
+                // Centro: 5 controles principales compactos
                 Row(
                     modifier = Modifier.align(Alignment.Center),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val isEpisode = state.currentTrack?.isEpisode == true
                     if (isEpisode) {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(42.dp)
                                 .clip(CircleShape)
                                 .clickable {
                                     onSeekTo((state.positionMs - 15_000L).coerceAtLeast(0L))
@@ -673,44 +665,44 @@ private fun LandscapeNowPlayingBody(
                                 text = "-15s",
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
+                                fontSize = 12.sp,
                                 color = Color.White,
                             )
                         }
                     } else {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(42.dp)
                                 .clip(CircleShape)
                                 .clickable(onClick = onToggleShuffle),
                             contentAlignment = Alignment.Center,
                         ) {
                             LucideIcon(
                                 glyph = Lucide.SHUFFLE,
-                                size = 18.sp,
+                                size = 17.sp,
                                 tint = if (state.shuffled) accent else Color.White.copy(alpha = 0.85f),
                             )
                         }
                     }
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(42.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onPrevious),
                         contentAlignment = Alignment.Center,
                     ) {
-                        LucideIcon(glyph = Lucide.SKIP_BACK, size = 21.sp, tint = Color.White)
+                        LucideIcon(glyph = Lucide.SKIP_BACK, size = 19.sp, tint = Color.White)
                     }
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(46.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onPlayPause),
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(42.dp)
                                 .clip(CircleShape)
                                 .background(Color.White),
                             contentAlignment = Alignment.Center,
@@ -719,12 +711,12 @@ private fun LandscapeNowPlayingBody(
                                 CircularProgressIndicator(
                                     color = YtmColors.OnText,
                                     strokeWidth = 2.dp,
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             } else {
                                 PlayPauseVectorIcon(
                                     isPlaying = state.isPlaying,
-                                    size = 22.dp,
+                                    size = 20.dp,
                                     tint = YtmColors.OnText,
                                 )
                             }
@@ -732,17 +724,17 @@ private fun LandscapeNowPlayingBody(
                     }
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(42.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onNext),
                         contentAlignment = Alignment.Center,
                     ) {
-                        LucideIcon(glyph = Lucide.SKIP_FORWARD, size = 21.sp, tint = Color.White)
+                        LucideIcon(glyph = Lucide.SKIP_FORWARD, size = 19.sp, tint = Color.White)
                     }
                     if (isEpisode) {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(42.dp)
                                 .clip(CircleShape)
                                 .clickable {
                                     val target = if (state.durationMs > 0L) {
@@ -758,14 +750,14 @@ private fun LandscapeNowPlayingBody(
                                 text = "+30s",
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
+                                fontSize = 12.sp,
                                 color = Color.White,
                             )
                         }
                     } else {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(42.dp)
                                 .clip(CircleShape)
                                 .clickable(onClick = onCycleRepeat),
                             contentAlignment = Alignment.Center,
@@ -773,7 +765,7 @@ private fun LandscapeNowPlayingBody(
                             val repeatColor = if (state.repeatMode == RepeatMode.OFF) Color.White.copy(alpha = 0.85f) else accent
                             LucideIcon(
                                 glyph = if (state.repeatMode == RepeatMode.ONE) Lucide.REPEAT_1 else Lucide.REPEAT,
-                                size = 18.sp,
+                                size = 17.sp,
                                 tint = repeatColor,
                             )
                         }
@@ -787,27 +779,27 @@ private fun LandscapeNowPlayingBody(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
                             .clickable { onSelectTab(NowPlayingTab.LYRICS) },
                         contentAlignment = Alignment.Center,
                     ) {
                         LucideIcon(
                             glyph = Lucide.MIC_VOCAL,
-                            size = 18.sp,
+                            size = 17.sp,
                             tint = if (rightTab == NowPlayingTab.LYRICS) accent else Color.White.copy(alpha = 0.85f),
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
                             .clickable { onSelectTab(NowPlayingTab.UP_NEXT) },
                         contentAlignment = Alignment.Center,
                     ) {
                         LucideIcon(
                             glyph = Lucide.LIST_MUSIC,
-                            size = 18.sp,
+                            size = 17.sp,
                             tint = if (rightTab == NowPlayingTab.UP_NEXT) accent else Color.White.copy(alpha = 0.85f),
                         )
                     }
@@ -1401,6 +1393,7 @@ private fun LyricsBody(
     translationScale: Float,
     onSelectSource: (Int) -> Unit,
     onSeekTo: (Long) -> Unit,
+    isLandscape: Boolean = false,
 ) {
     val sources = lyricsState.result?.sources.orEmpty()
     val currentSource = sources.getOrNull(lyricsState.selectedSourceIndex) ?: sources.firstOrNull()
@@ -1427,7 +1420,12 @@ private fun LyricsBody(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 6.dp),
+                .padding(
+                    start = if (isLandscape) 4.dp else 20.dp,
+                    end = if (isLandscape) 12.dp else 20.dp,
+                    top = if (isLandscape) 0.dp else 6.dp,
+                    bottom = if (isLandscape) 4.dp else 6.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -1557,7 +1555,7 @@ private fun LyricsBody(
 
                 LaunchedEffect(activeIdx, autoScroll, viewportHeightPx) {
                     if (!autoScroll || activeIdx < 0 || !currentSource.synced || viewportHeightPx <= 0) return@LaunchedEffect
-                    val targetY = (viewportHeightPx * 0.24f).toInt()
+                    val targetY = (viewportHeightPx * if (isLandscape) 0.14f else 0.24f).toInt()
                     val visibleItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == activeIdx }
                     if (visibleItem != null) {
                         val delta = (visibleItem.offset - targetY).toFloat()
@@ -1594,8 +1592,12 @@ private fun LyricsBody(
                                     blendMode = BlendMode.DstIn,
                                 )
                             },
-                        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 44.dp, bottom = 140.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                        contentPadding = if (isLandscape) {
+                            PaddingValues(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 72.dp)
+                        } else {
+                            PaddingValues(start = 24.dp, end = 24.dp, top = 44.dp, bottom = 140.dp)
+                        },
+                        verticalArrangement = Arrangement.spacedBy(if (isLandscape) 16.dp else 20.dp),
                     ) {
                         if (!currentSource.synced) {
                             item(key = "unsynced_hint") {
@@ -1692,13 +1694,14 @@ private fun LyricsBody(
                                         onSeekTo(line.startMs)
                                     },
                             ) {
+                                val lyricLineHeight = if (isLandscape) 31f * lyricsScale else 29f * lyricsScale
                                 if (!currentSource.synced || !isActive) {
                                     Text(
                                         text = line.text,
                                         fontFamily = YtmFonts.Inter,
                                         fontWeight = if (!currentSource.synced) FontWeight.Bold else FontWeight.SemiBold,
                                         fontSize = (22f * lyricsScale).sp,
-                                        lineHeight = (29f * lyricsScale).sp,
+                                        lineHeight = lyricLineHeight.sp,
                                         color = YtmColors.Text.copy(alpha = lineAlpha),
                                     )
                                 } else {
@@ -1708,7 +1711,7 @@ private fun LyricsBody(
                                         clockMsProvider = { framePosMs + totalOffsetMs },
                                         accent = accent,
                                         fontSizeSp = 22f * lyricsScale,
-                                        lineHeightSp = 29f * lyricsScale,
+                                        lineHeightSp = lyricLineHeight,
                                     )
                                 }
 
