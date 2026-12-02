@@ -44,7 +44,14 @@ data class SpotifyPlaylistData(
 data class SpotifyPlaylistSummary(
     val id: String,
     val name: String,
-    val trackCount: Int,
+    val owner: String = "",
+    val trackCount: Int = 0,
+)
+
+data class SpotifyAccountSummary(
+    val displayName: String,
+    val likedCount: Int?,
+    val playlists: List<SpotifyPlaylistSummary>,
 )
 
 sealed interface SpotifyTransferState {
@@ -181,6 +188,7 @@ object SpotifyImporter {
     fun startTransfer(
         context: Context,
         rawSource: String,
+        customPlaylistName: String? = null,
     ) {
         val appCtx = context.applicationContext
         val sourceId = parsePlaylistId(rawSource)
@@ -194,7 +202,12 @@ object SpotifyImporter {
         }
         _state.value = SpotifyTransferState.Running("Preparando importación…", 0, 0, 0)
         val req = OneTimeWorkRequestBuilder<SpotifyImportWorker>()
-            .setInputData(workDataOf(SpotifyImportWorker.KEY_SOURCE_ID to sourceId))
+            .setInputData(
+                workDataOf(
+                    SpotifyImportWorker.KEY_SOURCE_ID to sourceId,
+                    SpotifyImportWorker.KEY_CUSTOM_NAME to customPlaylistName.orEmpty(),
+                )
+            )
             .build()
         WorkManager.getInstance(appCtx).enqueueUniqueWork(
             WORK_NAME,
@@ -203,46 +216,85 @@ object SpotifyImporter {
         )
     }
 
+    suspend fun fetchAccountSummary(context: Context): SpotifyAccountSummary? =
+        withContext(Dispatchers.IO) {
+            if (_spDc.value == null) init(context)
+            val spDc = _spDc.value?.takeIf { it.isNotBlank() } ?: return@withContext null
+            val token = fetchAccessToken(spDc)
+            val displayName = runCatching {
+                val meReq = Request.Builder()
+                    .url("https://api.spotify.com/v1/me")
+                    .header("Authorization", "Bearer $token")
+                    .header("User-Agent", UA)
+                    .build()
+                SharedHttpClient.client.newCall(meReq).execute().use { resp ->
+                    if (!resp.isSuccessful) "" else JSONObject(resp.body?.string() ?: "{}").optString("display_name")
+                }
+            }.getOrDefault("")
+            val likedCount = runCatching {
+                val likedReq = Request.Builder()
+                    .url("https://api.spotify.com/v1/me/tracks?limit=1")
+                    .header("Authorization", "Bearer $token")
+                    .header("User-Agent", UA)
+                    .build()
+                SharedHttpClient.client.newCall(likedReq).execute().use { resp ->
+                    if (!resp.isSuccessful) null else JSONObject(resp.body?.string() ?: "{}").optInt("total", -1).takeIf { it >= 0 }
+                }
+            }.getOrNull()
+            val playlists = fetchUserPlaylistsWithToken(token)
+            SpotifyAccountSummary(
+                displayName = displayName.ifBlank { "Spotify" },
+                likedCount = likedCount,
+                playlists = playlists,
+            )
+        }
+
     suspend fun fetchUserPlaylists(context: Context): List<SpotifyPlaylistSummary> =
         withContext(Dispatchers.IO) {
             if (_spDc.value == null) init(context)
             val spDc = _spDc.value?.takeIf { it.isNotBlank() } ?: return@withContext emptyList()
             val token = fetchAccessToken(spDc)
-            val result = mutableListOf<SpotifyPlaylistSummary>()
-            var nextUrl: String? = "https://api.spotify.com/v1/me/playlists?limit=50"
-            var pages = 0
-            while (nextUrl != null && pages < 5) {
-                pages++
-                val req = Request.Builder()
-                    .url(nextUrl!!)
-                    .header("Authorization", "Bearer $token")
-                    .header("User-Agent", UA)
-                    .build()
-                SharedHttpClient.client.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) {
-                        nextUrl = null
-                        return@use
-                    }
-                    val json = JSONObject(resp.body?.string() ?: "{}")
-                    val items = json.optJSONArray("items")
-                    if (items != null) {
-                        for (i in 0 until items.length()) {
-                            val obj = items.optJSONObject(i) ?: continue
-                            val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
-                            val name = obj.optString("name").ifBlank { "Lista sin nombre" }
-                            val total = obj.optJSONObject("tracks")?.optInt("total", 0) ?: 0
-                            result.add(SpotifyPlaylistSummary(id = id, name = name, trackCount = total))
-                        }
-                    }
-                    nextUrl = json.optString("next").takeIf { it.isNotBlank() && it != "null" }
-                }
-            }
-            result
+            fetchUserPlaylistsWithToken(token)
         }
+
+    private fun fetchUserPlaylistsWithToken(token: String): List<SpotifyPlaylistSummary> {
+        val result = mutableListOf<SpotifyPlaylistSummary>()
+        var nextUrl: String? = "https://api.spotify.com/v1/me/playlists?limit=50"
+        var pages = 0
+        while (nextUrl != null && pages < 5) {
+            pages++
+            val req = Request.Builder()
+                .url(nextUrl!!)
+                .header("Authorization", "Bearer $token")
+                .header("User-Agent", UA)
+                .build()
+            SharedHttpClient.client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    nextUrl = null
+                    return@use
+                }
+                val json = JSONObject(resp.body?.string() ?: "{}")
+                val items = json.optJSONArray("items")
+                if (items != null) {
+                    for (i in 0 until items.length()) {
+                        val obj = items.optJSONObject(i) ?: continue
+                        val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
+                        val name = obj.optString("name").ifBlank { "Lista sin nombre" }
+                        val owner = obj.optJSONObject("owner")?.optString("display_name").orEmpty()
+                        val total = obj.optJSONObject("tracks")?.optInt("total", 0) ?: 0
+                        result.add(SpotifyPlaylistSummary(id = id, name = name, owner = owner, trackCount = total))
+                    }
+                }
+                nextUrl = json.optString("next").takeIf { it.isNotBlank() && it != "null" }
+            }
+        }
+        return result
+    }
 
     internal suspend fun executeTransfer(
         context: Context,
         sourceId: String,
+        customPlaylistName: String? = null,
         onProgress: suspend (title: String, text: String, processed: Int, total: Int) -> Unit,
     ): Boolean {
         val appCtx = context.applicationContext
@@ -301,10 +353,11 @@ object SpotifyImporter {
             }
 
             var createdPlaylistId: String? = null
+            val targetName = customPlaylistName?.trim()?.takeIf { it.isNotBlank() } ?: data.name
             if (matchedIds.isNotEmpty()) {
                 createdPlaylistId = runCatching {
                     val firstId = matchedIds.first()
-                    val plId = ytmApi.createPlaylist(data.name, firstId)
+                    val plId = ytmApi.createPlaylist(targetName, firstId)
                     if (matchedIds.size > 1) {
                         matchedIds.drop(1).chunked(40).forEach { chunk ->
                             ytmApi.addVideosToPlaylist(plId, chunk)
@@ -317,7 +370,7 @@ object SpotifyImporter {
             }
 
             _state.value = SpotifyTransferState.Completed(
-                playlistName = data.name,
+                playlistName = targetName,
                 playlistId = createdPlaylistId,
                 matched = matchedIds.size,
                 total = total,
@@ -325,7 +378,7 @@ object SpotifyImporter {
             )
             postSummaryNotification(
                 appCtx,
-                "Importación completada: ${data.name}",
+                "Importación completada: $targetName",
                 "${matchedIds.size} de $total canciones importadas" +
                     if (unmatched.isNotEmpty()) " · ${unmatched.size} sin coincidencia" else "",
             )
@@ -385,16 +438,92 @@ object SpotifyImporter {
             SpotifyPlaylistData(name = name, tracks = tracks)
         }
 
+    private val FALLBACK_SECRET_VER = 61
+    private val FALLBACK_SECRET_BYTES = intArrayOf(
+        44, 55, 47, 42, 70, 40, 34, 114, 76, 74, 50, 111, 120, 97, 75, 76, 94, 102, 43, 69, 49, 120, 118, 80, 64, 78,
+    )
+    private const val SECRETS_URL =
+        "https://code.thetadev.de/ThetaDev/spotify-secrets/raw/branch/main/secrets/secretDict.json"
+
+    private fun fetchTotpSecret(): Pair<Int, IntArray> {
+        return runCatching {
+            val req = Request.Builder().url(SECRETS_URL).header("User-Agent", UA).build()
+            SharedHttpClient.client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                val json = JSONObject(resp.body?.string() ?: "{}")
+                var bestVer = -1
+                var bestArr: org.json.JSONArray? = null
+                val keys = json.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val v = k.toIntOrNull() ?: continue
+                    val arr = json.optJSONArray(k) ?: continue
+                    if (v > bestVer) {
+                        bestVer = v
+                        bestArr = arr
+                    }
+                }
+                if (bestVer > 0 && bestArr != null && bestArr.length() > 0) {
+                    val bytes = IntArray(bestArr.length()) { i -> bestArr.getInt(i) }
+                    bestVer to bytes
+                } else {
+                    FALLBACK_SECRET_VER to FALLBACK_SECRET_BYTES
+                }
+            }
+        }.getOrDefault(FALLBACK_SECRET_VER to FALLBACK_SECRET_BYTES)
+    }
+
+    private fun generateTotp(secretBytes: IntArray, unixSec: Long): String {
+        val keyStr = buildString {
+            for (i in secretBytes.indices) {
+                append(secretBytes[i] xor ((i % 33) + 9))
+            }
+        }
+        val mac = javax.crypto.Mac.getInstance("HmacSHA1")
+        mac.init(javax.crypto.spec.SecretKeySpec(keyStr.toByteArray(Charsets.US_ASCII), "HmacSHA1"))
+        val counter = unixSec / 30L
+        val msg = java.nio.ByteBuffer.allocate(8).putLong(counter).array()
+        val hash = mac.doFinal(msg)
+        val offset = hash[19].toInt() and 0x0f
+        val bin = ((hash[offset].toInt() and 0x7f) shl 24) or
+            ((hash[offset + 1].toInt() and 0xff) shl 16) or
+            ((hash[offset + 2].toInt() and 0xff) shl 8) or
+            (hash[offset + 3].toInt() and 0xff)
+        return "%06d".format(java.util.Locale.US, bin % 1_000_000)
+    }
+
+    private fun fetchSpotifyDeviceId(): String = runCatching {
+        val req = Request.Builder().url("https://open.spotify.com").header("User-Agent", UA).build()
+        SharedHttpClient.client.newCall(req).execute().use { resp ->
+            val cookies = resp.headers("Set-Cookie")
+            for (c in cookies) {
+                if (c.startsWith("sp_t=")) {
+                    return@use c.removePrefix("sp_t=").substringBefore(';')
+                }
+            }
+            ""
+        }
+    }.getOrDefault("")
+
     private suspend fun fetchAccessToken(spDc: String): String = withContext(Dispatchers.IO) {
+        val deviceId = fetchSpotifyDeviceId()
+        val (ver, secret) = fetchTotpSecret()
+        val totp = generateTotp(secret, System.currentTimeMillis() / 1000L)
+        val cookieHeader = if (deviceId.isNotBlank()) "sp_t=$deviceId; sp_dc=$spDc" else "sp_dc=$spDc"
+        val url = "https://open.spotify.com/api/token?reason=init&productType=web-player" +
+            "&totp=$totp&totpServer=$totp&totpVer=$ver"
         val req = Request.Builder()
-            .url("https://open.spotify.com/get_access_token?reason=transport&productType=web_player")
+            .url(url)
             .header("User-Agent", UA)
-            .header("Cookie", "sp_dc=$spDc")
+            .header("Cookie", cookieHeader)
             .build()
         SharedHttpClient.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) error("Sesión de Spotify expirada (HTTP ${resp.code})")
             val body = resp.body?.string() ?: error("Token vacío")
             val json = JSONObject(body)
+            if (json.optBoolean("isAnonymous", true)) {
+                error("Sesión de Spotify expirada. Inicia sesión de nuevo.")
+            }
             json.optString("accessToken").takeIf { it.isNotBlank() }
                 ?: error("No se obtuvo token de Spotify")
         }
@@ -511,14 +640,16 @@ class SpotifyImportWorker(
 
     companion object {
         const val KEY_SOURCE_ID = "source_id"
+        const val KEY_CUSTOM_NAME = "custom_name"
     }
 
     override suspend fun doWork(): Result {
         val sourceId = inputData.getString(KEY_SOURCE_ID)?.takeIf { it.isNotBlank() }
             ?: return Result.failure()
+        val customName = inputData.getString(KEY_CUSTOM_NAME)?.takeIf { it.isNotBlank() }
         SpotifyImporter.ensureChannel(applicationContext)
         setForeground(createForegroundInfo("Importando de Spotify", "Iniciando…", 0, 0))
-        val ok = SpotifyImporter.executeTransfer(applicationContext, sourceId) { title, text, processed, total ->
+        val ok = SpotifyImporter.executeTransfer(applicationContext, sourceId, customName) { title, text, processed, total ->
             setForeground(createForegroundInfo(title, text, processed, total))
         }
         return if (ok) Result.success() else Result.failure()

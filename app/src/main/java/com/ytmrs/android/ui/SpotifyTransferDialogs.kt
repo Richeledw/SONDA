@@ -9,9 +9,8 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,11 +22,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,11 +51,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ytmrs.android.theme.YtmColors
 import com.ytmrs.android.theme.YtmFonts
+import com.ytmrs.android.transfer.SpotifyAccountSummary
 import com.ytmrs.android.transfer.SpotifyImporter
-import com.ytmrs.android.transfer.SpotifyPlaylistSummary
 import com.ytmrs.android.transfer.SpotifyTransferState
 
 @Composable
@@ -65,271 +69,530 @@ fun SpotifyTransferDialog(
     val spDc by SpotifyImporter.spDc.collectAsStateWithLifecycle()
     val transferState by SpotifyImporter.state.collectAsStateWithLifecycle()
     var playlistLink by remember { mutableStateOf("") }
-    var userPlaylists by remember { mutableStateOf<List<SpotifyPlaylistSummary>>(emptyList()) }
-    var loadingPlaylists by remember { mutableStateOf(false) }
+    var selectedSource by remember { mutableStateOf<String?>(null) }
+    var targetPlaylistName by remember { mutableStateOf("") }
+    var accountSummary by remember { mutableStateOf<SpotifyAccountSummary?>(null) }
+    var loadingLibrary by remember { mutableStateOf(false) }
+    var libraryError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(spDc) {
         if (!spDc.isNullOrBlank()) {
-            loadingPlaylists = true
-            userPlaylists = runCatching { SpotifyImporter.fetchUserPlaylists(context) }.getOrDefault(emptyList())
-            loadingPlaylists = false
+            loadingLibrary = true
+            libraryError = null
+            runCatching { SpotifyImporter.fetchAccountSummary(context) }
+                .onSuccess { summary ->
+                    accountSummary = summary
+                    if (summary != null && selectedSource == null && playlistLink.isBlank()) {
+                        selectedSource = "liked"
+                        targetPlaylistName = "Liked Songs de Spotify"
+                    }
+                }
+                .onFailure { err ->
+                    libraryError = err.message ?: "No se pudo leer tu biblioteca de Spotify"
+                }
+            loadingLibrary = false
         } else {
-            userPlaylists = emptyList()
+            accountSummary = null
+            libraryError = null
         }
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    val effectiveSource = playlistLink.trim().takeIf { it.isNotBlank() } ?: selectedSource
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xFF1A181F))
-                .padding(18.dp)
+                .fillMaxSize()
+                .background(YtmColors.Bg)
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = "Transferir desde Spotify",
-                fontFamily = YtmFonts.Inter,
-                fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
-                color = YtmColors.Text,
-            )
-            Text(
-                text = "Pega el enlace de una lista pública (sin iniciar sesión) o elige tus favoritas y listas privadas si iniciaste sesión.",
-                fontFamily = YtmFonts.Inter,
-                fontSize = 12.5.sp,
-                color = YtmColors.TextDim,
-            )
-
-            BasicTextField(
-                value = playlistLink,
-                onValueChange = { playlistLink = it },
-                singleLine = true,
-                textStyle = TextStyle(
-                    fontFamily = YtmFonts.Inter,
-                    fontSize = 13.5.sp,
-                    color = YtmColors.Text,
-                ),
-                cursorBrush = SolidColor(accent),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .padding(horizontal = 12.dp, vertical = 11.dp),
-                decorationBox = { inner ->
-                    if (playlistLink.isEmpty()) {
-                        Text(
-                            text = "https://open.spotify.com/playlist/...",
-                            fontFamily = YtmFonts.Inter,
-                            fontSize = 13.5.sp,
-                            color = YtmColors.TextFaint,
-                        )
-                    }
-                    inner()
-                },
-            )
-
-            if (!spDc.isNullOrBlank()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.05f))
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Tu biblioteca de Spotify",
+                        text = "Transferir desde Spotify",
                         fontFamily = YtmFonts.Inter,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 20.sp,
                         color = YtmColors.Text,
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color.White.copy(alpha = 0.07f))
-                            .clickable(enabled = transferState !is SpotifyTransferState.Running) {
-                                SpotifyImporter.startTransfer(context, "liked")
-                            }
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "Canciones favoritas",
-                            fontFamily = YtmFonts.Inter,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp,
-                            color = YtmColors.Text,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = "Importar",
-                            fontFamily = YtmFonts.Inter,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
-                            color = accent,
-                        )
-                    }
-                    if (loadingPlaylists) {
-                        Text(
-                            text = "Cargando tus listas de Spotify…",
-                            fontFamily = YtmFonts.Inter,
-                            fontSize = 12.sp,
-                            color = YtmColors.TextDim,
-                        )
-                    } else if (userPlaylists.isNotEmpty()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 180.dp)
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            userPlaylists.forEach { pl ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(Color.White.copy(alpha = 0.05f))
-                                        .clickable(enabled = transferState !is SpotifyTransferState.Running) {
-                                            SpotifyImporter.startTransfer(context, pl.id)
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = pl.name,
-                                            fontFamily = YtmFonts.Inter,
-                                            fontWeight = FontWeight.Medium,
-                                            fontSize = 13.sp,
-                                            color = YtmColors.Text,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        if (pl.trackCount > 0) {
-                                            Text(
-                                                text = "${pl.trackCount} canciones",
-                                                fontFamily = YtmFonts.Inter,
-                                                fontSize = 11.5.sp,
-                                                color = YtmColors.TextDim,
-                                            )
-                                        }
-                                    }
-                                    Text(
-                                        text = "Importar",
-                                        fontFamily = YtmFonts.Inter,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        color = accent,
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    Text(
+                        text = "Copia tus canciones favoritas o cualquier lista a YouTube Music.",
+                        fontFamily = YtmFonts.Inter,
+                        fontSize = 12.5.sp,
+                        color = YtmColors.TextDim,
+                    )
                 }
-            } else {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.09f))
-                        .clickable { onOpenLogin() }
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .clickable { onDismiss() }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
                 ) {
                     Text(
-                        text = "Iniciar sesión en Spotify (para favoritas y privadas)",
+                        text = "Cerrar",
                         fontFamily = YtmFonts.Inter,
-                        fontWeight = FontWeight.Medium,
                         fontSize = 12.5.sp,
                         color = YtmColors.Text,
                     )
                 }
             }
 
-            when (val st = transferState) {
-                is SpotifyTransferState.Running -> {
+            if (transferState is SpotifyTransferState.Completed) {
+                val st = transferState as SpotifyTransferState.Completed
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.06f))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Text(
-                        text = if (st.total > 0) {
-                            "Importando ${st.playlistName}: ${st.processed}/${st.total} (${st.matched} encontradas)"
-                        } else {
-                            st.playlistName
-                        },
+                        text = "TRANSFERENCIA COMPLETADA",
                         fontFamily = YtmFonts.Inter,
-                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
                         color = accent,
                     )
-                }
-                is SpotifyTransferState.Completed -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = "Listo: ${st.matched} de ${st.total} canciones importadas en '${st.playlistName}'.",
-                            fontFamily = YtmFonts.Inter,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.5.sp,
-                            color = Color(0xFF4ADE80),
-                        )
-                        if (st.unmatchedTitles.isNotEmpty()) {
+                    Text(
+                        text = st.playlistName,
+                        fontFamily = YtmFonts.Inter,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = YtmColors.Text,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White.copy(alpha = 0.06f))
+                                .padding(12.dp),
+                        ) {
                             Text(
-                                text = "Sin coincidencia (${st.unmatchedTitles.size}): ${st.unmatchedTitles.take(5).joinToString("; ")}" +
-                                    if (st.unmatchedTitles.size > 5) "…" else "",
+                                text = "${st.matched}",
+                                fontFamily = YtmFonts.Inter,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                                color = YtmColors.Text,
+                            )
+                            Text(
+                                text = "Añadidas",
+                                fontFamily = YtmFonts.Inter,
+                                fontSize = 11.5.sp,
+                                color = YtmColors.TextDim,
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White.copy(alpha = 0.06f))
+                                .padding(12.dp),
+                        ) {
+                            Text(
+                                text = "${st.unmatchedTitles.size}",
+                                fontFamily = YtmFonts.Inter,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                                color = YtmColors.Text,
+                            )
+                            Text(
+                                text = "No están en YouTube Music",
                                 fontFamily = YtmFonts.Inter,
                                 fontSize = 11.5.sp,
                                 color = YtmColors.TextDim,
                             )
                         }
                     }
+                    if (st.unmatchedTitles.isNotEmpty()) {
+                        Text(
+                            text = "NO AÑADIDAS (${st.unmatchedTitles.size})",
+                            fontFamily = YtmFonts.Inter,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp,
+                            color = YtmColors.TextDim,
+                        )
+                        st.unmatchedTitles.take(15).forEach { title ->
+                            Text(
+                                text = "• $title",
+                                fontFamily = YtmFonts.Inter,
+                                fontSize = 12.sp,
+                                color = YtmColors.TextDim,
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(YtmColors.Text)
+                            .clickable { SpotifyImporter.resetState() }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            text = "Transferir otra lista",
+                            fontFamily = YtmFonts.Inter,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            color = YtmColors.OnText,
+                        )
+                    }
                 }
-                is SpotifyTransferState.Error -> {
-                    Text(
-                        text = st.message,
-                        fontFamily = YtmFonts.Inter,
-                        fontSize = 12.5.sp,
-                        color = Color(0xFFFF6B6B),
-                    )
-                }
-                else -> Unit
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            ) {
-                Box(
+            } else {
+                // 1 · QUÉ COPIAR
+                Column(
                     modifier = Modifier
+                        .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .clickable { onDismiss() }
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                        .background(Color.White.copy(alpha = 0.06f))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "Cerrar",
+                        text = "1 · QUÉ COPIAR",
                         fontFamily = YtmFonts.Inter,
-                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = YtmColors.TextDim,
+                    )
+                    if (!spDc.isNullOrBlank()) {
+                        if (loadingLibrary) {
+                            Text(
+                                text = "Cargando tus favoritas y listas de Spotify…",
+                                fontFamily = YtmFonts.Inter,
+                                fontSize = 12.5.sp,
+                                color = YtmColors.TextDim,
+                            )
+                        } else if (libraryError != null) {
+                            Text(
+                                text = libraryError!!,
+                                fontFamily = YtmFonts.Inter,
+                                fontSize = 12.5.sp,
+                                color = Color(0xFFFF6B6B),
+                            )
+                        } else {
+                            val likedSelected = selectedSource == "liked" && playlistLink.isBlank()
+                            SpotifySelectableRow(
+                                title = "Liked Songs",
+                                subtitle = accountSummary?.likedCount?.let { "Canciones ($it)" } ?: "Tus canciones favoritas",
+                                selected = likedSelected,
+                                accent = accent,
+                                badgeColor = Color(0xFF5B3DF5),
+                                onClick = {
+                                    playlistLink = ""
+                                    selectedSource = "liked"
+                                    targetPlaylistName = "Liked Songs de Spotify"
+                                },
+                            )
+                            val playlists = accountSummary?.playlists.orEmpty()
+                            if (playlists.isNotEmpty()) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 220.dp)
+                                        .verticalScroll(rememberScrollState()),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    playlists.forEach { pl ->
+                                        val isSel = selectedSource == pl.id && playlistLink.isBlank()
+                                        SpotifySelectableRow(
+                                            title = pl.name,
+                                            subtitle = buildString {
+                                                append("Lista de reproducción")
+                                                if (pl.owner.isNotBlank()) append(" · ${pl.owner}")
+                                                if (pl.trackCount > 0) append(" (${pl.trackCount})")
+                                            },
+                                            selected = isSel,
+                                            accent = accent,
+                                            badgeColor = Color(0xFF1DB954),
+                                            onClick = {
+                                                playlistLink = ""
+                                                selectedSource = pl.id
+                                                targetPlaylistName = "${pl.name} de Spotify"
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = "O pega un enlace a una lista",
+                        fontFamily = YtmFonts.Inter,
+                        fontSize = 12.sp,
+                        color = YtmColors.TextDim,
+                    )
+                    BasicTextField(
+                        value = playlistLink,
+                        onValueChange = {
+                            playlistLink = it
+                            if (it.isNotBlank()) selectedSource = null
+                        },
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            fontFamily = YtmFonts.Inter,
+                            fontSize = 13.5.sp,
+                            color = YtmColors.Text,
+                        ),
+                        cursorBrush = SolidColor(accent),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .padding(horizontal = 12.dp, vertical = 11.dp),
+                        decorationBox = { inner ->
+                            if (playlistLink.isEmpty()) {
+                                Text(
+                                    text = "https://open.spotify.com/playlist/...",
+                                    fontFamily = YtmFonts.Inter,
+                                    fontSize = 13.5.sp,
+                                    color = YtmColors.TextFaint,
+                                )
+                            }
+                            inner()
+                        },
+                    )
+                }
+
+                // 2 · CUENTA DE SPOTIFY
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.06f))
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "2 · CUENTA DE SPOTIFY",
+                            fontFamily = YtmFonts.Inter,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            color = YtmColors.TextDim,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = if (!spDc.isNullOrBlank()) {
+                                accountSummary?.displayName ?: "Sesión iniciada"
+                            } else {
+                                "Sin iniciar sesión"
+                            },
+                            fontFamily = YtmFonts.Inter,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            color = YtmColors.Text,
+                        )
+                        Text(
+                            text = if (!spDc.isNullOrBlank()) {
+                                "Sesión iniciada · funciona con Free y Premium"
+                            } else {
+                                "Necesaria para favoritas y listas privadas."
+                            },
+                            fontFamily = YtmFonts.Inter,
+                            fontSize = 12.sp,
+                            color = YtmColors.TextDim,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.White.copy(alpha = 0.12f))
+                            .clickable {
+                                if (!spDc.isNullOrBlank()) {
+                                    SpotifyImporter.signOut(context)
+                                }
+                                onOpenLogin()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = if (!spDc.isNullOrBlank()) "Cambiar" else "Iniciar sesión",
+                            fontFamily = YtmFonts.Inter,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.5.sp,
+                            color = YtmColors.Text,
+                        )
+                    }
+                }
+
+                // 3 · NUEVA LISTA DE YOUTUBE MUSIC
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.06f))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = "3 · NUEVA LISTA DE YOUTUBE MUSIC",
+                        fontFamily = YtmFonts.Inter,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = YtmColors.TextDim,
+                    )
+                    BasicTextField(
+                        value = targetPlaylistName,
+                        onValueChange = { targetPlaylistName = it },
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            fontFamily = YtmFonts.Inter,
+                            fontSize = 13.5.sp,
+                            color = YtmColors.Text,
+                        ),
+                        cursorBrush = SolidColor(accent),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        decorationBox = { inner ->
+                            if (targetPlaylistName.isEmpty()) {
+                                Text(
+                                    text = "Nombre de la lista (opcional)",
+                                    fontFamily = YtmFonts.Inter,
+                                    fontSize = 13.5.sp,
+                                    color = YtmColors.TextFaint,
+                                )
+                            }
+                            inner()
+                        },
+                    )
+                    Text(
+                        text = "Privada · solo tú puedes verla",
+                        fontFamily = YtmFonts.Inter,
+                        fontSize = 11.5.sp,
                         color = YtmColors.TextDim,
                     )
                 }
+
+                when (val st = transferState) {
+                    is SpotifyTransferState.Running -> {
+                        Text(
+                            text = if (st.total > 0) {
+                                "Importando ${st.playlistName}: ${st.processed}/${st.total} (${st.matched} encontradas)"
+                            } else {
+                                st.playlistName
+                            },
+                            fontFamily = YtmFonts.Inter,
+                            fontSize = 13.sp,
+                            color = accent,
+                        )
+                    }
+                    is SpotifyTransferState.Error -> {
+                        Text(
+                            text = st.message,
+                            fontFamily = YtmFonts.Inter,
+                            fontSize = 12.5.sp,
+                            color = Color(0xFFFF6B6B),
+                        )
+                    }
+                    else -> Unit
+                }
+
+                val canStart = effectiveSource != null && transferState !is SpotifyTransferState.Running
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (playlistLink.isNotBlank() && transferState !is SpotifyTransferState.Running) YtmColors.Text else Color.White.copy(alpha = 0.12f))
-                        .clickable(enabled = playlistLink.isNotBlank() && transferState !is SpotifyTransferState.Running) {
-                            SpotifyImporter.startTransfer(context, playlistLink)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(if (canStart) YtmColors.Text else Color.White.copy(alpha = 0.10f))
+                        .clickable(enabled = canStart) {
+                            SpotifyImporter.startTransfer(
+                                context = context,
+                                rawSource = effectiveSource!!,
+                                customPlaylistName = targetPlaylistName.takeIf { it.isNotBlank() },
+                            )
                         }
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                        .padding(vertical = 13.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "Importar enlace",
+                        text = if (transferState is SpotifyTransferState.Running) "Transfiriendo…" else "Iniciar transferencia",
                         fontFamily = YtmFonts.Inter,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        color = if (playlistLink.isNotBlank() && transferState !is SpotifyTransferState.Running) YtmColors.OnText else YtmColors.TextFaint,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = if (canStart) YtmColors.OnText else YtmColors.TextFaint,
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SpotifySelectableRow(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    accent: Color,
+    badgeColor: Color,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) Color.White.copy(alpha = 0.11f) else Color.White.copy(alpha = 0.04f))
+            .clickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(badgeColor.copy(alpha = 0.28f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = title.firstOrNull()?.uppercase() ?: "S",
+                fontFamily = YtmFonts.Inter,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                color = YtmColors.Text,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontFamily = YtmFonts.Inter,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.5.sp,
+                color = YtmColors.Text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                fontFamily = YtmFonts.Inter,
+                fontSize = 11.5.sp,
+                color = YtmColors.TextDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .size(18.dp)
+                .clip(CircleShape)
+                .border(2.dp, if (selected) accent else YtmColors.TextFaint, CircleShape)
+                .background(if (selected) accent else Color.Transparent),
+        )
     }
 }
 
