@@ -4,146 +4,112 @@
 
 # SONDA
 
-**SONDA: tu música en una app nativa rápida, ligera y con letras karaoke sincronizadas en tiempo real.**
+**Cliente nativo de música para Android: rápido, ligero y con letras karaoke sincronizadas en tiempo real.**
 
-Construida en Kotlin con Jetpack Compose y Media3 ExoPlayer. Sin WebView ni reproductor basado en navegador.
+Construida en **Kotlin**, **Jetpack Compose** y **Media3 ExoPlayer**. Sin WebView ni reproductores basados en navegador.
 
-![Release](https://img.shields.io/badge/release-v0.1.0--alpha-FF3FB5?style=flat)
-![Platform](https://img.shields.io/badge/platform-Android%20(Disponible)%20%C2%B7%20Windows%20(Pr%C3%B3ximamente)-4A55FF?style=flat)
-![License](https://img.shields.io/badge/license-GPL--3.0-19E6D2?style=flat)
+[![Release](https://img.shields.io/badge/release-v1.0.0-FF3FB5?style=for-the-badge)](https://github.com/Richeledw/SONDA/releases/tag/v1.0.0)
+[![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-4A55FF?style=for-the-badge)](https://github.com/Richeledw/SONDA/releases)
+[![License](https://img.shields.io/badge/license-GPL--3.0-19E6D2?style=for-the-badge)](LICENSE)
 
 <p>
-<a href="#descargar">Descargar</a> ·
-<a href="#por-que-sonda">Por qué SONDA</a> ·
-<a href="#caracteristicas">Características</a> ·
-<a href="#uso">Uso</a> ·
-<a href="#instalacion">Instalación</a> ·
-<a href="#compilar-desde-el-codigo">Compilar desde el código</a> ·
-<a href="#roadmap">Roadmap</a> ·
-<a href="#contribuir">Contribuir</a>
+  <a href="#descargar">Descargar</a> ·
+  <a href="#galeria">Galería</a> ·
+  <a href="#caracteristicas">Características</a> ·
+  <a href="#instalacion">Instalación</a> ·
+  <a href="#compilar-desde-el-codigo">Compilar</a> ·
+  <a href="#creditos-y-licencia">Créditos y Licencia</a>
 </p>
-
-<br />
-
-<img src="docs/assets/hero-preview.png" alt="Vista previa de SONDA en Android" width="100%" />
 
 </div>
 
 ---
 
-<h2 id="por-que-sonda">Por qué SONDA</h2>
-
-Muchas aplicaciones alternativas de streaming son sitios web envueltos en un WebView oculto. **SONDA** dibuja toda la interfaz de forma nativa con **Jetpack Compose** y reproduce el audio directamente con **Media3 ExoPlayer**, lo que se traduce en un arranque instantáneo, menor consumo de batería y un APK ligero.
-
-| | SONDA (Android) | Cliente web / PWA en navegador |
-| :--- | :--- | :--- |
-| **Tamaño de descarga (APK)** | **~4.2 MB** | — |
-| **Motor de reproducción** | **Nativo (Media3 ExoPlayer)** | WebView / Motor del navegador |
-| **Ejecuta un navegador web dentro** | **No** | Sí |
-| **Letras karaoke palabra por palabra** | **Sí (integradas + traducción)** | No / Depende de extensiones |
-
----
-
-<h2 id="caracteristicas">Características</h2>
-
-- **Reproducción nativa en segundo plano:** Basada en Media3 `ExoPlayer` con controles multimedia del sistema, cola persistente, precarga inteligente y soporte para descargas offline.
-- **Letras karaoke sincronizadas:** Resaltado palabra por palabra y línea por línea en tiempo real (incluyendo soporte para LRCLib), con traducción integrada y ajuste de desfase.
-- **Color dinámico de carátula:** Extracción automática de la paleta de colores de cada álbum para adaptar el fondo animado (`SondaAurora`) y los acentos de la interfaz.
-- **Pódcasts integrados:** Exploración de programas, búsqueda separada por programas y episodios, guardado automático de posición, indicador de reproducido, saltos `-15s / +30s` y velocidad de `0.75x` a `2x`.
-- **Interfaz moderna en vidrio oscuro:** Barra de navegación, mini reproductor y paneles laterales translúcidos con soporte de desenfoque nativo en Android 12+ y respaldo optimizado en Android 8–11.
-
----
-
-<h2 id="capturas">Capturas</h2>
-
-| Inicio y recomendaciones | Reproductor completo | Letras sincronizadas | Biblioteca y descargas |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/assets/screenshots/01-home.png" alt="Inicio y recomendaciones" width="210" /> | <img src="docs/assets/screenshots/02-player.png" alt="Reproductor completo" width="210" /> | <img src="docs/assets/screenshots/03-lyrics.png" alt="Letras sincronizadas" width="210" /> | <img src="docs/assets/screenshots/04-library.png" alt="Biblioteca y descargas" width="210" /> |
-
----
-
-<h2 id="uso">Uso</h2>
-
-| Para… | Haz esto |
-| :--- | :--- |
-| **Iniciar sesión** | Abre el menú de **Perfil › Iniciar sesión** (o **Ajustes › Cuenta**). Desbloquea tu feed personalizado, biblioteca, canciones que te gustan e historial. La exploración y búsqueda también funcionan sin iniciar sesión. |
-| **Descargar canciones** | Abre el menú `⋮` de cualquier canción y toca **Descargar**. Podrás escucharlas sin conexión desde **Biblioteca › Descargas**. |
-| **Cambiar el tema y color** | Ve a **Ajustes › Apariencia**. Cambia entre modo **Oscuro**, **Claro** o **Sistema**, activa el color dinámico extraído de la carátula y ajusta el fondo animado `SondaAurora`. |
-| **Sintonizar la letra** | Ve a **Ajustes › Letras** para cambiar el tamaño del texto, activar o desactivar la traducción automática y ajustar el desfase de sincronización en milisegundos. |
-| **Escuchar pódcasts** | Entra en **Explorar › Pódcasts** o usa el filtro **Pódcasts** en la búsqueda. Usa los botones **`-15s` / `+30s`** en el reproductor y cambia la velocidad (**`0.75x` a `2x`**) desde el menú `⋮`. |
-
----
-
 <h2 id="descargar">Descargar</h2>
 
-Puedes obtener la última versión compilada directamente desde la sección de lanzamientos del repositorio:
+| Recurso | Enlace | Detalles |
+| :--- | :--- | :--- |
+| **APK oficial (`v1.0.0`)** | **[Descargar `SONDA-1.0.0.apk` en GitHub Releases](https://github.com/Richeledw/SONDA/releases/tag/v1.0.0)** | Android 8.0+ (API 26+) · `~5.3 MB` |
+| **Web y sesiones Jam** | **[richeledw.github.io/SONDA](https://richeledw.github.io/SONDA/)** | Página oficial y salas compartidas Jam |
 
-- **[GitHub Releases — SONDA (`v0.1.0-alpha`)](https://github.com/Richeledw/SONDA/releases)**
+**Verificación `SHA-256` (`SONDA-1.0.0.apk`):**
+```text
+3345c040e4b18bfe7c5a5544e8522a0145b8696aec44c5a697a6e92a206ad900
+```
 
 ---
 
-<h2 id="instalacion">Instalación</h2>
+<h2 id="galeria">Galería</h2>
 
-### Android (Disponible)
+### Demos en vivo
 
-1. Descarga el archivo `.apk` más reciente desde [Releases](https://github.com/Richeledw/SONDA/releases).
-2. Ábrelo desde el gestor de archivos o navegador de tu teléfono (Android 8.0 / API 26 o superior).
-3. Si es la primera vez que instalas una app fuera de Play Store, concede el permiso **"Instalar aplicaciones desconocidas"** cuando Android lo solicite.
-4. Inicia la app y, opcionalmente, inicia sesión con tu cuenta para acceder a tu biblioteca, historial y listas.
+| Navegación fluida (Inicio, Explorar y Búsqueda) | Reproductor y letras karaoke sincronizadas |
+| :---: | :---: |
+| <img src="docs/media/navigation.gif" alt="Demo de navegación en SONDA" width="280" /> | <img src="docs/media/player-lyrics.gif" alt="Demo de reproductor y letras karaoke en SONDA" width="280" /> |
+
+### Capturas de interfaz
+
+| Inicio | Reproductor vertical | Letras karaoke |
+| :---: | :---: | :---: |
+| <img src="docs/media/01-home.png" alt="Pantalla de Inicio en SONDA" width="220" /> | <img src="docs/media/02-player-portrait.png" alt="Reproductor vertical en SONDA" width="220" /> | <img src="docs/media/03-lyrics-live.png" alt="Letras karaoke sincronizadas en SONDA" width="220" /> |
+
+| Explorar | Biblioteca y descargas | Sesiones Jam |
+| :---: | :---: | :---: |
+| <img src="docs/media/05-explore.png" alt="Explorar en SONDA" width="220" /> | <img src="docs/media/06-library.png" alt="Biblioteca y descargas en SONDA" width="220" /> | <img src="docs/media/07-jam.png" alt="Sesiones compartidas Jam en SONDA" width="220" /> |
+
+### Reproductor en modo horizontal
+
+<div align="center">
+  <img src="docs/media/04-player-landscape.png" alt="Reproductor en modo horizontal con soporte de recorte de cámara" width="760" />
+</div>
+
+---
+
+<h2 id="caracteristicas">Características principales</h2>
+
+- **Motor nativo en Kotlin + Media3 ExoPlayer:** Arranque instantáneo, bajo consumo de batería, cola persistente, precarga inteligente y búsqueda exacta (`SeekParameters.EXACT`) con protección en el tramo final de cada pista.
+- **Modo horizontal a pantalla completa:** Diseño panorámico equilibrado de borde a borde detrás del recorte de cámara (`displayCutout`), con controles inferiores compactos y letras limpias sin obstrucciones.
+- **Letras karaoke en tiempo real:** Resaltado palabra por palabra y línea por línea (LRCLib y fuentes integradas), traducción automática, ajuste de desfase y tarjetas visuales para compartir fragmentos.
+- **Ecualizador de 10 bandas:** Presets configurables, perfil personalizado y control anti-clipping integrados en la tubería de audio.
+- **Sesiones compartidas (Jam):** Escucha música en sincronía y comparte la cola en tiempo real mediante código o enlace.
+- **Biblioteca, descargas offline y pódcasts:** Descargas sin conexión, importación de listas externas, historial, saltos `-15s / +30s` y velocidad ajustable en pódcasts.
+- **Color dinámico e interfaz translúcida:** Paleta extraída de la carátula para el fondo animado `SondaAurora` y paneles en vidrio oscuro, además de comprobación de actualizaciones integrada con diálogo de *Novedades*.
+
+---
+
+<h2 id="instalacion">Guía rápida de instalación</h2>
+
+1. Descarga **`SONDA-1.0.0.apk`** desde **[GitHub Releases](https://github.com/Richeledw/SONDA/releases/tag/v1.0.0)**.
+2. Abre el archivo desde el navegador o gestor de archivos de tu dispositivo Android (`8.0` o superior).
+3. Si el sistema lo solicita, habilita **"Instalar aplicaciones desconocidas"** para esa fuente.
+4. Abre **SONDA** y, de forma opcional, inicia sesión desde **Perfil › Ajustes › Cuenta** para acceder a tu biblioteca, historial y listas.
 
 ---
 
 <h2 id="compilar-desde-el-codigo">Compilar desde el código fuente</h2>
 
 ### Requisitos
-
 - **JDK 17**
 - **Android SDK** (`compileSdk = 35`, `minSdk = 26`, `targetSdk = 35`)
-- **Android Studio** (opcional, también puedes compilar directamente con el wrapper de Gradle incluido)
 
-### Pasos
-
+### Comandos
 ```bash
 git clone https://github.com/Richeledw/SONDA.git
 cd SONDA
-```
 
-Compilar el APK de depuración:
-
-```bash
+# APK de depuración
 ./gradlew assembleDebug
-```
 
-O compilar el APK de lanzamiento (con R8 / minificación activada):
-
-```bash
+# APK de lanzamiento (R8 habilitado)
 ./gradlew assembleRelease
 ```
 
-El APK generado quedará en:
-- `app/build/outputs/apk/debug/app-debug.apk`
-- `app/build/outputs/apk/release/app-release.apk`
+El APK compilado se genera en `app/build/outputs/apk/release/SONDA-1.0.0.apk` (o `debug/app-debug.apk`).
 
 ---
 
-<h2 id="roadmap">Roadmap (Android y Windows)</h2>
+<h2 id="creditos-y-licencia">Créditos y Licencia</h2>
 
-| Plataforma | Estado | Notas |
-| :--- | :--- | :--- |
-| **Android** | **Disponible (`v0.1.0-alpha`)** | Reproducción nativa, letras karaoke, biblioteca, descargas y pódcasts. |
-| **Windows** | **Próximamente (Planificado)** | Versión nativa de escritorio en evaluación/planificación para acompañar el ecosistema de SONDA. |
-| **Modo TV / Cast** | **En pausa / Planificado** | Modo horizontal dedicado para pantallas grandes y proyección sin errores 403. |
-
----
-
-<h2 id="contribuir">Contribuir</h2>
-
-Las contribuciones, reportes de errores y sugerencias son bienvenidos. Por favor revisa [`CONTRIBUTING.md`](CONTRIBUTING.md) antes de abrir un Pull Request, o usa las plantillas de Issues del repositorio para reportar fallos o proponer mejoras.
-
----
-
-## Créditos y Licencia
-
-- **Proyecto base:** SONDA está basado en **[ytm-rs](https://github.com/grapedjuice/ytm-rs)**, adaptado a Android manteniendo la filosofía de cliente nativo rápido y ligero.
+- **Atribución base:** **SONDA** está basado en **[ytm-rs](https://github.com/grapedjuice/ytm-rs)**, adaptado a Android manteniendo la filosofía de cliente nativo rápido y ligero.
 - **Licencia:** Distribuido bajo la licencia **GNU General Public License v3.0 (GPL-3.0)**. Consulta [`LICENSE`](LICENSE) y [`NOTICE.md`](NOTICE.md) para más detalles.
-- **Aviso legal:** SONDA es un proyecto independiente de código abierto sin afiliación ni respaldo de Google LLC ni de servicios de terceros.
+- **Aviso legal:** **SONDA** es un proyecto independiente de código abierto sin afiliación ni respaldo de Google LLC ni de marcas o servicios de terceros.
