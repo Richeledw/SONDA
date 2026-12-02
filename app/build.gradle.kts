@@ -79,6 +79,25 @@ android {
         compose = true
         buildConfig = true
     }
+
+    lint {
+        error += setOf(
+            "MissingTranslation",
+            "ExtraTranslation",
+            "StringFormatInvalid",
+            "StringFormatMatches",
+            "PluralsCandidate"
+        )
+    }
+}
+
+val verifyI18n by tasks.registering(Exec::class) {
+    workingDir = rootDir
+    commandLine("python", "scripts/i18n_check.py")
+}
+
+tasks.named("preBuild") {
+    dependsOn(verifyI18n)
 }
 
 dependencies {
