@@ -256,7 +256,11 @@ object SpotifyImporter {
     }
 
     private fun connectPathfinder(context: Context, spDc: String?): PathfinderClient {
-        val homeReq = Request.Builder().url("https://open.spotify.com").header("User-Agent", UA).build()
+        val homeReq = Request.Builder()
+            .url("https://open.spotify.com")
+            .cacheControl(okhttp3.CacheControl.FORCE_NETWORK)
+            .header("User-Agent", UA)
+            .build()
         var deviceId = ""
         val html = SharedHttpClient.client.newCall(homeReq).execute().use { resp ->
             if (!resp.isSuccessful) error("No se pudo abrir Spotify (HTTP ${resp.code})")
@@ -274,6 +278,9 @@ object SpotifyImporter {
         val cfgEnd = html.indexOf("</script>", cfgStart + configMarker.length)
         val cfgB64 = html.substring(cfgStart + configMarker.length, cfgEnd).trim()
         val cfgJson = JSONObject(String(android.util.Base64.decode(cfgB64, android.util.Base64.DEFAULT), Charsets.UTF_8))
+        if (deviceId.isBlank()) {
+            deviceId = cfgJson.optString("correlationId").ifBlank { java.util.UUID.randomUUID().toString() }
+        }
         val clientVersion = cfgJson.optString("clientVersion").takeIf { it.isNotBlank() }
             ?: error("Falta clientVersion")
 
@@ -281,7 +288,8 @@ object SpotifyImporter {
             .find(html)?.groupValues?.get(1)
             ?: error("No se encontró el bundle web-player de Spotify")
 
-        val (accessToken, clientId) = fetchAccessTokenAndClientId(spDc, deviceId)
+        val (accessToken, rawClientId) = fetchAccessTokenAndClientId(spDc, deviceId)
+        val clientId = rawClientId.ifBlank { "d8a5ed958d274c2e8ee717e6a4b0971d" }
         val clientToken = fetchClientToken(clientVersion, clientId, deviceId)
         val hashes = loadOrFetchQueryHashes(context, bundleUrl)
         return PathfinderClient(accessToken, clientToken, clientVersion, hashes)
