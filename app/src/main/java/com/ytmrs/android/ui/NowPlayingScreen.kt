@@ -54,6 +54,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -193,7 +194,7 @@ fun NowPlayingScreen(
             }
             .then(
                 if (isLandscape) {
-                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                    Modifier
                 } else {
                     Modifier.statusBarsPadding().navigationBarsPadding()
                 },
@@ -434,6 +435,7 @@ private fun LandscapeNowPlayingBody(
                     ),
                 ),
             )
+            .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Row(
@@ -493,7 +495,7 @@ private fun LandscapeNowPlayingBody(
                     }
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(
                     text = track.title,
                     fontFamily = YtmFonts.Inter,
@@ -502,6 +504,7 @@ private fun LandscapeNowPlayingBody(
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
                 )
                 val artist = track.artistLine()
                 if (artist.isNotBlank()) {
@@ -512,11 +515,13 @@ private fun LandscapeNowPlayingBody(
                         color = Color.White.copy(alpha = 0.80f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
                     )
                 }
+                Spacer(Modifier.height(4.dp))
             }
 
-            // Panel derecho (58%): selector compacto Letras / A continuación + botón ⋮ arriba a la derecha
+            // Panel derecho (58%): botón ⋮ arriba a la derecha + letras o cola
             Column(
                 modifier = Modifier
                     .weight(0.58f)
@@ -525,43 +530,12 @@ private fun LandscapeNowPlayingBody(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Spacer(Modifier.width(48.dp))
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(Color.White.copy(alpha = 0.10f))
-                                .padding(3.dp),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            listOf(NowPlayingTab.LYRICS, NowPlayingTab.UP_NEXT).forEach { tab ->
-                                val selected = tab == rightTab
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(15.dp))
-                                        .background(if (selected) YtmColors.Text else Color.Transparent)
-                                        .clickable { onSelectTab(tab) }
-                                        .padding(horizontal = 12.dp, vertical = 5.dp),
-                                ) {
-                                    Text(
-                                        text = tab.label,
-                                        fontFamily = YtmFonts.Inter,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.5.sp,
-                                        color = if (selected) YtmColors.OnText else Color.White.copy(alpha = 0.85f),
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                    }
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .clickable(enabled = onTrackMenu != null) { onTrackMenu?.invoke(track) },
                         contentAlignment = Alignment.Center,
@@ -806,7 +780,7 @@ private fun LandscapeNowPlayingBody(
                     }
                 }
 
-                // Derecha: Letras / Cola / Menú ⋮
+                // Derecha: Letras / Cola
                 Row(
                     modifier = Modifier.align(Alignment.CenterEnd),
                     verticalAlignment = Alignment.CenterVertically,
@@ -836,15 +810,6 @@ private fun LandscapeNowPlayingBody(
                             size = 18.sp,
                             tint = if (rightTab == NowPlayingTab.UP_NEXT) accent else Color.White.copy(alpha = 0.85f),
                         )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .clickable(enabled = onTrackMenu != null) { onTrackMenu?.invoke(track) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LucideIcon(glyph = Lucide.ELLIPSIS_VERTICAL, size = 18.sp, tint = Color.White.copy(alpha = 0.85f))
                     }
                 }
             }
