@@ -1,18 +1,18 @@
 ---
-name: Sugerencia de mejora (Feature request)
-about: Propón una nueva función o mejora para SONDA
+name: Feature request
+about: Suggest a new feature or improvement for SONDA
 title: "[Feature] "
 labels: enhancement
 assignees: ""
 ---
 
-## ¿Qué problema resuelve o qué mejora aporta?
-Describe la necesidad o caso de uso.
+## What problem does this solve or what does it improve?
+Describe the need or use case.
 
-## Solución propuesta
-Explica cómo te gustaría que funcionara en la app.
+## Proposed solution
+Explain how you would like it to work in the app.
 
-## Plataforma objetivo
+## Target platform
 - [ ] Android
-- [ ] Windows (futuro)
-- [ ] Ambas
+- [ ] Desktop (future)
+- [ ] Both

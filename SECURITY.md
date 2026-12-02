@@ -1,12 +1,12 @@
-# Política de Seguridad
+# Security Policy
 
-## Reportar una vulnerabilidad
+## Reporting a Vulnerability
 
-Si encuentras una vulnerabilidad de seguridad en **SONDA**, por favor **no la publiques en un Issue público**.
+If you discover a security vulnerability in **SONDA**, please **do not disclose it in a public Issue**.
 
-Reporta el problema de forma privada a través de la pestaña **Security → Advisories → Report a vulnerability** de este repositorio en GitHub, incluyendo:
-- Descripción del problema y posible impacto.
-- Pasos para reproducirlo.
-- Versión de SONDA afectada.
+Report the issue privately through the **Security → Advisories → Report a vulnerability** tab in this GitHub repository, including:
+- A description of the issue and its potential impact.
+- Steps to reproduce.
+- Affected SONDA version.
 
-Se revisará el reporte lo antes posible para publicar una corrección antes de divulgar detalles.
+Reports will be reviewed as soon as possible so a fix can be released before public disclosure.

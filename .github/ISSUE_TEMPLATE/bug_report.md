@@ -1,26 +1,26 @@
 ---
-name: Reporte de error (Bug report)
-about: Ayúdanos a mejorar SONDA reportando un fallo reproducible
+name: Bug report
+about: Help us improve SONDA by reporting a reproducible bug
 title: "[Bug] "
 labels: bug
 assignees: ""
 ---
 
-## Descripción del fallo
-Describe de forma clara y breve qué ocurrió.
+## Bug description
+Briefly and clearly describe what happened.
 
-## Pasos para reproducirlo
-1. Ve a '...'
-2. Toca en '...'
-3. Observa el error
+## Steps to reproduce
+1. Go to '...'
+2. Tap on '...'
+3. Observe the error
 
-## Comportamiento esperado
-¿Qué debería haber pasado?
+## Expected behavior
+What should have happened?
 
-## Entorno
-- **Versión de SONDA:** (ej. `v0.1.0-alpha`)
-- **Dispositivo:** (ej. Pixel 7, Poco X6, etc.)
-- **Versión de Android:** (ej. Android 14)
+## Environment
+- **SONDA version:** (e.g. `v1.0.0`)
+- **Device:** (e.g. Pixel 7, Poco X6, etc.)
+- **Android version:** (e.g. Android 14)
 
-## Capturas o logs (opcional)
-Adjunta capturas de pantalla o un fragmento de `logcat` si es posible.
+## Screenshots or logs (optional)
+Attach screenshots or a `logcat` snippet if possible.

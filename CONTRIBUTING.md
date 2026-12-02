@@ -1,20 +1,20 @@
-# Contribuir a SONDA
+# Contributing to SONDA
 
-¡Gracias por tu interés en contribuir a **SONDA**!
+Thank you for your interest in contributing to **SONDA**!
 
-## Reglas básicas
+## Basic Guidelines
 
-1. **Licencia:** Todas las contribuciones se publican bajo la licencia **GNU General Public License v3.0 (GPL-3.0)**. Consulta [`LICENSE`](LICENSE) y [`NOTICE.md`](NOTICE.md).
-2. **Ramas:** Crea una rama descriptiva a partir de `main` (por ejemplo, `fix/miniplayer-contrast` o `feat/podcast-queue`).
-3. **Commits:** Usa mensajes claros, concisos y en español o inglés consistente, describiendo el *qué* y el *por qué* del cambio (un cambio lógico por commit).
-4. **Calidad y pruebas:**
-   - Asegúrate de que `./gradlew assembleDebug` compile sin errores antes de abrir un Pull Request.
-   - Si el cambio afecta a la interfaz, adjunta capturas de pantalla en el PR.
-   - No incluyas archivos sensibles (`local.properties`, `.jks`, `.keystore`, tokens).
+1. **License:** All contributions are published under the **GNU General Public License v3.0 (GPL-3.0)**. See [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
+2. **Branches:** Create a descriptive branch from `main` (e.g., `fix/miniplayer-contrast` or `feat/podcast-queue`).
+3. **Commits:** Use clear, concise commit messages in English describing *what* changed and *why* (one logical change per commit).
+4. **Quality & testing:**
+   - Ensure `./gradlew assembleDebug` builds without errors before opening a Pull Request.
+   - If your change affects the UI, attach screenshots in the PR.
+   - Never commit sensitive files (`local.properties`, `.jks`, `.keystore`, tokens).
 
-## Cómo abrir un Pull Request
+## How to Open a Pull Request
 
-1. Haz un fork del repositorio.
-2. Crea tu rama (`git checkout -b feat/mi-mejora`).
-3. Haz commit de tus cambios (`git commit -m "Añade mi mejora"`).
-4. Sube tu rama (`git push origin feat/mi-mejora`) y abre el Pull Request explicando qué cambia y cómo probarlo.
+1. Fork the repository.
+2. Create your branch (`git checkout -b feat/my-improvement`).
+3. Commit your changes (`git commit -m "Add my improvement"`).
+4. Push your branch (`git push origin feat/my-improvement`) and open a Pull Request explaining what changed and how to test it.
