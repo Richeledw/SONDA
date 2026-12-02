@@ -461,6 +461,11 @@ object StringsEs {
 
     private val SUPPORTED_LANGUAGES = setOf("en", "es", "de", "ja", "fr", "pt", "ru", "it")
 
+    fun normalizeSupported(code: String): String {
+        val lower = code.lowercase()
+        return if (lower in SUPPORTED_LANGUAGES) lower else "en"
+    }
+
     fun resolveSystemLanguage(): String {
         val locales = androidx.core.os.LocaleListCompat.getAdjustedDefault()
         for (i in 0 until locales.size()) {

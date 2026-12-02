@@ -194,39 +194,20 @@ fun YtmApp(
     }
 
     val systemLocalesKey = androidx.compose.ui.platform.LocalConfiguration.current.locales.toLanguageTags()
+    val effectiveAppLang = com.ytmrs.android.theme.effectiveAppLanguage(context)
 
-    LaunchedEffect(loadedSettings?.appLanguage, systemLocalesKey) {
-        val lang = loadedSettings?.appLanguage ?: return@LaunchedEffect
-        com.ytmrs.android.theme.StringsEs.setLanguage(lang)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            val lm = context.getSystemService(android.app.LocaleManager::class.java)
-            val target = if (lang == "system" || lang.isBlank()) {
-                android.os.LocaleList.getEmptyLocaleList()
-            } else {
-                android.os.LocaleList.forLanguageTags(lang)
-            }
-            if (lm != null && lm.applicationLocales != target) {
-                lm.applicationLocales = target
-            }
-        } else {
-            val localeList = if (lang == "system" || lang.isBlank()) {
-                androidx.core.os.LocaleListCompat.getEmptyLocaleList()
-            } else {
-                androidx.core.os.LocaleListCompat.forLanguageTags(lang)
-            }
-            if (androidx.appcompat.app.AppCompatDelegate.getApplicationLocales() != localeList) {
-                androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(localeList)
-            }
-        }
+    LaunchedEffect(Unit) {
+        settingsStore.migrateLegacyAppLanguageIfNeeded()
+        com.ytmrs.android.theme.StringsEs.setLanguage(com.ytmrs.android.theme.effectiveAppLanguage(context))
     }
 
-    LaunchedEffect(settings.appLanguage, settings.countryCode, systemLocalesKey) {
+    LaunchedEffect(effectiveAppLang, systemLocalesKey) {
+        com.ytmrs.android.theme.StringsEs.setLanguage(effectiveAppLang)
+    }
+
+    LaunchedEffect(effectiveAppLang, settings.countryCode, systemLocalesKey) {
         val activeLocale = androidx.core.os.LocaleListCompat.getAdjustedDefault()[0] ?: java.util.Locale.getDefault()
-        val effectiveHl = if (settings.appLanguage == "system" || settings.appLanguage.isBlank()) {
-            com.ytmrs.android.theme.StringsEs.resolveSystemLanguage()
-        } else {
-            settings.appLanguage.lowercase()
-        }
+        val effectiveHl = effectiveAppLang
         val effectiveGl = settings.countryCode.takeIf { it.isNotBlank() }
             ?: activeLocale?.country?.takeIf { it.length == 2 }?.uppercase()
             ?: "US"

@@ -643,15 +643,17 @@ fun SettingsScreen(
                                 SettingDropdownRow(
                                     title = androidx.compose.ui.res.stringResource(R.string.settings_language),
                                     desc = androidx.compose.ui.res.stringResource(R.string.settings_language_desc),
-                                    selectedKey = settings.appLanguage,
+                                    selectedKey = com.ytmrs.android.theme.currentAppLanguageSelection(context),
                                     options = appLangOptions,
                                     onSelect = { code ->
+                                        com.ytmrs.android.theme.setUserAppLanguage(context, code)
                                         val resolvedHl = if (code == "system") {
                                             com.ytmrs.android.theme.StringsEs.resolveSystemLanguage()
                                         } else {
                                             code
                                         }
-                                        onUpdateSettings { it.copy(appLanguage = code, songInfoLang = resolvedHl) }
+                                        com.ytmrs.android.theme.StringsEs.setLanguage(resolvedHl)
+                                        onUpdateSettings { it.copy(songInfoLang = resolvedHl) }
                                     },
                                 )
                                 SettingDivider()

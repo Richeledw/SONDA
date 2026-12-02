@@ -54,7 +54,6 @@ data class AppSettings(
     // Conexiones
     val sponsorBlock: Boolean = false,
     // General
-    val appLanguage: String = "system",
     val songInfoLang: String = "",
     val countryCode: String = "",
     val startTab: String = "HOME",
@@ -137,7 +136,6 @@ class SettingsStore(private val context: Context) {
             flatBg = p[KEY_FLAT_BG] ?: false,
             frostedGlass = p[KEY_FROSTED_GLASS] ?: true,
             sponsorBlock = p[KEY_SPONSORBLOCK] ?: false,
-            appLanguage = p[KEY_APP_LANG] ?: "system",
             songInfoLang = p[KEY_SONG_LANG] ?: "",
             countryCode = p[KEY_COUNTRY] ?: "",
             startTab = p[KEY_START_TAB] ?: "HOME",
@@ -177,7 +175,6 @@ class SettingsStore(private val context: Context) {
                 flatBg = p[KEY_FLAT_BG] ?: false,
                 frostedGlass = p[KEY_FROSTED_GLASS] ?: true,
                 sponsorBlock = p[KEY_SPONSORBLOCK] ?: false,
-                appLanguage = p[KEY_APP_LANG] ?: "system",
                 songInfoLang = p[KEY_SONG_LANG] ?: "",
                 countryCode = p[KEY_COUNTRY] ?: "",
                 startTab = p[KEY_START_TAB] ?: "HOME",
@@ -213,7 +210,6 @@ class SettingsStore(private val context: Context) {
             p[KEY_FLAT_BG] = next.flatBg
             p[KEY_FROSTED_GLASS] = next.frostedGlass
             p[KEY_SPONSORBLOCK] = next.sponsorBlock
-            p[KEY_APP_LANG] = next.appLanguage
             p[KEY_SONG_LANG] = next.songInfoLang
             p[KEY_COUNTRY] = next.countryCode
             p[KEY_START_TAB] = next.startTab
@@ -229,6 +225,18 @@ class SettingsStore(private val context: Context) {
                 p.remove(KEY_LOCAL_PROFILE_PHOTO)
             } else {
                 p[KEY_LOCAL_PROFILE_PHOTO] = next.localProfilePhotoPath
+            }
+        }
+    }
+
+    suspend fun migrateLegacyAppLanguageIfNeeded() {
+        context.settingsDataStore.edit { p ->
+            val legacy = p[KEY_APP_LANG]
+            if (!legacy.isNullOrBlank()) {
+                if (legacy != "system" && com.ytmrs.android.theme.currentAppLanguageSelection(context) == "system") {
+                    com.ytmrs.android.theme.setUserAppLanguage(context, legacy)
+                }
+                p.remove(KEY_APP_LANG)
             }
         }
     }
