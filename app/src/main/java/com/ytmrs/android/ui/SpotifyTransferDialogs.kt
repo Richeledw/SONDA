@@ -93,11 +93,11 @@ fun SpotifyTransferDialog(
                     accountSummary = summary
                     if (summary != null && selectedSource == null && playlistLink.isBlank()) {
                         selectedSource = "liked"
-                        targetPlaylistName = "Liked Songs de Spotify"
+                        targetPlaylistName = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.transfer_liked_from_spotify)
                     }
                 }
                 .onFailure { err ->
-                    libraryError = err.message ?: "No se pudo leer tu biblioteca de Spotify"
+                    libraryError = err.message ?: com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.transfer_library_read_err)
                 }
             loadingLibrary = false
         } else {
@@ -127,14 +127,14 @@ fun SpotifyTransferDialog(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Transferir desde Spotify",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_title),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 20.sp,
                         color = YtmColors.Text,
                     )
                     Text(
-                        text = "Copia tus canciones favoritas o cualquier lista a YouTube Music.",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_subtitle),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 12.5.sp,
                         color = YtmColors.TextDim,
@@ -148,7 +148,7 @@ fun SpotifyTransferDialog(
                         .padding(horizontal = 12.dp, vertical = 7.dp),
                 ) {
                     Text(
-                        text = "Cerrar",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_close),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 12.5.sp,
                         color = YtmColors.Text,
@@ -167,7 +167,7 @@ fun SpotifyTransferDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "TRANSFERENCIA COMPLETADA",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_completed),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
@@ -196,7 +196,7 @@ fun SpotifyTransferDialog(
                                 color = YtmColors.Text,
                             )
                             Text(
-                                text = "Añadidas",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_added),
                                 fontFamily = YtmFonts.Inter,
                                 fontSize = 11.5.sp,
                                 color = YtmColors.TextDim,
@@ -217,7 +217,7 @@ fun SpotifyTransferDialog(
                                 color = YtmColors.Text,
                             )
                             Text(
-                                text = "No están en YouTube Music",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_not_in_ytm),
                                 fontFamily = YtmFonts.Inter,
                                 fontSize = 11.5.sp,
                                 color = YtmColors.TextDim,
@@ -226,7 +226,7 @@ fun SpotifyTransferDialog(
                     }
                     if (st.unmatchedTitles.isNotEmpty()) {
                         Text(
-                            text = "NO AÑADIDAS (${st.unmatchedTitles.size})",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_not_added_count, st.unmatchedTitles.size),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp,
@@ -249,7 +249,7 @@ fun SpotifyTransferDialog(
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                     ) {
                         Text(
-                            text = "Transferir otra lista",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_another),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
@@ -268,7 +268,7 @@ fun SpotifyTransferDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "1 · QUÉ COPIAR",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_step1),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
@@ -277,7 +277,7 @@ fun SpotifyTransferDialog(
                     if (!spDc.isNullOrBlank()) {
                         if (loadingLibrary) {
                             Text(
-                                text = "Cargando tus favoritas y listas de Spotify…",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_loading_lists),
                                 fontFamily = YtmFonts.Inter,
                                 fontSize = 12.5.sp,
                                 color = YtmColors.TextDim,
@@ -291,9 +291,11 @@ fun SpotifyTransferDialog(
                             )
                         } else {
                             val likedSelected = selectedSource == "liked" && playlistLink.isBlank()
+                            val lc = remember(context) { com.ytmrs.android.theme.localizedContext(context) }
                             SpotifySelectableRow(
-                                title = "Liked Songs",
-                                subtitle = accountSummary?.likedCount?.let { "Canciones ($it)" } ?: "Tus canciones favoritas",
+                                title = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_liked_songs),
+                                subtitle = accountSummary?.likedCount?.let { androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_songs_count, it) }
+                                    ?: androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_your_liked),
                                 selected = likedSelected,
                                 accent = accent,
                                 isLiked = true,
@@ -301,11 +303,12 @@ fun SpotifyTransferDialog(
                                 onClick = {
                                     playlistLink = ""
                                     selectedSource = "liked"
-                                    targetPlaylistName = "Liked Songs de Spotify"
+                                    targetPlaylistName = lc.getString(com.ytmrs.android.R.string.transfer_liked_from_spotify)
                                 },
                             )
                             val playlists = accountSummary?.playlists.orEmpty()
                             if (playlists.isNotEmpty()) {
+                                val playlistLabel = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_playlist_label)
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -318,7 +321,7 @@ fun SpotifyTransferDialog(
                                         SpotifySelectableRow(
                                             title = pl.name,
                                             subtitle = buildString {
-                                                append("Lista de reproducción")
+                                                append(playlistLabel)
                                                 if (pl.owner.isNotBlank()) append(" · ${pl.owner}")
                                                 if (pl.trackCount > 0) append(" (${pl.trackCount})")
                                             },
@@ -329,7 +332,7 @@ fun SpotifyTransferDialog(
                                             onClick = {
                                                 playlistLink = ""
                                                 selectedSource = pl.id
-                                                targetPlaylistName = "${pl.name} de Spotify"
+                                                targetPlaylistName = lc.getString(com.ytmrs.android.R.string.transfer_from_spotify_fmt, pl.name)
                                             },
                                         )
                                     }
@@ -339,7 +342,7 @@ fun SpotifyTransferDialog(
                     }
 
                     Text(
-                        text = "O pega un enlace a una lista",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_paste_url),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 12.sp,
                         color = YtmColors.TextDim,
@@ -387,7 +390,7 @@ fun SpotifyTransferDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "2 · CUENTA DE SPOTIFY",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_step2),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
@@ -396,9 +399,9 @@ fun SpotifyTransferDialog(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = if (!spDc.isNullOrBlank()) {
-                                accountSummary?.displayName ?: "Sesión iniciada"
+                                accountSummary?.displayName ?: androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_signed_in)
                             } else {
-                                "Sin iniciar sesión"
+                                androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_not_signed_in)
                             },
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.SemiBold,
@@ -407,9 +410,9 @@ fun SpotifyTransferDialog(
                         )
                         Text(
                             text = if (!spDc.isNullOrBlank()) {
-                                "Sesión iniciada · funciona con Free y Premium"
+                                androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_signed_in_tiers)
                             } else {
-                                "Necesaria para favoritas y listas privadas."
+                                androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_needs_signin_desc)
                             },
                             fontFamily = YtmFonts.Inter,
                             fontSize = 12.sp,
@@ -430,7 +433,7 @@ fun SpotifyTransferDialog(
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Text(
-                            text = if (!spDc.isNullOrBlank()) "Cambiar" else "Iniciar sesión",
+                            text = if (!spDc.isNullOrBlank()) androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_change_btn) else androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_signin_btn),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.5.sp,
@@ -449,7 +452,7 @@ fun SpotifyTransferDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "3 · NUEVA LISTA DE YOUTUBE MUSIC",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_step3),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
@@ -473,7 +476,7 @@ fun SpotifyTransferDialog(
                         decorationBox = { inner ->
                             if (targetPlaylistName.isEmpty()) {
                                 Text(
-                                    text = "Nombre de la lista (opcional)",
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_playlist_name_hint),
                                     fontFamily = YtmFonts.Inter,
                                     fontSize = 13.5.sp,
                                     color = YtmColors.TextFaint,
@@ -483,7 +486,7 @@ fun SpotifyTransferDialog(
                         },
                     )
                     Text(
-                        text = "Privada · solo tú puedes verla",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_private_note),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 11.5.sp,
                         color = YtmColors.TextDim,
@@ -494,7 +497,7 @@ fun SpotifyTransferDialog(
                     is SpotifyTransferState.Running -> {
                         Text(
                             text = if (st.total > 0) {
-                                "Importando ${st.playlistName}: ${st.processed}/${st.total} (${st.matched} encontradas)"
+                                androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_progress_fmt, st.playlistName, st.processed, st.total, st.matched)
                             } else {
                                 st.playlistName
                             },
@@ -531,7 +534,7 @@ fun SpotifyTransferDialog(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = if (transferState is SpotifyTransferState.Running) "Transfiriendo…" else "Iniciar transferencia",
+                        text = if (transferState is SpotifyTransferState.Running) androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_transferring) else androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_start_btn),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
@@ -677,7 +680,7 @@ fun SpotifyLoginDialog(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Iniciar sesión en Spotify",
+                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.transfer_signin_spotify),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
@@ -685,7 +688,7 @@ fun SpotifyLoginDialog(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = "Cerrar",
+                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_close),
                     fontFamily = YtmFonts.Inter,
                     fontSize = 13.sp,
                     color = YtmColors.TextDim,
@@ -767,7 +770,7 @@ fun SpotifyLoginDialog(
                                     if (request?.isForMainFrame == true) {
                                         loading = false
                                         errorText = error?.description?.toString()?.takeIf { it.isNotBlank() }
-                                            ?: "No se pudo cargar Spotify."
+                                            ?: com.ytmrs.android.theme.localizedContext(ctx).getString(com.ytmrs.android.R.string.transfer_load_failed)
                                     }
                                 }
                             }
@@ -803,7 +806,7 @@ fun SpotifyLoginDialog(
                                 .padding(horizontal = 16.dp, vertical = 9.dp),
                         ) {
                             Text(
-                                text = "Reintentar",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_retry),
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp,

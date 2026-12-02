@@ -212,14 +212,14 @@ fun OfflineScreen(
             ) {
                 Image(
                     imageVector = WifiOffVector,
-                    contentDescription = "Sin internet",
+                    contentDescription = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.offline_badge),
                     colorFilter = ColorFilter.tint(YtmColors.Text),
                     modifier = Modifier.size(32.dp),
                 )
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                text = "Sin conexión a internet",
+                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.offline_title),
                 fontFamily = YtmFonts.Inter,
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
@@ -228,7 +228,7 @@ fun OfflineScreen(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Revisa tu Wi-Fi o datos móviles e inténtalo de nuevo. Puedes seguir escuchando tu música descargada.",
+                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.offline_aurora_desc),
                 fontFamily = YtmFonts.Inter,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -248,7 +248,7 @@ fun OfflineScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "Reintentar",
+                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_retry),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
@@ -268,7 +268,7 @@ fun OfflineScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "Ir a Descargas",
+                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.offline_go_downloads),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp,

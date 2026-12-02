@@ -149,7 +149,7 @@ fun EditProfileDialog(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "Editar perfil",
+                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.edit_profile_title),
                 fontFamily = YtmFonts.Inter,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
@@ -184,7 +184,7 @@ fun EditProfileDialog(
 
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Toca la foto para cambiarla",
+                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.edit_profile_tap_photo),
                 fontFamily = YtmFonts.Inter,
                 fontSize = 12.5.sp,
                 color = accent,
@@ -201,7 +201,7 @@ fun EditProfileDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "Nombre",
+                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.edit_profile_name_label),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
@@ -226,7 +226,7 @@ fun EditProfileDialog(
             ) {
                 if (draftName.isEmpty()) {
                     Text(
-                        text = "Tu nombre",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.edit_profile_name_hint),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 14.sp,
                         color = YtmColors.TextFaint,
@@ -248,7 +248,7 @@ fun EditProfileDialog(
 
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Solo se guarda en este teléfono; no cambia tu cuenta de Google ni de YouTube.",
+                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.edit_profile_local_note),
                 fontFamily = YtmFonts.Inter,
                 fontSize = 11.5.sp,
                 color = YtmColors.TextFaint,
@@ -267,7 +267,7 @@ fun EditProfileDialog(
                         .padding(horizontal = 14.dp, vertical = 9.dp),
                 ) {
                     Text(
-                        text = "Cancelar",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_cancel),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.5.sp,
@@ -287,7 +287,7 @@ fun EditProfileDialog(
                         .padding(horizontal = 18.dp, vertical = 9.dp),
                 ) {
                     Text(
-                        text = "Guardar",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_save),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.5.sp,
@@ -324,7 +324,7 @@ private fun CircleCropDialog(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "Ajustar foto",
+                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.edit_profile_crop_title),
                 fontFamily = YtmFonts.Inter,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
@@ -332,7 +332,7 @@ private fun CircleCropDialog(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Arrastra o haz zoom para encuadrar la imagen.",
+                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.edit_profile_crop_hint),
                 fontFamily = YtmFonts.Inter,
                 fontSize = 12.5.sp,
                 color = YtmColors.TextDim,
@@ -396,7 +396,7 @@ private fun CircleCropDialog(
                         .padding(horizontal = 14.dp, vertical = 9.dp),
                 ) {
                     Text(
-                        text = "Cancelar",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_cancel),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.5.sp,
@@ -414,7 +414,7 @@ private fun CircleCropDialog(
                         .padding(horizontal = 18.dp, vertical = 9.dp),
                 ) {
                     Text(
-                        text = if (saving) "Guardando…" else "Aplicar",
+                        text = if (saving) androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_saving) else androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_apply),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.5.sp,

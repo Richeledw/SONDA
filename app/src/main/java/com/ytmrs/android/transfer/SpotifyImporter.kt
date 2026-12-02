@@ -194,16 +194,17 @@ object SpotifyImporter {
         customPlaylistName: String? = null,
     ) {
         val appCtx = context.applicationContext
+        val lc = com.ytmrs.android.theme.localizedContext(appCtx)
         val sourceId = parsePlaylistId(rawSource)
         if (sourceId == null) {
-            _state.value = SpotifyTransferState.Error("Enlace de lista de Spotify no válido.")
+            _state.value = SpotifyTransferState.Error(lc.getString(R.string.import_invalid_link))
             return
         }
         if (sourceId == "LIKED" && _spDc.value.isNullOrBlank()) {
-            _state.value = SpotifyTransferState.Error("Inicia sesión en Spotify para importar tus canciones favoritas.")
+            _state.value = SpotifyTransferState.Error(lc.getString(R.string.import_signin_liked))
             return
         }
-        _state.value = SpotifyTransferState.Running("Preparando importación…", 0, 0, 0)
+        _state.value = SpotifyTransferState.Running(lc.getString(R.string.import_preparing), 0, 0, 0)
         val req = OneTimeWorkRequestBuilder<SpotifyImportWorker>()
             .setInputData(
                 workDataOf(
@@ -503,15 +504,16 @@ object SpotifyImporter {
         onProgress: suspend (title: String, text: String, processed: Int, total: Int) -> Unit,
     ): Boolean {
         val appCtx = context.applicationContext
+        val lc = com.ytmrs.android.theme.localizedContext(appCtx)
         if (_spDc.value == null) init(appCtx)
         val ytmApi = YtmApi()
         return try {
-            _state.value = SpotifyTransferState.Running("Leyendo lista de Spotify…", 0, 0, 0)
-            onProgress("Importando de Spotify", "Leyendo lista…", 0, 0)
+            _state.value = SpotifyTransferState.Running(lc.getString(R.string.import_reading_list), 0, 0, 0)
+            onProgress(lc.getString(R.string.import_importing_title), lc.getString(R.string.import_reading_list_short), 0, 0)
 
             val data = if (sourceId == "LIKED") {
                 val cookie = _spDc.value?.takeIf { it.isNotBlank() }
-                    ?: error("Inicia sesión en Spotify para importar tus canciones favoritas.")
+                    ?: error(lc.getString(R.string.import_signin_liked))
                 runCatching { fetchLikedPathfinder(appCtx, cookie) }
                     .getOrElse { fetchLikedWithCookie(cookie) }
             } else {
@@ -528,7 +530,7 @@ object SpotifyImporter {
             }
 
             if (data.tracks.isEmpty()) {
-                _state.value = SpotifyTransferState.Error("La lista no contiene canciones disponibles.")
+                _state.value = SpotifyTransferState.Error(lc.getString(R.string.import_empty_list))
                 return false
             }
 
@@ -544,8 +546,8 @@ object SpotifyImporter {
                     matched = matchedIds.size,
                 )
                 onProgress(
-                    "Importando ${data.name}",
-                    "${idx + 1}/$total · ${matchedIds.size} encontradas",
+                    lc.getString(R.string.import_importing_fmt, data.name),
+                    lc.getString(R.string.import_progress_fmt, idx + 1, total, matchedIds.size),
                     idx + 1,
                     total,
                 )
@@ -587,18 +589,18 @@ object SpotifyImporter {
             )
             postSummaryNotification(
                 appCtx,
-                "Importación completada: $targetName",
-                "${matchedIds.size} de $total canciones importadas" +
-                    if (unmatched.isNotEmpty()) " · ${unmatched.size} sin coincidencia" else "",
+                lc.getString(R.string.import_done_title, targetName),
+                lc.getString(R.string.import_done_body, matchedIds.size, total) +
+                    if (unmatched.isNotEmpty()) lc.getString(R.string.import_done_not_found_suffix, unmatched.size) else "",
             )
             true
         } catch (e: Exception) {
             Log.e(TAG, "Spotify import error: ${e.message}")
-            _state.value = SpotifyTransferState.Error(e.message ?: "Error al importar desde Spotify")
+            _state.value = SpotifyTransferState.Error(e.message ?: lc.getString(R.string.import_failed_title))
             postSummaryNotification(
                 appCtx,
-                "Error al importar desde Spotify",
-                e.message ?: "Inténtalo de nuevo",
+                lc.getString(R.string.import_failed_title),
+                e.message ?: lc.getString(R.string.action_retry),
             )
             false
         }
@@ -751,7 +753,7 @@ object SpotifyImporter {
         while (offset < total && offset < 1000) {
             val body = pf.query("fetchLibraryTracks", JSONObject().put("offset", offset).put("limit", 50))
             val obj = body.optJSONObject("data")?.optJSONObject("me")?.optJSONObject("library")?.optJSONObject("tracks")
-                ?: error("No se pudieron leer tus favoritas")
+                ?: error(com.ytmrs.android.theme.localizedContext(context).getString(R.string.import_err_read_liked))
             total = obj.optInt("totalCount", 0)
             val arr = obj.optJSONArray("items") ?: break
             if (arr.length() == 0) break
@@ -764,7 +766,7 @@ object SpotifyImporter {
     private fun fetchPlaylistPathfinder(context: Context, playlistId: String, spDc: String?): SpotifyPlaylistData {
         val pf = connectPathfinder(context, spDc)
         val tracks = mutableListOf<SpotifyTrackItem>()
-        var name = "Lista de Spotify"
+        var name = com.ytmrs.android.theme.localizedContext(context).getString(R.string.import_spotify_list)
         var offset = 0
         var total = Int.MAX_VALUE
         while (offset < total && offset < 2000) {
@@ -775,7 +777,7 @@ object SpotifyImporter {
                 .put("enableWatchFeedEntrypoint", false)
             val body = pf.query("fetchPlaylist", vars)
             val pl = body.optJSONObject("data")?.optJSONObject("playlistV2")
-                ?: error("Lista no encontrada")
+                ?: error(com.ytmrs.android.theme.localizedContext(context).getString(R.string.import_err_list_not_found))
             if (offset == 0) {
                 name = pl.optString("name").trim().ifBlank { name }
             }
@@ -816,7 +818,7 @@ object SpotifyImporter {
             val body = resp.body?.string() ?: error("Token vacío")
             val json = JSONObject(body)
             if (!spDc.isNullOrBlank() && json.optBoolean("isAnonymous", true)) {
-                error("Sesión de Spotify expirada. Inicia sesión de nuevo.")
+                error(com.ytmrs.android.ui.appString(R.string.import_err_session_expired).ifBlank { "Spotify session expired" })
             }
             val token = json.optString("accessToken").takeIf { it.isNotBlank() }
                 ?: error("No se obtuvo token de Spotify")
@@ -834,7 +836,7 @@ object SpotifyImporter {
                 .header("User-Agent", UA)
                 .build()
             val tracks = mutableListOf<SpotifyTrackItem>()
-            var name = "Lista de Spotify"
+            var name = com.ytmrs.android.ui.appString(R.string.import_spotify_list).ifBlank { "Spotify Playlist" }
             var nextUrl: String? = null
             SharedHttpClient.client.newCall(metaReq).execute().use { resp ->
                 if (!resp.isSuccessful) error("HTTP ${resp.code}")
@@ -883,7 +885,7 @@ object SpotifyImporter {
                     nextUrl = json.optString("next").takeIf { it.isNotBlank() && it != "null" }
                 }
             }
-            SpotifyPlaylistData(name = "Favoritas de Spotify", tracks = tracks)
+            SpotifyPlaylistData(name = com.ytmrs.android.ui.appString(R.string.import_spotify_liked).ifBlank { "Spotify Liked Songs" }, tracks = tracks)
         }
 
     private fun collectApiTrackItems(arr: org.json.JSONArray?, out: MutableList<SpotifyTrackItem>) {
@@ -940,7 +942,8 @@ class SpotifyImportWorker(
             ?: return Result.failure()
         val customName = inputData.getString(KEY_CUSTOM_NAME)?.takeIf { it.isNotBlank() }
         SpotifyImporter.ensureChannel(applicationContext)
-        setForeground(createForegroundInfo("Importando de Spotify", "Iniciando…", 0, 0))
+        val lc = com.ytmrs.android.theme.localizedContext(applicationContext)
+        setForeground(createForegroundInfo(lc.getString(R.string.import_importing_title), lc.getString(R.string.import_starting), 0, 0))
         val ok = SpotifyImporter.executeTransfer(applicationContext, sourceId, customName) { title, text, processed, total ->
             setForeground(createForegroundInfo(title, text, processed, total))
         }

@@ -96,7 +96,7 @@ fun AddToPlaylistSheet(
                 .padding(bottom = 16.dp),
         ) {
             Text(
-                text = "Añadir a una lista",
+                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.playlist_add_title),
                 fontFamily = YtmFonts.Inter,
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,
@@ -135,7 +135,7 @@ fun AddToPlaylistSheet(
                 }
                 Spacer(Modifier.width(14.dp))
                 Text(
-                    text = "Nueva lista",
+                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_new_playlist),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
@@ -159,7 +159,7 @@ fun AddToPlaylistSheet(
                 }
             } else if (playlists.isEmpty()) {
                 Text(
-                    text = "No tienes listas guardadas todavía. Crea una nueva lista arriba.",
+                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.playlist_empty_saved),
                     fontFamily = YtmFonts.Inter,
                     fontSize = 13.5.sp,
                     color = YtmColors.TextDim,
@@ -242,7 +242,7 @@ fun AddToPlaylistSheet(
             textContentColor = YtmColors.TextDim,
             title = {
                 Text(
-                    text = "Nueva lista",
+                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_new_playlist),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
@@ -251,7 +251,7 @@ fun AddToPlaylistSheet(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "La lista se creará como privada en tu cuenta de YouTube Music.",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.playlist_create_desc),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 13.sp,
                         color = YtmColors.TextDim,
@@ -260,7 +260,7 @@ fun AddToPlaylistSheet(
                         value = newListName,
                         onValueChange = { if (it.length <= 100) newListName = it },
                         singleLine = true,
-                        placeholder = { Text("Nombre de la lista") },
+                        placeholder = { Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.playlist_name_hint)) },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = YtmColors.Text,
                             unfocusedTextColor = YtmColors.Text,
@@ -281,12 +281,12 @@ fun AddToPlaylistSheet(
                         onCreatePlaylist(title)
                     },
                 ) {
-                    Text("Crear", color = if (newListName.isNotBlank()) accent else YtmColors.TextFaint)
+                    Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_create), color = if (newListName.isNotBlank()) accent else YtmColors.TextFaint)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { newListDialogOpen = false }) {
-                    Text("Cancelar", color = YtmColors.TextDim)
+                    Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_cancel), color = YtmColors.TextDim)
                 }
             },
         )

@@ -94,7 +94,7 @@ fun ExploreScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Error: ${state.error}",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.err_prefix, state.error.orEmpty()),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 13.sp,
                         color = YtmColors.TextDim,
@@ -187,7 +187,7 @@ fun ExploreScreen(
                     item(key = "ex_podcasts") {
                         ShelfSection(
                             shelf = Shelf(
-                                title = "Pódcasts",
+                                title = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_podcasts),
                                 strapline = null,
                                 strapThumb = null,
                                 kind = ShelfKind.Cards(page.podcasts),

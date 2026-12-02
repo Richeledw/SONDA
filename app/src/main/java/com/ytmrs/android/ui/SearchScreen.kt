@@ -48,6 +48,17 @@ import com.ytmrs.android.theme.YtmFonts
 import com.ytmrs.android.theme.YtmRadii
 
 @Composable
+private fun SearchFilter.localizedLabel(): String = when (this) {
+    SearchFilter.SONGS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_songs)
+    SearchFilter.ALBUMS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_albums)
+    SearchFilter.ARTISTS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_artists)
+    SearchFilter.PLAYLISTS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_playlists)
+    SearchFilter.COMMUNITY -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_community)
+    SearchFilter.VIDEOS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_videos)
+    SearchFilter.PODCASTS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_podcasts)
+}
+
+@Composable
 fun SearchScreen(
     state: SearchUiState,
     currentPlayingId: String?,
@@ -83,7 +94,7 @@ fun SearchScreen(
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
                     Text(
-                        text = filter.label,
+                        text = filter.localizedLabel(),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp,
@@ -162,7 +173,7 @@ fun SearchScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Error: ${state.error}",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.err_prefix, state.error.orEmpty()),
                             fontFamily = YtmFonts.Inter,
                             fontSize = 13.sp,
                             color = YtmColors.TextDim,
@@ -218,7 +229,7 @@ fun SearchScreen(
                     if (state.cards.isNotEmpty() && state.tracks.isNotEmpty()) {
                         item(key = "hdr_shows") {
                             Text(
-                                text = "Programas",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_shows),
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
@@ -233,7 +244,7 @@ fun SearchScreen(
                     if (state.cards.isNotEmpty() && state.tracks.isNotEmpty()) {
                         item(key = "hdr_episodes") {
                             Text(
-                                text = "Episodios",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_episodes),
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
@@ -334,7 +345,7 @@ private fun SearchTrackRow(
         val epProg = if (track.isEpisode) EpisodeProgressStore.get(track.id) else null
         if (epProg != null && epProg.played) {
             Text(
-                text = "Reproducido",
+                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_played),
                 fontFamily = YtmFonts.Inter,
                 fontWeight = FontWeight.Medium,
                 fontSize = 10.sp,

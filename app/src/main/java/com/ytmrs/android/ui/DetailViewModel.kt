@@ -284,7 +284,10 @@ class DetailViewModel(
         val targetFlow = if (collection.isAlbum) _savedAlbumIds else _savedPlaylistIds
         val prev = targetFlow.value
         targetFlow.value = if (save) prev + key else prev - key
-        onNotice(if (save) "Guardado en tu biblioteca" else "Quitado de tu biblioteca")
+        onNotice(
+            if (save) appString(com.ytmrs.android.R.string.notice_saved_library)
+            else appString(com.ytmrs.android.R.string.notice_removed_library)
+        )
 
         viewModelScope.launch {
             runCatching { api.saveCollection(saveId, save) }
@@ -293,7 +296,7 @@ class DetailViewModel(
                     if (err is YtmApi.YtmAuthException) {
                         onAuthExpired()
                     } else {
-                        onNotice("No se pudo actualizar la biblioteca: ${err.message}")
+                        onNotice(appString(com.ytmrs.android.R.string.notice_library_update_failed, err.message.orEmpty()))
                     }
                 }
         }
@@ -306,11 +309,11 @@ class DetailViewModel(
         onAuthExpired: () -> Unit,
         onNotice: (String) -> Unit,
     ) {
-        onNotice("Añadiendo a \"$playlistTitle\"...")
+        onNotice(appString(com.ytmrs.android.R.string.notice_adding_to_list, playlistTitle))
         viewModelScope.launch {
             runCatching { api.addVideosToPlaylist(playlistId, listOf(track.id)) }
                 .onSuccess {
-                    onNotice("Añadida a \"$playlistTitle\"")
+                    onNotice(appString(com.ytmrs.android.R.string.notice_added_to_list, playlistTitle))
                     if (_detail.value.collection?.id?.removePrefix("VL") == playlistId.removePrefix("VL")) {
                         retry()
                     }
@@ -319,7 +322,7 @@ class DetailViewModel(
                     if (err is YtmApi.YtmAuthException) {
                         onAuthExpired()
                     } else {
-                        onNotice("No se pudo añadir a la lista: ${err.message}")
+                        onNotice(appString(com.ytmrs.android.R.string.detail_add_failed, err.message.orEmpty()))
                     }
                 }
         }
@@ -331,26 +334,26 @@ class DetailViewModel(
         onAuthExpired: () -> Unit,
         onNotice: (String) -> Unit,
     ) {
-        onNotice("Creando \"$title\"...")
+        onNotice(appString(com.ytmrs.android.R.string.notice_creating_list, title))
         viewModelScope.launch {
             runCatching { api.createPlaylist(title, track.id) }
                 .onSuccess { newId ->
                     val newCard = Card(
                         title = title,
-                        subtitle = "Lista privada",
+                        subtitle = appString(com.ytmrs.android.R.string.detail_private_playlist),
                         thumbs = track.thumbs,
                         target = Target.Playlist(newId),
                         round = false,
                     )
                     _userPlaylists.update { listOf(newCard) + it }
                     _savedPlaylistIds.update { it + newId.removePrefix("VL") }
-                    onNotice("Añadida a la nueva lista \"$title\"")
+                    onNotice(appString(com.ytmrs.android.R.string.notice_added_new_list, title))
                 }
                 .onFailure { err ->
                     if (err is YtmApi.YtmAuthException) {
                         onAuthExpired()
                     } else {
-                        onNotice(friendlyErrorText(err.message, "No se pudo crear la lista"))
+                        onNotice(friendlyErrorText(err.message, appString(com.ytmrs.android.R.string.notice_list_create_failed)))
                     }
                 }
         }
@@ -361,26 +364,26 @@ class DetailViewModel(
         onAuthExpired: () -> Unit,
         onNotice: (String) -> Unit,
     ) {
-        onNotice("Creando \"$title\"...")
+        onNotice(appString(com.ytmrs.android.R.string.notice_creating_list, title))
         viewModelScope.launch {
             runCatching { api.createPlaylist(title, null) }
                 .onSuccess { newId ->
                     val newCard = Card(
                         title = title,
-                        subtitle = "Lista privada",
+                        subtitle = appString(com.ytmrs.android.R.string.detail_private_playlist),
                         thumbs = emptyList(),
                         target = Target.Playlist(newId),
                         round = false,
                     )
                     _userPlaylists.update { listOf(newCard) + it }
                     _savedPlaylistIds.update { it + newId.removePrefix("VL") }
-                    onNotice("Lista \"$title\" creada")
+                    onNotice(appString(com.ytmrs.android.R.string.notice_list_created, title))
                 }
                 .onFailure { err ->
                     if (err is YtmApi.YtmAuthException) {
                         onAuthExpired()
                     } else {
-                        onNotice(friendlyErrorText(err.message, "No se pudo crear la lista"))
+                        onNotice(friendlyErrorText(err.message, appString(com.ytmrs.android.R.string.notice_list_create_failed)))
                     }
                 }
         }
@@ -440,7 +443,7 @@ class DetailViewModel(
                     if (err is YtmApi.YtmAuthException) {
                         onAuthExpired()
                     } else {
-                        onError("No se pudo quitar de la lista: ${err.message}")
+                        onError(appString(com.ytmrs.android.R.string.notice_remove_list_failed, err.message.orEmpty()))
                     }
                 }
         }

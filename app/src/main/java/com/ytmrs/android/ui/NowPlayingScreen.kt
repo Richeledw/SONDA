@@ -116,10 +116,17 @@ import com.ytmrs.android.theme.YtmColors
 import com.ytmrs.android.theme.YtmFonts
 import com.ytmrs.android.theme.YtmRadii
 
-enum class NowPlayingTab(val label: String) {
-    ART(StringsEs.ARTWORK),
-    UP_NEXT(StringsEs.UP_NEXT),
-    LYRICS(StringsEs.LYRICS),
+enum class NowPlayingTab {
+    ART,
+    UP_NEXT,
+    LYRICS,
+}
+
+@Composable
+private fun NowPlayingTab.localizedLabel(): String = when (this) {
+    NowPlayingTab.ART -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.player_tab_art)
+    NowPlayingTab.UP_NEXT -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.player_up_next)
+    NowPlayingTab.LYRICS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.settings_lyrics)
 }
 
 @Composable
@@ -352,7 +359,7 @@ internal fun NowPlayingTabSelector(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = tab.label,
+                            text = tab.localizedLabel(),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
@@ -490,7 +497,11 @@ private fun LandscapeNowPlayingBody(
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = if (selected) "Letra: ${src.providerName}  ✓" else "Letra: ${src.providerName}",
+                                    text = if (selected) {
+                                        androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.player_lyrics_source_selected, src.providerName)
+                                    } else {
+                                        androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.player_lyrics_source_item, src.providerName)
+                                    },
                                     fontFamily = YtmFonts.Inter,
                                     fontSize = 13.5.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
@@ -508,7 +519,7 @@ private fun LandscapeNowPlayingBody(
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = "Opciones de canción",
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.player_song_options),
                                     fontFamily = YtmFonts.Inter,
                                     fontSize = 13.5.sp,
                                     color = Color.White,
@@ -1167,7 +1178,7 @@ private fun ArtworkPlayerBody(
                     .padding(horizontal = 14.dp, vertical = 6.dp),
             ) {
                 Text(
-                    text = "Próximamente",
+                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.player_coming_soon),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp,
@@ -1198,7 +1209,7 @@ private fun ArtworkPlayerBody(
                             putExtra(Intent.EXTRA_TEXT, shareText)
                         }
                         runCatching {
-                            context.startActivity(Intent.createChooser(sendIntent, "Compartir canción"))
+                            context.startActivity(Intent.createChooser(sendIntent, com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.player_share_song)))
                         }
                     },
                 contentAlignment = Alignment.Center,
@@ -1378,7 +1389,7 @@ private fun QueueBody(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "${StringsEs.QUEUE} (${state.queue.size})",
+                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.player_queue_count, state.queue.size),
                 fontFamily = YtmFonts.Inter,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
@@ -1602,7 +1613,7 @@ private fun LyricsBody(
             currentSource == null || currentSource.lines.isEmpty() -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "Esta canción no tiene letra disponible",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.player_no_lyrics),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 15.sp,
                         color = YtmColors.TextDim,
@@ -1614,7 +1625,7 @@ private fun LyricsBody(
                 val allInstrumental = currentSource.lines.any { it.instrumental }
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = if (allInstrumental) "Esta canción es instrumental" else "Esta canción no tiene letra disponible",
+                        text = if (allInstrumental) androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.player_instrumental) else androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.player_no_lyrics),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 15.sp,
                         color = YtmColors.TextDim,

@@ -109,7 +109,8 @@ fun YtmApp(
     val playerController = remember { PlayerController.getInstance(context) }
     val settingsStore = remember { SettingsStore(context) }
     val sessionStore = remember { SessionStore.getInstance(context) }
-    val jamClient = remember { JamClient(playerController) }
+    initNetworkStrings(context)
+    val jamClient = remember { JamClient(context.applicationContext, playerController) }
     val loadedSettings by settingsStore.settings.collectAsStateWithLifecycle(initialValue = null)
     val settings = loadedSettings ?: AppSettings()
     val session by sessionStore.session.collectAsStateWithLifecycle()
@@ -303,7 +304,7 @@ fun YtmApp(
 
     val handleAuthExpired: () -> Unit = {
         sessionStore.clear()
-        statusNotice = "Tu sesión venció. Inicia sesión de nuevo."
+        statusNotice = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_session_expired)
         undoAction = null
         loginOpen = true
     }
@@ -550,7 +551,7 @@ fun YtmApp(
                             },
                             onToggleSaveCollection = { col, save ->
                                 if (session == null) {
-                                    statusNotice = "Inicia sesión para guardar en la biblioteca"
+                                    statusNotice = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_signin_to_save)
                                     undoAction = null
                                     loginOpen = true
                                 } else {
@@ -570,16 +571,17 @@ fun YtmApp(
                                 scope.launch {
                                     downloadManager.enqueueAll(col.tracks, settings.wifiOnlyDownloads)
                                         .onSuccess { count ->
+                                            val lc = com.ytmrs.android.theme.localizedContext(context)
                                             undoAction = null
                                             statusNotice = if (count == 0) {
-                                                "Todas las canciones ya están descargadas"
+                                                lc.getString(com.ytmrs.android.R.string.notice_all_downloaded)
                                             } else {
-                                                "Descargando $count ${if (count == 1) "canción" else "canciones"}"
+                                                lc.resources.getQuantityString(com.ytmrs.android.R.plurals.downloading_songs_count, count, count)
                                             }
                                         }
                                         .onFailure { err ->
                                             undoAction = null
-                                            statusNotice = friendlyErrorText(err.message, "No se pudo iniciar la descarga")
+                                            statusNotice = friendlyErrorText(err.message, com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_download_start_failed))
                                         }
                                 }
                             },
@@ -707,13 +709,13 @@ fun YtmApp(
                                     scope.launch {
                                         downloadManager.deleteAll()
                                         undoAction = null
-                                        statusNotice = "Descargas eliminadas"
+                                        statusNotice = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_downloads_deleted)
                                     }
                                 },
                             )
                             NavTab.JAM -> JamScreen(
                                 state = jamState,
-                                defaultName = effectiveName ?: "Invitado",
+                                defaultName = effectiveName ?: androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_guest),
                                 onStartHost = jamClient::startHost,
                                 onJoinRoom = jamClient::joinRoom,
                                 onSetControl = jamClient::setControl,
@@ -733,7 +735,7 @@ fun YtmApp(
                                 onSignInClick = { loginOpen = true },
                                 onSignOutClick = {
                                     sessionStore.clear()
-                                    statusNotice = "Sesión cerrada"
+                                    statusNotice = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_signed_out)
                                 },
                                 onShowWelcome = { welcomeOpen = true },
                             )
@@ -927,7 +929,7 @@ fun YtmApp(
                 },
                 onSignOutClick = {
                     sessionStore.clear()
-                    statusNotice = "Sesión cerrada"
+                    statusNotice = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_signed_out)
                 },
             )
 
@@ -981,7 +983,7 @@ fun YtmApp(
                     sessionStore = sessionStore,
                     onLoginSuccess = {
                         loginOpen = false
-                        statusNotice = "Sesión iniciada"
+                        statusNotice = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_signed_in)
                     },
                     onCancel = { loginOpen = false },
                 )
@@ -1000,15 +1002,16 @@ fun YtmApp(
                     onPlayNext = { track ->
                         val snap = playerController.playNext(track)
                         undoAction = { playerController.restoreQueue(snap) }
-                        statusNotice = "Se reproducirá a continuación"
+                        statusNotice = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_play_next)
                     },
                     onAddToQueue = { track ->
                         val snap = playerController.addToQueue(track)
                         undoAction = { playerController.restoreQueue(snap) }
-                        statusNotice = "Añadida a la cola"
+                        statusNotice = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_added_to_queue)
                     },
                     onStartRadio = { track ->
-                        statusNotice = "Iniciando radio..."
+                        val lc = com.ytmrs.android.theme.localizedContext(context)
+                        statusNotice = lc.getString(com.ytmrs.android.R.string.notice_starting_radio)
                         undoAction = null
                         scope.launch {
                             runCatching { radioApi.radio(track.id) }
@@ -1023,13 +1026,13 @@ fun YtmApp(
                                     val list = listOf(track) + filtered
                                     playerController.playList(list, 0)
                                     statusNotice = if (filtered.isEmpty()) {
-                                        "No se encontraron canciones para la radio"
+                                        lc.getString(com.ytmrs.android.R.string.notice_radio_empty)
                                     } else {
                                         null
                                     }
                                 }
                                 .onFailure {
-                                    statusNotice = "No se pudo iniciar la radio"
+                                    statusNotice = lc.getString(com.ytmrs.android.R.string.notice_radio_failed)
                                 }
                         }
                     },
@@ -1045,7 +1048,7 @@ fun YtmApp(
                     },
                     onAddToPlaylist = { track ->
                         if (session == null) {
-                            statusNotice = "Inicia sesión para editar listas"
+                            statusNotice = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_signin_edit_lists)
                             undoAction = null
                             loginOpen = true
                         } else {
@@ -1066,11 +1069,11 @@ fun YtmApp(
                         downloadManager.enqueueTrack(track, settings.wifiOnlyDownloads)
                             .onSuccess {
                                 undoAction = null
-                                statusNotice = "Descargando \"${track.title}\""
+                                statusNotice = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_downloading_title, track.title)
                             }
                             .onFailure { err ->
                                 undoAction = null
-                                statusNotice = err.message ?: "No se pudo iniciar la descarga"
+                                statusNotice = err.message ?: com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_download_start_failed)
                             }
                     },
                     onDeleteDownload = { track ->
@@ -1124,7 +1127,7 @@ fun YtmApp(
                     textContentColor = YtmColors.TextDim,
                     title = {
                         Text(
-                            text = "¿Quitar de la lista?",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.dialog_remove_from_list_title),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
@@ -1132,7 +1135,7 @@ fun YtmApp(
                     },
                     text = {
                         Text(
-                            text = "Se quitará \"${track.title}\" de \"${col.title}\".",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.dialog_remove_from_list_msg, track.title, col.title),
                             fontFamily = YtmFonts.Inter,
                             fontSize = 13.5.sp,
                         )
@@ -1149,7 +1152,7 @@ fun YtmApp(
                                     onAuthExpired = handleAuthExpired,
                                     onRemovedWithUndo = { undo ->
                                         undoAction = undo
-                                        statusNotice = "Quitada de la lista"
+                                        statusNotice = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_removed_from_list)
                                     },
                                     onError = { msg ->
                                         undoAction = null
@@ -1158,14 +1161,14 @@ fun YtmApp(
                                 )
                             },
                         ) {
-                            Text("Quitar", color = accent)
+                            Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_remove), color = accent)
                         }
                     },
                     dismissButton = {
                         androidx.compose.material3.TextButton(
                             onClick = { pendingRemoveConfirm = null },
                         ) {
-                            Text("Cancelar", color = YtmColors.TextDim)
+                            Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_cancel), color = YtmColors.TextDim)
                         }
                     },
                 )
@@ -1179,7 +1182,7 @@ fun YtmApp(
                     textContentColor = YtmColors.TextDim,
                     title = {
                         Text(
-                            text = "Novedades en v$ver",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.whats_new_title, ver),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
@@ -1187,7 +1190,7 @@ fun YtmApp(
                     },
                     text = {
                         Text(
-                            text = notes.ifBlank { "SONDA se actualizó correctamente a la versión $ver." },
+                            text = notes.ifBlank { androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.whats_new_default, ver) },
                             fontFamily = YtmFonts.Inter,
                             fontSize = 13.5.sp,
                         )
@@ -1196,7 +1199,7 @@ fun YtmApp(
                         androidx.compose.material3.TextButton(
                             onClick = { whatsNewRelease = null },
                         ) {
-                            Text("Entendido", color = accent)
+                            Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_understood), color = accent)
                         }
                     },
                 )
@@ -1211,7 +1214,7 @@ fun YtmApp(
                     textContentColor = YtmColors.TextDim,
                     title = {
                         Text(
-                            text = "Nueva versión disponible (${availableUpdate.release.tagName})",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.update_available_title, availableUpdate.release.tagName),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp,
@@ -1220,7 +1223,7 @@ fun YtmApp(
                     text = {
                         Text(
                             text = availableUpdate.release.releaseNotes.ifBlank {
-                                "Hay una nueva versión de SONDA lista para descargar e instalar."
+                                androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.update_available_desc)
                             },
                             fontFamily = YtmFonts.Inter,
                             fontSize = 13.5.sp,
@@ -1235,14 +1238,14 @@ fun YtmApp(
                                 }
                             },
                         ) {
-                            Text("Instalar", color = accent)
+                            Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_install), color = accent)
                         }
                     },
                     dismissButton = {
                         androidx.compose.material3.TextButton(
                             onClick = { dismissedUpdateDialog = true },
                         ) {
-                            Text("Más tarde", color = YtmColors.TextDim)
+                            Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_later), color = YtmColors.TextDim)
                         }
                     },
                 )
@@ -1273,7 +1276,7 @@ fun YtmApp(
                     )
                     undoAction?.let { undo ->
                         Text(
-                            text = "Deshacer",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_undo),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.5.sp,

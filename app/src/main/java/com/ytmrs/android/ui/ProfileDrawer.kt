@@ -1,5 +1,6 @@
 package com.ytmrs.android.ui
 
+import com.ytmrs.android.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -203,9 +204,9 @@ fun ProfileDrawer(
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = if (session != null) {
-                                    "Cuenta de YouTube Music"
+                                    androidx.compose.ui.res.stringResource(R.string.profile_account)
                                 } else {
-                                    "Inicia sesión para tu biblioteca"
+                                    androidx.compose.ui.res.stringResource(R.string.profile_signin_library)
                                 },
                                 fontFamily = YtmFonts.Inter,
                                 fontSize = 12.5.sp,
@@ -230,7 +231,7 @@ fun ProfileDrawer(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "Editar perfil",
+                            text = androidx.compose.ui.res.stringResource(R.string.profile_edit),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp,
@@ -253,7 +254,7 @@ fun ProfileDrawer(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = StringsEs.SIGN_IN_GOOGLE,
+                                text = androidx.compose.ui.res.stringResource(R.string.settings_sign_in_with_google),
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.5.sp,
@@ -267,7 +268,7 @@ fun ProfileDrawer(
 
                 DrawerMenuRow(
                     glyph = Lucide.HISTORY,
-                    title = "Historial",
+                    title = androidx.compose.ui.res.stringResource(R.string.profile_history),
                     onClick = {
                         onDismiss()
                         onHistoryClick()
@@ -275,7 +276,7 @@ fun ProfileDrawer(
                 )
                 DrawerMenuRow(
                     glyph = Lucide.USERS,
-                    title = StringsEs.NAV_LISTEN_TOGETHER,
+                    title = androidx.compose.ui.res.stringResource(R.string.nav_jam),
                     onClick = {
                         onDismiss()
                         onJamClick()
@@ -291,7 +292,7 @@ fun ProfileDrawer(
                 )
                 DrawerMenuRow(
                     glyph = Lucide.MUSIC,
-                    title = "Acerca de SONDA",
+                    title = androidx.compose.ui.res.stringResource(R.string.profile_about_sonda),
                     onClick = {
                         onDismiss()
                         onAboutClick()

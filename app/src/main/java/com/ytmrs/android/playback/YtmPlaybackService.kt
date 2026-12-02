@@ -279,7 +279,7 @@ class YtmPlaybackService : MediaSessionService() {
                         it.copy(
                             isBuffering = false,
                             isPlaying = false,
-                            error = error.message ?: "Error de reproducción",
+                            error = error.message ?: com.ytmrs.android.theme.localizedContext(this@YtmPlaybackService).getString(com.ytmrs.android.R.string.playback_error),
                         )
                     }
                 }
@@ -765,7 +765,7 @@ class YtmPlaybackService : MediaSessionService() {
                 Log.e(TAG, "InnerTube rechazó ${track.id}: $msg")
                 PlaybackStateBus._state.update { it.copy(isBuffering = false, isPlaying = false, error = msg) }
             } catch (e: Exception) {
-                val msg = e.message ?: "Error al reproducir"
+                val msg = e.message ?: com.ytmrs.android.theme.localizedContext(this@YtmPlaybackService).getString(com.ytmrs.android.R.string.playback_error)
                 Log.e(TAG, "Error reproduciendo ${track.id}: $msg", e)
                 PlaybackStateBus._state.update { it.copy(isBuffering = false, isPlaying = false, error = msg) }
             }

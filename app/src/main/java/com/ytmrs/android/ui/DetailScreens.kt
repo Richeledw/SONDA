@@ -149,7 +149,7 @@ fun DetailHostScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Error: ${state.error}",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.err_prefix, state.error.orEmpty()),
                             fontFamily = YtmFonts.Inter,
                             fontSize = 13.sp,
                             color = YtmColors.TextDim,
@@ -393,7 +393,7 @@ private fun CollectionBody(
                                 )
                                 Spacer(Modifier.width(7.dp))
                                 Text(
-                                    text = if (isSaved) "Quitar de la biblioteca" else "Guardar en la biblioteca",
+                                    text = if (isSaved) androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.ui_remove_library) else androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.ui_save_library),
                                     fontFamily = YtmFonts.Inter,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp,
@@ -415,7 +415,7 @@ private fun CollectionBody(
                                 LucideIcon(glyph = Lucide.DOWNLOAD, size = 15.sp, tint = YtmColors.Text)
                                 Spacer(Modifier.width(7.dp))
                                 Text(
-                                    text = "Descargar todo",
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.detail_download_all),
                                     fontFamily = YtmFonts.Inter,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp,
@@ -481,7 +481,7 @@ private fun CollectionBody(
                     Spacer(Modifier.width(6.dp))
                     if (epProg.played) {
                         Text(
-                            text = "Reproducido",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.detail_played),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.Medium,
                             fontSize = 10.sp,
@@ -494,7 +494,7 @@ private fun CollectionBody(
                     } else if (epProg.positionMs > 5_000L && epProg.durationMs > 0L) {
                         val remMin = ((epProg.durationMs - epProg.positionMs) / 60_000L).coerceAtLeast(1L)
                         Text(
-                            text = "${remMin}m rest.",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.detail_min_remaining, remMin),
                             fontFamily = YtmFonts.Inter,
                             fontSize = 10.5.sp,
                             color = YtmColors.TextDim,
@@ -543,7 +543,7 @@ private fun CollectionBody(
             textContentColor = YtmColors.TextDim,
             title = {
                 Text(
-                    text = "¿Quitar de la biblioteca?",
+                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.detail_remove_library_title),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
@@ -551,7 +551,7 @@ private fun CollectionBody(
             },
             text = {
                 Text(
-                    text = "Se quitará \"${collection.title}\" de tu biblioteca de YouTube Music.",
+                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.detail_remove_library_msg, collection.title),
                     fontFamily = YtmFonts.Inter,
                     fontSize = 13.5.sp,
                 )
@@ -563,12 +563,12 @@ private fun CollectionBody(
                         onToggleSaveCollection(collection, false)
                     },
                 ) {
-                    Text("Quitar", color = accent)
+                    Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_remove), color = accent)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmRemoveLibrary = false }) {
-                    Text("Cancelar", color = YtmColors.TextDim)
+                    Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_cancel), color = YtmColors.TextDim)
                 }
             },
         )

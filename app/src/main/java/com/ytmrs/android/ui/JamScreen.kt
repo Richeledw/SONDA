@@ -114,7 +114,7 @@ fun JamScreen(
             item {
                 JamCard {
                     Text(
-                        text = "Tu nombre",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_your_name),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.5.sp,
@@ -122,7 +122,7 @@ fun JamScreen(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "El nombre que ven los demás en la sesión.",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_your_name_desc),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 12.5.sp,
                         color = YtmColors.TextDim,
@@ -131,7 +131,7 @@ fun JamScreen(
                     JamTextField(
                         value = displayName,
                         onValueChange = { displayName = it },
-                        placeholder = "Tu nombre",
+                        placeholder = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_your_name),
                     )
                 }
             }
@@ -144,7 +144,7 @@ fun JamScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Organizar una sesión",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_host_title),
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp,
@@ -152,7 +152,7 @@ fun JamScreen(
                             )
                             Spacer(Modifier.height(3.dp))
                             Text(
-                                text = "Recibes un código y un enlace para compartir. Tú controlas la reproducción.",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_host_desc),
                                 fontFamily = YtmFonts.Inter,
                                 fontSize = 12.5.sp,
                                 color = YtmColors.TextDim,
@@ -167,7 +167,7 @@ fun JamScreen(
                                 .padding(horizontal = 18.dp, vertical = 10.dp),
                         ) {
                             Text(
-                                text = "Iniciar",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_start),
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.5.sp,
@@ -181,7 +181,7 @@ fun JamScreen(
             item {
                 JamCard {
                     Text(
-                        text = "Unirse a una sesión",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_join_title),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
@@ -189,7 +189,7 @@ fun JamScreen(
                     )
                     Spacer(Modifier.height(3.dp))
                     Text(
-                        text = "Introduce el código del anfitrión.",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_join_desc),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 12.5.sp,
                         color = YtmColors.TextDim,
@@ -214,7 +214,7 @@ fun JamScreen(
                                 .padding(horizontal = 18.dp, vertical = 10.dp),
                         ) {
                             Text(
-                                text = "Unirse",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_join_btn),
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.5.sp,
@@ -235,7 +235,7 @@ fun JamScreen(
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            text = "Conectando…",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_connecting),
                             fontFamily = YtmFonts.Inter,
                             fontSize = 14.sp,
                             color = YtmColors.Text,
@@ -247,7 +247,7 @@ fun JamScreen(
             item {
                 JamCard {
                     Text(
-                        text = "Comparte este código o enlace con tus amigos",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_share_code_hint),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 12.5.sp,
                         color = YtmColors.TextDim,
@@ -278,7 +278,7 @@ fun JamScreen(
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
                         ) {
                             Text(
-                                text = if (copied) "Código copiado" else "Copiar enlace",
+                                text = if (copied) androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_code_copied) else androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_copy_link),
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.5.sp,
@@ -298,7 +298,7 @@ fun JamScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Los invitados pueden añadir canciones",
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_allow_add),
                                     fontFamily = YtmFonts.Inter,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 14.sp,
@@ -318,7 +318,7 @@ fun JamScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Los invitados controlan la reproducción",
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_allow_control),
                                     fontFamily = YtmFonts.Inter,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 14.sp,
@@ -338,7 +338,7 @@ fun JamScreen(
             item {
                 JamCard {
                     Text(
-                        text = "Participantes (${state.members.size})",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_participants_count, state.members.size),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.5.sp,
@@ -371,7 +371,7 @@ fun JamScreen(
                             )
                             if (member.id == state.hostId) {
                                 Text(
-                                    text = "Anfitrión",
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_host_badge),
                                     fontFamily = YtmFonts.Inter,
                                     fontSize = 12.sp,
                                     color = accent,
@@ -393,7 +393,7 @@ fun JamScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = if (state.isHost) "Finalizar la sesión" else "Salir de la sesión",
+                        text = if (state.isHost) androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_end) else androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_leave),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,

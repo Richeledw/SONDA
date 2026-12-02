@@ -174,7 +174,7 @@ fun GoogleLoginScreen(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = "¿Ayuda?",
+                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.login_help_btn),
                 fontFamily = YtmFonts.Inter,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp,
@@ -194,7 +194,7 @@ fun GoogleLoginScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "La sesión se guarda cifrada solo en este teléfono, no se envía a ningún servidor y se borra al cerrar sesión.",
+                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.login_privacy_notice),
                 fontFamily = YtmFonts.Inter,
                 fontSize = 11.5.sp,
                 color = YtmColors.TextDim,
@@ -240,7 +240,7 @@ fun GoogleLoginScreen(
                                 if (url?.contains("accounts.google.com") == true &&
                                     (path.contains("rejected") || path.contains("denied") || path.contains("/error"))
                                 ) {
-                                    val msg = "Google rechazó el inicio de sesión en este navegador integrado."
+                                    val msg = com.ytmrs.android.theme.localizedContext(ctx).getString(com.ytmrs.android.R.string.login_webview_rejected)
                                     logLoginDiagnostic(ctx, isError = true, url = url, detail = "page_rejected")
                                     loadError = msg
                                 }
@@ -254,7 +254,7 @@ fun GoogleLoginScreen(
                                 if (request?.isForMainFrame == true) {
                                     loading = false
                                     val desc = error?.description?.toString()?.takeIf { it.isNotBlank() }
-                                        ?: "Error de carga (${error?.errorCode ?: -1})"
+                                        ?: com.ytmrs.android.theme.localizedContext(ctx).getString(com.ytmrs.android.R.string.err_load_code, error?.errorCode ?: -1)
                                     logLoginDiagnostic(
                                         ctx,
                                         isError = true,
@@ -274,7 +274,7 @@ fun GoogleLoginScreen(
                                     val code = errorResponse?.statusCode ?: return
                                     if (code >= 400) {
                                         loading = false
-                                        val msg = "Google devolvió el error HTTP $code."
+                                        val msg = com.ytmrs.android.theme.localizedContext(ctx).getString(com.ytmrs.android.R.string.login_http_error, code)
                                         logLoginDiagnostic(
                                             ctx,
                                             isError = true,
@@ -314,7 +314,7 @@ fun GoogleLoginScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            text = if (loadError != null) "No se pudo iniciar sesión" else "Ayuda para iniciar sesión",
+                            text = if (loadError != null) androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.login_error_title) else androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.login_help_title),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
@@ -329,7 +329,7 @@ fun GoogleLoginScreen(
                             )
                         }
                         Text(
-                            text = "Si Google muestra un error después de verificar tu contraseña, prueba estos pasos:",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.login_help_intro),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.5.sp,
@@ -344,25 +344,25 @@ fun GoogleLoginScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                text = "1. Actualiza Android System WebView y Google Chrome desde Play Store.",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.login_help_step1),
                                 fontFamily = YtmFonts.Inter,
                                 fontSize = 13.sp,
                                 color = YtmColors.TextDim,
                             )
                             Text(
-                                text = "2. Inicia sesión primero en Google Chrome en este mismo teléfono y vuelve a intentarlo.",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.login_help_step2),
                                 fontFamily = YtmFonts.Inter,
                                 fontSize = 13.sp,
                                 color = YtmColors.TextDim,
                             )
                             Text(
-                                text = "3. Prueba con otra red (Wi-Fi o datos móviles, sin VPN) o con otra cuenta de Google.",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.login_help_step3),
                                 fontFamily = YtmFonts.Inter,
                                 fontSize = 13.sp,
                                 color = YtmColors.TextDim,
                             )
                             Text(
-                                text = "4. También puedes continuar sin sesión para escuchar y buscar música.",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.login_help_step4),
                                 fontFamily = YtmFonts.Inter,
                                 fontSize = 13.sp,
                                 color = YtmColors.TextDim,
@@ -382,7 +382,7 @@ fun GoogleLoginScreen(
                                     .padding(horizontal = 16.dp, vertical = 10.dp),
                             ) {
                                 Text(
-                                    text = "Reintentar",
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_retry),
                                     fontFamily = YtmFonts.Inter,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.5.sp,
@@ -397,7 +397,7 @@ fun GoogleLoginScreen(
                                     .padding(horizontal = 16.dp, vertical = 10.dp),
                             ) {
                                 Text(
-                                    text = "Continuar sin sesión",
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_continue_guest),
                                     fontFamily = YtmFonts.Inter,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 13.5.sp,

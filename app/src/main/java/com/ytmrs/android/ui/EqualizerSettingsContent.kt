@@ -28,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.ytmrs.android.R
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -84,7 +86,7 @@ fun EqualizerSettingsContent(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Ecualizador",
+                        text = stringResource(R.string.eq_title),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.5.sp,
@@ -92,7 +94,7 @@ fun EqualizerSettingsContent(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "Da forma al sonido desde el grave profundo hasta el agudo. Solo cambia lo que oyes: no las descargas ni lo que oyen otros en un Jam.",
+                        text = stringResource(R.string.eq_desc),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 12.sp,
                         color = YtmColors.TextDim,
@@ -124,7 +126,7 @@ fun EqualizerSettingsContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Preajuste",
+                    text = stringResource(R.string.eq_preset),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
@@ -141,7 +143,7 @@ fun EqualizerSettingsContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = activePreset?.label ?: "Personalizado",
+                            text = activePreset?.label ?: stringResource(R.string.eq_preset_custom),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp,
@@ -271,7 +273,7 @@ fun EqualizerSettingsContent(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Evitar clipping",
+                        text = stringResource(R.string.eq_no_clip),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,
@@ -279,7 +281,7 @@ fun EqualizerSettingsContent(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "Baja todo tanto como las bandas suban, para que las canciones fuertes tengan menos probabilidad de chirriar.",
+                        text = stringResource(R.string.eq_no_clip_desc),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 12.sp,
                         color = YtmColors.TextDim,

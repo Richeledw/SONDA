@@ -223,7 +223,7 @@ fun PlayPauseVectorIcon(
 ) {
     Image(
         imageVector = if (isPlaying) PauseVector else PlayVector,
-        contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+        contentDescription = androidx.compose.ui.res.stringResource(if (isPlaying) com.ytmrs.android.R.string.cd_pause else com.ytmrs.android.R.string.cd_play),
         colorFilter = ColorFilter.tint(tint),
         modifier = modifier.size(size),
     )
@@ -294,7 +294,7 @@ private val CastTvVector: ImageVector by lazy {
 fun ShareVectorIcon(size: Dp, tint: Color, modifier: Modifier = Modifier) {
     Image(
         imageVector = ShareVector,
-        contentDescription = "Compartir",
+        contentDescription = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.cd_share),
         colorFilter = ColorFilter.tint(tint),
         modifier = modifier.size(size),
     )
@@ -304,7 +304,7 @@ fun ShareVectorIcon(size: Dp, tint: Color, modifier: Modifier = Modifier) {
 fun CastTvVectorIcon(size: Dp, tint: Color, modifier: Modifier = Modifier) {
     Image(
         imageVector = CastTvVector,
-        contentDescription = "Transmitir a TV",
+        contentDescription = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.cd_cast_tv),
         colorFilter = ColorFilter.tint(tint),
         modifier = modifier.size(size),
     )

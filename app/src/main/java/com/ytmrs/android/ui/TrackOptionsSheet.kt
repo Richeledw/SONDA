@@ -169,7 +169,7 @@ fun TrackOptionsSheet(
                         .padding(horizontal = 20.dp, vertical = 8.dp),
                 ) {
                     Text(
-                        text = "Velocidad de reproducción",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.track_playback_speed),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp,
@@ -216,7 +216,7 @@ fun TrackOptionsSheet(
 
             TrackOptionRow(
                 glyph = Lucide.SKIP_FORWARD,
-                label = "Reproducir a continuación",
+                label = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.track_play_next),
                 onClick = {
                     onDismiss()
                     onPlayNext(track)
@@ -224,7 +224,7 @@ fun TrackOptionsSheet(
             )
             TrackOptionRow(
                 glyph = Lucide.LIST_MUSIC,
-                label = "Añadir a la cola",
+                label = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.track_add_queue),
                 onClick = {
                     onDismiss()
                     onAddToQueue(track)
@@ -232,7 +232,7 @@ fun TrackOptionsSheet(
             )
             TrackOptionRow(
                 glyph = Lucide.RADIO,
-                label = "Iniciar radio",
+                label = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.track_start_radio),
                 onClick = {
                     onDismiss()
                     onStartRadio(track)
@@ -241,7 +241,7 @@ fun TrackOptionsSheet(
             if (onAddToPlaylist != null) {
                 TrackOptionRow(
                     glyph = Lucide.LIST_MUSIC,
-                    label = "Añadir a una lista",
+                    label = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.track_add_playlist),
                     onClick = {
                         onDismiss()
                         onAddToPlaylist(track)
@@ -251,7 +251,7 @@ fun TrackOptionsSheet(
             if (onRemoveFromPlaylist != null) {
                 TrackOptionRow(
                     glyph = Lucide.X,
-                    label = "Quitar de la lista",
+                    label = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.track_remove_playlist),
                     onClick = {
                         onDismiss()
                         onRemoveFromPlaylist(track)
@@ -261,7 +261,7 @@ fun TrackOptionsSheet(
             if (isDownloaded && onDeleteDownload != null) {
                 TrackOptionRow(
                     glyph = Lucide.TRASH_2,
-                    label = "Eliminar descarga",
+                    label = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.track_delete_download),
                     onClick = {
                         onDismiss()
                         onDeleteDownload(track)
@@ -270,7 +270,7 @@ fun TrackOptionsSheet(
             } else if (!isDownloaded && onDownload != null) {
                 TrackOptionRow(
                     glyph = Lucide.DOWNLOAD,
-                    label = "Descargar",
+                    label = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.track_download),
                     onClick = {
                         onDismiss()
                         onDownload(track)
@@ -288,7 +288,7 @@ fun TrackOptionsSheet(
             if (albumId != null && onGoToAlbum != null) {
                 TrackOptionRow(
                     glyph = Lucide.DISC_3,
-                    label = "Ir al álbum",
+                    label = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.track_go_album),
                     onClick = {
                         onDismiss()
                         onGoToAlbum(albumId)
@@ -299,7 +299,7 @@ fun TrackOptionsSheet(
             if (artistId != null && onGoToArtist != null) {
                 TrackOptionRow(
                     glyph = Lucide.USER,
-                    label = "Ir al artista",
+                    label = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.track_go_artist),
                     onClick = {
                         onDismiss()
                         onGoToArtist(artistId)

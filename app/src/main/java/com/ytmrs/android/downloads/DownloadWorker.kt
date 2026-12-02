@@ -170,12 +170,12 @@ class DownloadWorker(
         val cancelIntent = WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)
         val notif = NotificationCompat.Builder(lctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_sonda)
-            .setContentTitle("Descargando")
+            .setContentTitle(lctx.getString(R.string.dl_downloading))
             .setContentText(title)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setProgress(100, progress, indeterminate)
-            .addAction(0, "Cancelar", cancelIntent)
+            .addAction(0, lctx.getString(R.string.action_cancel), cancelIntent)
             .build()
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(notifId, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -211,10 +211,10 @@ class DownloadWorker(
         val nm = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val notif = NotificationCompat.Builder(lctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_sonda)
-            .setContentTitle("Error al descargar")
+            .setContentTitle(lctx.getString(R.string.dl_error))
             .setContentText(title)
             .setAutoCancel(true)
-            .addAction(0, "Reintentar", pendingRetry)
+            .addAction(0, lctx.getString(R.string.action_retry), pendingRetry)
             .build()
         nm.notify(notifId, notif)
     }

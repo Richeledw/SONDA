@@ -146,7 +146,7 @@ fun SettingsScreen(
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) {
                         Text(
-                            text = "Buscar ajustes",
+                            text = androidx.compose.ui.res.stringResource(R.string.settings_search_box),
                             fontFamily = YtmFonts.Inter,
                             fontSize = 14.sp,
                             color = YtmColors.TextFaint,
@@ -178,7 +178,8 @@ fun SettingsScreen(
             Spacer(Modifier.height(16.dp))
 
             val q = query.trim().lowercase()
-            val groups = remember(q) {
+            val sectionTitles = SettingsSection.entries.associateWith { it.localizedTitle().lowercase() }
+            val groups = remember(q, sectionTitles) {
                 val baseGroups = listOf(
                     listOf(SettingsSection.ACCOUNT, SettingsSection.APPEARANCE),
                     listOf(SettingsSection.PLAYBACK, SettingsSection.LYRICS, SettingsSection.CONNECTIONS),
@@ -188,7 +189,7 @@ fun SettingsScreen(
                     baseGroups
                 } else {
                     val flat = SettingsSection.entries.filter { sec ->
-                        sec.title.lowercase().contains(q) || sectionKeywords(sec).any { it.contains(q) }
+                        sectionTitles[sec].orEmpty().contains(q) || sectionKeywords(sec).any { it.contains(q) }
                     }
                     if (flat.isEmpty()) emptyList() else listOf(flat)
                 }
@@ -197,7 +198,7 @@ fun SettingsScreen(
             if (groups.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "Ningún ajuste coincide con «$query»",
+                        text = androidx.compose.ui.res.stringResource(R.string.settings_search_empty, query),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 14.sp,
                         color = YtmColors.TextDim,
@@ -308,9 +309,9 @@ fun SettingsScreen(
                                     Spacer(Modifier.height(3.dp))
                                     Text(
                                         text = if (session != null) {
-                                            "Tu cuenta de YouTube Music está conectada."
+                                            androidx.compose.ui.res.stringResource(R.string.settings_account_connected)
                                         } else {
-                                            "Inicia sesión para obtener tu feed de Inicio, biblioteca y Me gusta."
+                                            androidx.compose.ui.res.stringResource(R.string.settings_account_disconnected)
                                         },
                                         fontFamily = YtmFonts.Inter,
                                         fontSize = 12.5.sp,
@@ -328,7 +329,7 @@ fun SettingsScreen(
                                         .padding(horizontal = 14.dp, vertical = 9.dp),
                                 ) {
                                     Text(
-                                        text = if (session != null) StringsEs.SIGN_OUT else StringsEs.SIGN_IN_GOOGLE,
+                                        text = if (session != null) androidx.compose.ui.res.stringResource(R.string.settings_sign_out) else androidx.compose.ui.res.stringResource(R.string.settings_sign_in_with_google),
                                         fontFamily = YtmFonts.Inter,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 12.5.sp,
@@ -347,7 +348,7 @@ fun SettingsScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = "Editar perfil local",
+                                    text = androidx.compose.ui.res.stringResource(R.string.settings_edit_local_profile),
                                     fontFamily = YtmFonts.Inter,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 13.sp,
@@ -361,49 +362,53 @@ fun SettingsScreen(
                         item {
                             SettingsCard {
                                 SettingToggleRow(
-                                    title = "Audio Opus (calidad alta)",
-                                    desc = "Usa Opus (itag 251) cuando está disponible en lugar de AAC (140).",
+                                    title = androidx.compose.ui.res.stringResource(R.string.settings_opus_title),
+                                    desc = androidx.compose.ui.res.stringResource(R.string.settings_opus_desc),
                                     checked = settings.preferOpus,
                                     accent = accent,
                                     onCheckedChange = { v -> onUpdateSettings { it.copy(preferOpus = v) } },
                                 )
                                 SettingDivider()
                                 SettingToggleRow(
-                                    title = "Reproducir canciones similares automáticamente",
-                                    desc = "Mantiene la música sonando al llegar al final de la cola.",
+                                    title = androidx.compose.ui.res.stringResource(R.string.settings_autoplay_title),
+                                    desc = androidx.compose.ui.res.stringResource(R.string.settings_autoplay_desc),
                                     checked = settings.autoplay,
                                     accent = accent,
                                     onCheckedChange = { v -> onUpdateSettings { it.copy(autoplay = v) } },
                                 )
                                 SettingDivider()
                                 SettingToggleRow(
-                                    title = "Filtrar resultados poco confiables",
-                                    desc = "Evita duplicados, títulos repetidos y pistas no oficiales en radio y reproducción automática.",
+                                    title = androidx.compose.ui.res.stringResource(R.string.settings_filter_title),
+                                    desc = androidx.compose.ui.res.stringResource(R.string.settings_filter_desc),
                                     checked = settings.filterUnreliable,
                                     accent = accent,
                                     onCheckedChange = { v -> onUpdateSettings { it.copy(filterUnreliable = v) } },
                                 )
                                 SettingDivider()
                                 SettingToggleRow(
-                                    title = "Descargar solo por Wi-Fi",
-                                    desc = "Evita usar datos móviles al descargar canciones o álbumes.",
+                                    title = androidx.compose.ui.res.stringResource(R.string.settings_wifi_dl_title),
+                                    desc = androidx.compose.ui.res.stringResource(R.string.settings_wifi_dl_desc),
                                     checked = settings.wifiOnlyDownloads,
                                     accent = accent,
                                     onCheckedChange = { v -> onUpdateSettings { it.copy(wifiOnlyDownloads = v) } },
                                 )
                                 SettingDivider()
                                 SettingToggleRow(
-                                    title = "Recordar posición",
-                                    desc = "Guarda la cola y la posición para retomarlas al abrir la app.",
+                                    title = androidx.compose.ui.res.stringResource(R.string.settings_remember_pos_title),
+                                    desc = androidx.compose.ui.res.stringResource(R.string.settings_remember_pos_desc),
                                     checked = settings.rememberPosition,
                                     accent = accent,
                                     onCheckedChange = { v -> onUpdateSettings { it.copy(rememberPosition = v) } },
                                 )
                                 SettingDivider()
                                 SettingCycleRow(
-                                    title = "Al quitar la app de recientes",
-                                    desc = "Elige si la música se detiene o sigue sonando al cerrar la app.",
-                                    value = if (settings.stopOnTaskRemoved) "Detener la música" else "Seguir reproduciendo",
+                                    title = androidx.compose.ui.res.stringResource(R.string.settings_stop_removed_title),
+                                    desc = androidx.compose.ui.res.stringResource(R.string.settings_stop_removed_desc),
+                                    value = if (settings.stopOnTaskRemoved) {
+                                        androidx.compose.ui.res.stringResource(R.string.settings_stop_music)
+                                    } else {
+                                        androidx.compose.ui.res.stringResource(R.string.settings_keep_playing)
+                                    },
                                     onClick = {
                                         onUpdateSettings { it.copy(stopOnTaskRemoved = !it.stopOnTaskRemoved) }
                                     },
@@ -422,8 +427,8 @@ fun SettingsScreen(
                     SettingsSection.LYRICS -> item {
                         SettingsCard {
                             SettingStepperRow(
-                                title = "Tamaño de letra",
-                                desc = "Escala del texto en la vista de letras sincronizadas.",
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_lyrics_size_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_lyrics_size_desc),
                                 valueText = "${(settings.lyricsScale * 100).roundToInt()}%",
                                 onMinus = {
                                     onUpdateSettings {
@@ -438,8 +443,8 @@ fun SettingsScreen(
                             )
                             SettingDivider()
                             SettingStepperRow(
-                                title = "Sincronía de letras",
-                                desc = "Ajuste fino en milisegundos (-500 a +500 ms). Valores positivos adelantan la letra.",
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_lyrics_sync_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_lyrics_sync_desc),
                                 valueText = "${if (settings.lyricsOffsetMs > 0) "+" else ""}${settings.lyricsOffsetMs} ms",
                                 onMinus = {
                                     onUpdateSettings {
@@ -454,16 +459,16 @@ fun SettingsScreen(
                             )
                             SettingDivider()
                             SettingToggleRow(
-                                title = "Mostrar traducción",
-                                desc = "Muestra la traducción debajo de cada línea cuando está disponible.",
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_show_trans_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_show_trans_desc),
                                 checked = settings.showTranslation,
                                 accent = accent,
                                 onCheckedChange = { v -> onUpdateSettings { it.copy(showTranslation = v) } },
                             )
                             SettingDivider()
                             SettingStepperRow(
-                                title = "Tamaño de traducción",
-                                desc = "Escala del texto traducido respecto a la línea principal.",
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_trans_size_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_trans_size_desc),
                                 valueText = "${(settings.translationScale * 100).roundToInt()}%",
                                 onMinus = {
                                     onUpdateSettings {
@@ -478,8 +483,8 @@ fun SettingsScreen(
                             )
                             SettingDivider()
                             SettingCycleRow(
-                                title = "Idioma de traducción",
-                                desc = "Idioma al que se traducen las letras.",
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_trans_lang_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_trans_lang_desc),
                                 value = when (settings.translationLang) {
                                     "" -> androidx.compose.ui.res.stringResource(
                                         R.string.settings_language_system,
@@ -504,9 +509,9 @@ fun SettingsScreen(
                     SettingsSection.APPEARANCE -> item {
                         SettingsCard {
                             SettingCycleRow(
-                                title = "Modo",
-                                desc = "Páginas claras u oscuras. Reproduciendo ahora se queda oscuro, sobre la portada del álbum.",
-                                value = settings.themeMode.label,
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_theme_mode_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_theme_mode_desc),
+                                value = settings.themeMode.localizedLabel(),
                                 onClick = {
                                     val all = ThemeMode.entries
                                     val next = all[(settings.themeMode.ordinal + 1) % all.size]
@@ -515,9 +520,9 @@ fun SettingsScreen(
                             )
                             SettingDivider()
                             SettingCycleRow(
-                                title = "Color de acento",
-                                desc = "El color de la portada del álbum o el rojo por defecto.",
-                                value = settings.accentChoice.label,
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_accent_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_accent_desc),
+                                value = settings.accentChoice.localizedLabel(),
                                 onClick = {
                                     val all = AccentChoice.entries
                                     val next = all[(settings.accentChoice.ordinal + 1) % all.size]
@@ -526,32 +531,32 @@ fun SettingsScreen(
                             )
                             SettingDivider()
                             SettingToggleRow(
-                                title = "Controles con color de acento",
-                                desc = "El botón de reproducción en el color de acento, como la línea de progreso.",
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_accent_controls_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_accent_controls_desc),
                                 checked = settings.accentControls,
                                 accent = accent,
                                 onCheckedChange = { v -> onUpdateSettings { it.copy(accentControls = v) } },
                             )
                             SettingDivider()
                             SettingToggleRow(
-                                title = "Mostrar siempre el control de seek",
-                                desc = "Mantiene visible la línea de progreso en el mini reproductor.",
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_always_seek_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_always_seek_desc),
                                 checked = settings.alwaysShowSeek,
                                 accent = accent,
                                 onCheckedChange = { v -> onUpdateSettings { it.copy(alwaysShowSeek = v) } },
                             )
                             SettingDivider()
                             SettingToggleRow(
-                                title = "Fondo animado",
-                                desc = "La portada del álbum se mueve despacio detrás de todo.",
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_animated_bg_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_animated_bg_desc),
                                 checked = settings.animatedBg,
                                 accent = accent,
                                 onCheckedChange = { v -> onUpdateSettings { it.copy(animatedBg = v) } },
                             )
                             SettingDivider()
                             SettingStepperRow(
-                                title = "Background speed",
-                                desc = "Velocidad de movimiento del fondo. 100% es el valor del tema.",
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_bg_speed_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_bg_speed_desc),
                                 valueText = "${(settings.bgSpeed * 100).roundToInt()}%",
                                 onMinus = {
                                     onUpdateSettings {
@@ -566,8 +571,8 @@ fun SettingsScreen(
                             )
                             SettingDivider()
                             SettingStepperRow(
-                                title = "Background brightness",
-                                desc = "Ajusta el brillo del degradado detrás de las páginas. 100% es el del tema.",
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_bg_brightness_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_bg_brightness_desc),
                                 valueText = "${(settings.bgBrightness * 100).roundToInt()}%",
                                 onMinus = {
                                     onUpdateSettings {
@@ -582,16 +587,16 @@ fun SettingsScreen(
                             )
                             SettingDivider()
                             SettingToggleRow(
-                                title = "Fondo plano",
-                                desc = "Un solo color detrás de las páginas y de Sonando ahora, sin degradado.",
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_flat_bg_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_flat_bg_desc),
                                 checked = settings.flatBg,
                                 accent = accent,
                                 onCheckedChange = { v -> onUpdateSettings { it.copy(flatBg = v) } },
                             )
                             SettingDivider()
                             SettingToggleRow(
-                                title = "Vidrio esmerilado",
-                                desc = "Los menús y barras flotantes dejan ver suavemente lo que hay detrás.",
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_frosted_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_frosted_desc),
                                 checked = settings.frostedGlass,
                                 accent = accent,
                                 onCheckedChange = { v -> onUpdateSettings { it.copy(frostedGlass = v) } },
@@ -603,8 +608,8 @@ fun SettingsScreen(
                         item {
                             SettingsCard {
                                 SettingToggleRow(
-                                    title = "SponsorBlock",
-                                    desc = "Omite segmentos no musicales cuando están disponibles.",
+                                    title = androidx.compose.ui.res.stringResource(R.string.settings_sponsorblock_title),
+                                    desc = androidx.compose.ui.res.stringResource(R.string.settings_sponsorblock_desc),
                                     checked = settings.sponsorBlock,
                                     accent = accent,
                                     onCheckedChange = { v -> onUpdateSettings { it.copy(sponsorBlock = v) } },
@@ -721,7 +726,7 @@ fun SettingsScreen(
                                         )
                                         Spacer(Modifier.height(4.dp))
                                         Text(
-                                            text = "Basado en el proyecto original ytm-rs (github.com/grapedjuice/ytm-rs, GPL-3.0).",
+                                            text = androidx.compose.ui.res.stringResource(R.string.settings_about_base),
                                             fontFamily = YtmFonts.Inter,
                                             fontSize = 13.sp,
                                             color = YtmColors.TextDim,
@@ -748,9 +753,9 @@ fun SettingsScreen(
                                         ) {
                                             Text(
                                                 text = if (st is com.ytmrs.android.update.UpdateUiState.UpToDate) {
-                                                    "Ya tienes la última versión."
+                                                    androidx.compose.ui.res.stringResource(R.string.update_up_to_date)
                                                 } else {
-                                                    "Actualizaciones"
+                                                    androidx.compose.ui.res.stringResource(R.string.settings_updates)
                                                 },
                                                 fontFamily = YtmFonts.Inter,
                                                 fontSize = 13.5.sp,
@@ -781,7 +786,7 @@ fun SettingsScreen(
                                     }
                                     is com.ytmrs.android.update.UpdateUiState.Checking -> {
                                         Text(
-                                            text = "Buscando actualizaciones...",
+                                            text = androidx.compose.ui.res.stringResource(R.string.update_checking),
                                             fontFamily = YtmFonts.Inter,
                                             fontSize = 13.5.sp,
                                             color = YtmColors.TextDim,
@@ -794,7 +799,7 @@ fun SettingsScreen(
                                                 verticalAlignment = Alignment.CenterVertically,
                                             ) {
                                                 Text(
-                                                    text = "Nueva versión disponible (${st.release.tagName})",
+                                                    text = androidx.compose.ui.res.stringResource(R.string.update_available_title, st.release.tagName),
                                                     fontFamily = YtmFonts.Inter,
                                                     fontWeight = FontWeight.SemiBold,
                                                     fontSize = 13.5.sp,
@@ -814,7 +819,7 @@ fun SettingsScreen(
                                                         .padding(horizontal = 14.dp, vertical = 8.dp),
                                                 ) {
                                                     Text(
-                                                        text = "Instalar",
+                                                        text = androidx.compose.ui.res.stringResource(R.string.action_install),
                                                         fontFamily = YtmFonts.Inter,
                                                         fontWeight = FontWeight.SemiBold,
                                                         fontSize = 13.sp,
@@ -835,7 +840,7 @@ fun SettingsScreen(
                                     }
                                     is com.ytmrs.android.update.UpdateUiState.Downloading -> {
                                         Text(
-                                            text = "Descargando ${(st.progress * 100).roundToInt()}%...",
+                                            text = androidx.compose.ui.res.stringResource(R.string.update_downloading, (st.progress * 100).roundToInt()),
                                             fontFamily = YtmFonts.Inter,
                                             fontSize = 13.5.sp,
                                             color = YtmColors.Text,
@@ -843,7 +848,7 @@ fun SettingsScreen(
                                     }
                                     is com.ytmrs.android.update.UpdateUiState.Verifying -> {
                                         Text(
-                                            text = "Verificando integridad SHA-256...",
+                                            text = androidx.compose.ui.res.stringResource(R.string.update_verifying),
                                             fontFamily = YtmFonts.Inter,
                                             fontSize = 13.5.sp,
                                             color = YtmColors.Text,
@@ -851,7 +856,7 @@ fun SettingsScreen(
                                     }
                                     is com.ytmrs.android.update.UpdateUiState.Installing -> {
                                         Text(
-                                            text = "Instalando actualización...",
+                                            text = androidx.compose.ui.res.stringResource(R.string.update_installing),
                                             fontFamily = YtmFonts.Inter,
                                             fontSize = 13.5.sp,
                                             color = YtmColors.Text,
@@ -859,7 +864,7 @@ fun SettingsScreen(
                                     }
                                     is com.ytmrs.android.update.UpdateUiState.NeedsPermission -> {
                                         Text(
-                                            text = "Permite instalar aplicaciones desconocidas para SONDA e inténtalo de nuevo.",
+                                            text = androidx.compose.ui.res.stringResource(R.string.update_unknown_sources),
                                             fontFamily = YtmFonts.Inter,
                                             fontSize = 13.sp,
                                             color = YtmColors.TextDim,
@@ -885,7 +890,7 @@ fun SettingsScreen(
                                                     .padding(horizontal = 14.dp, vertical = 8.dp),
                                             ) {
                                                 Text(
-                                                    text = "Abrir SONDA",
+                                                    text = androidx.compose.ui.res.stringResource(R.string.update_open_sonda),
                                                     fontFamily = YtmFonts.Inter,
                                                     fontWeight = FontWeight.SemiBold,
                                                     fontSize = 13.sp,
@@ -919,7 +924,7 @@ fun SettingsScreen(
                                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                                             ) {
                                                 Text(
-                                                    text = "Reintentar",
+                                                    text = androidx.compose.ui.res.stringResource(R.string.action_retry),
                                                     fontFamily = YtmFonts.Inter,
                                                     fontWeight = FontWeight.SemiBold,
                                                     fontSize = 12.5.sp,
@@ -1177,7 +1182,7 @@ private fun SpotifyImportSection(accent: Color) {
     var showLoginDialog by remember { mutableStateOf(false) }
 
     Text(
-        text = "Importar",
+        text = androidx.compose.ui.res.stringResource(R.string.settings_import_section),
         fontFamily = YtmFonts.Inter,
         fontWeight = FontWeight.Bold,
         fontSize = 15.sp,
@@ -1200,7 +1205,7 @@ private fun SpotifyImportSection(accent: Color) {
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Transferir desde Spotify",
+                    text = androidx.compose.ui.res.stringResource(R.string.settings_transfer_spotify_title),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.5.sp,
@@ -1208,7 +1213,7 @@ private fun SpotifyImportSection(accent: Color) {
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "Copia tus canciones favoritas o cualquier lista a SONDA. La transferencia se hace en segundo plano.",
+                    text = androidx.compose.ui.res.stringResource(R.string.settings_transfer_spotify_desc),
                     fontFamily = YtmFonts.Inter,
                     fontSize = 12.5.sp,
                     color = YtmColors.TextDim,
@@ -1223,7 +1228,7 @@ private fun SpotifyImportSection(accent: Color) {
                     .padding(horizontal = 16.dp, vertical = 9.dp),
             ) {
                 Text(
-                    text = "Abrir",
+                    text = androidx.compose.ui.res.stringResource(R.string.action_open),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
@@ -1240,7 +1245,7 @@ private fun SpotifyImportSection(accent: Color) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Cuenta de Spotify",
+                    text = androidx.compose.ui.res.stringResource(R.string.settings_spotify_account),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.5.sp,
@@ -1249,9 +1254,9 @@ private fun SpotifyImportSection(accent: Color) {
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = if (spDc != null) {
-                        "Sesión iniciada. Listas privadas y canciones favoritas habilitadas."
+                        androidx.compose.ui.res.stringResource(R.string.settings_spotify_signed_in)
                     } else {
-                        "Sin iniciar sesión. Necesario para tus canciones favoritas y listas privadas. Las listas públicas funcionan sin iniciar sesión."
+                        androidx.compose.ui.res.stringResource(R.string.settings_spotify_signed_out)
                     },
                     fontFamily = YtmFonts.Inter,
                     fontSize = 12.5.sp,
@@ -1273,7 +1278,7 @@ private fun SpotifyImportSection(accent: Color) {
                     .padding(horizontal = 14.dp, vertical = 9.dp),
             ) {
                 Text(
-                    text = if (spDc != null) "Cerrar sesión" else "Iniciar sesión en Spotify",
+                    text = if (spDc != null) androidx.compose.ui.res.stringResource(R.string.settings_sign_out) else androidx.compose.ui.res.stringResource(R.string.transfer_signin_spotify),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.5.sp,

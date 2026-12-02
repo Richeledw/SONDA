@@ -1,11 +1,14 @@
 package com.ytmrs.android.ui
 
 import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ytmrs.android.R
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -17,9 +20,22 @@ enum class ThemeMode(val label: String) {
     LIGHT("Claro"),
 }
 
+@Composable
+fun ThemeMode.localizedLabel(): String = when (this) {
+    ThemeMode.SYSTEM -> stringResource(R.string.theme_mode_system)
+    ThemeMode.DARK -> stringResource(R.string.theme_mode_dark)
+    ThemeMode.LIGHT -> stringResource(R.string.theme_mode_light)
+}
+
 enum class AccentChoice(val label: String) {
     THEME("Tema (Carátula)"),
     DEFAULT("Por defecto (#FF3048)"),
+}
+
+@Composable
+fun AccentChoice.localizedLabel(): String = when (this) {
+    AccentChoice.THEME -> stringResource(R.string.accent_theme)
+    AccentChoice.DEFAULT -> stringResource(R.string.accent_default)
 }
 
 data class AppSettings(

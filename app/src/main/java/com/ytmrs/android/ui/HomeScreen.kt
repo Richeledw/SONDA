@@ -1,5 +1,6 @@
 package com.ytmrs.android.ui
 
+import com.ytmrs.android.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -99,7 +100,7 @@ fun HomeScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "Sin conexión a internet",
+                        text = androidx.compose.ui.res.stringResource(R.string.offline_title),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 17.sp,
@@ -107,7 +108,7 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "No se pudo cargar Inicio. Puedes escuchar tus descargas sin conexión o volver a intentarlo.",
+                        text = androidx.compose.ui.res.stringResource(R.string.offline_home_desc),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 13.sp,
                         color = YtmColors.TextDim,
@@ -123,7 +124,7 @@ fun HomeScreen(
                                     .padding(horizontal = 20.dp, vertical = 10.dp),
                             ) {
                                 Text(
-                                    text = "Ir a Descargas",
+                                    text = androidx.compose.ui.res.stringResource(R.string.offline_go_downloads),
                                     fontFamily = YtmFonts.Inter,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp,

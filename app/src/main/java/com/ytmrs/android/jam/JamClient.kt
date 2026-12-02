@@ -1,11 +1,14 @@
 package com.ytmrs.android.jam
 
+import android.content.Context
 import android.util.Log
+import com.ytmrs.android.R
 import com.ytmrs.android.model.Link
 import com.ytmrs.android.model.Thumb
 import com.ytmrs.android.model.Track
 import com.ytmrs.android.playback.PlayerController
 import com.ytmrs.android.playback.PlayerUiState
+import com.ytmrs.android.theme.localizedContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -53,6 +56,7 @@ data class JamUiState(
  * Cliente WebSocket para "Escuchar juntos" fiel a `src/jam.rs`.
  */
 class JamClient(
+    private val appContext: Context,
     private val playerController: PlayerController,
 ) {
     companion object {
@@ -95,16 +99,16 @@ class JamClient(
 
     fun startHost(displayName: String) {
         val code = newCode()
-        connect(code = code, create = true, name = displayName.ifBlank { "Anfitrión" })
+        connect(code = code, create = true, name = displayName.ifBlank { localizedContext(appContext).getString(R.string.jam_host_badge) })
     }
 
     fun joinRoom(rawCode: String, displayName: String) {
         val code = normalizeCode(rawCode)
         if (code == null) {
-            _state.update { it.copy(error = "El código tiene 6 letras o números") }
+            _state.update { it.copy(error = localizedContext(appContext).getString(R.string.jam_code_length_error)) }
             return
         }
-        connect(code = code, create = false, name = displayName.ifBlank { "Invitado" })
+        connect(code = code, create = false, name = displayName.ifBlank { localizedContext(appContext).getString(R.string.jam_guest) })
     }
 
     fun setControl(allowControl: Boolean, allowQueue: Boolean) {
@@ -166,7 +170,7 @@ class JamClient(
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 Log.w(TAG, "Jam error: ${t.message}")
                 scope.launch {
-                    _state.value = JamUiState(error = t.message ?: "Error de conexión")
+                    _state.value = JamUiState(error = t.message ?: localizedContext(appContext).getString(R.string.jam_connection_error))
                     cleanupJobs()
                 }
             }
@@ -308,7 +312,7 @@ class JamClient(
 
             "ended" -> {
                 cleanup()
-                _state.update { it.copy(notice = "El anfitrión finalizó la sesión") }
+                _state.update { it.copy(notice = localizedContext(appContext).getString(R.string.jam_host_ended)) }
             }
         }
     }

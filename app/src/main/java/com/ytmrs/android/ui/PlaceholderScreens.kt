@@ -74,9 +74,9 @@ fun PlaceholderTabScreen(
 @Composable
 fun ExplorePlaceholder(modifier: Modifier = Modifier) {
     PlaceholderTabScreen(
-        title = StringsEs.NAV_EXPLORE,
+        title = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_explore),
         glyph = Lucide.COMPASS,
-        description = "Éxitos, Estados de ánimo y momentos, y Géneros.",
+        description = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.explore_subtitle),
         modifier = modifier,
     )
 }
@@ -84,9 +84,9 @@ fun ExplorePlaceholder(modifier: Modifier = Modifier) {
 @Composable
 fun LibraryPlaceholder(modifier: Modifier = Modifier) {
     PlaceholderTabScreen(
-        title = StringsEs.NAV_LIBRARY,
+        title = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_library),
         glyph = Lucide.LIBRARY,
-        description = StringsEs.LIBRARY_SIGN_IN_HINT,
+        description = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_signin_prompt),
         modifier = modifier,
     )
 }
@@ -94,9 +94,9 @@ fun LibraryPlaceholder(modifier: Modifier = Modifier) {
 @Composable
 fun JamPlaceholder(modifier: Modifier = Modifier) {
     PlaceholderTabScreen(
-        title = StringsEs.NAV_LISTEN_TOGETHER,
+        title = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_jam),
         glyph = Lucide.USERS,
-        description = "${StringsEs.JAM_INTRO}\n\n(${StringsEs.PHASE_2_HINT})",
+        description = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_host_desc),
         modifier = modifier,
     )
 }

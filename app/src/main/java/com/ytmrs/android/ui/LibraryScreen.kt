@@ -55,6 +55,17 @@ import com.ytmrs.android.theme.YtmFonts
 import com.ytmrs.android.theme.YtmRadii
 
 @Composable
+private fun LibraryTab.localizedLabel(): String = when (this) {
+    LibraryTab.PLAYLISTS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_playlists)
+    LibraryTab.LIKED -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_liked)
+    LibraryTab.ALBUMS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_albums)
+    LibraryTab.ARTISTS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_artists)
+    LibraryTab.PODCASTS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_podcasts)
+    LibraryTab.HISTORY -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.profile_history)
+    LibraryTab.DOWNLOADS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_downloads)
+}
+
+@Composable
 fun LibraryScreen(
     isSignedIn: Boolean,
     state: LibraryUiState,
@@ -90,7 +101,7 @@ fun LibraryScreen(
             textContentColor = YtmColors.TextDim,
             title = {
                 Text(
-                    text = "Nueva lista",
+                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_new_playlist),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
@@ -117,7 +128,7 @@ fun LibraryScreen(
                         ) {
                             if (newPlaylistTitle.isEmpty()) {
                                 Text(
-                                    text = "Nombre de la lista",
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.playlist_name_hint),
                                     fontFamily = YtmFonts.Inter,
                                     fontSize = 15.sp,
                                     color = YtmColors.TextFaint,
@@ -138,12 +149,12 @@ fun LibraryScreen(
                         onCreatePlaylist(title)
                     },
                 ) {
-                    Text("Crear", color = accent, fontWeight = FontWeight.SemiBold)
+                    Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_create), color = accent, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { createPlaylistOpen = false }) {
-                    Text("Cancelar", color = YtmColors.TextDim)
+                    Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_cancel), color = YtmColors.TextDim)
                 }
             },
         )
@@ -201,7 +212,7 @@ fun LibraryScreen(
                             LucideIcon(glyph = glyph, size = 18.sp, tint = YtmColors.Text)
                             Spacer(Modifier.width(14.dp))
                             Text(
-                                text = tab.label,
+                                text = tab.localizedLabel(),
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 15.5.sp,
@@ -237,7 +248,7 @@ fun LibraryScreen(
             item {
                 Spacer(Modifier.height(22.dp))
                 Text(
-                    text = "Listas de reproducción",
+                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_playlists),
                     fontFamily = YtmFonts.Inter,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
@@ -280,7 +291,7 @@ fun LibraryScreen(
                             }
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                text = "Nueva lista",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_new_playlist),
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
@@ -289,7 +300,7 @@ fun LibraryScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "Guardada en YouTube",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_saved_account),
                                 fontFamily = YtmFonts.Inter,
                                 fontSize = 12.sp,
                                 color = YtmColors.TextDim,
@@ -358,7 +369,7 @@ fun LibraryScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
-                            text = "Inicia sesión en tu cuenta de Google para ver tus canciones favoritas, playlists e historial de YouTube Music.",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_signin_prompt),
                             fontFamily = YtmFonts.Inter,
                             fontSize = 13.5.sp,
                             lineHeight = 19.sp,
@@ -374,7 +385,7 @@ fun LibraryScreen(
                                 .padding(horizontal = 24.dp, vertical = 11.dp),
                         ) {
                             Text(
-                                text = "Iniciar sesión",
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_signin_btn),
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
@@ -407,7 +418,7 @@ fun LibraryScreen(
             }
             Spacer(Modifier.width(12.dp))
             Text(
-                text = state.selectedTab.label,
+                text = state.selectedTab.localizedLabel(),
                 fontFamily = YtmFonts.Inter,
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
@@ -436,16 +447,16 @@ fun LibraryScreen(
                     containerColor = YtmColors.Menu,
                     titleContentColor = YtmColors.Text,
                     textContentColor = YtmColors.TextDim,
-                    title = { Text("¿Borrar todas las descargas?", fontFamily = YtmFonts.Inter, fontWeight = FontWeight.Bold, fontSize = 18.sp) },
-                    text = { Text("Se eliminarán todas las canciones descargadas de este dispositivo.", fontFamily = YtmFonts.Inter, fontSize = 13.5.sp) },
+                    title = { Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_delete_all_title), fontFamily = YtmFonts.Inter, fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                    text = { Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_delete_all_msg), fontFamily = YtmFonts.Inter, fontSize = 13.5.sp) },
                     confirmButton = {
                         TextButton(onClick = { confirmDeleteAll = false; onDeleteAllDownloads() }) {
-                            Text("Borrar todo", color = accent)
+                            Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_delete_all), color = accent)
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { confirmDeleteAll = false }) {
-                            Text("Cancelar", color = YtmColors.TextDim)
+                            Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_cancel), color = YtmColors.TextDim)
                         }
                     },
                 )
@@ -456,16 +467,16 @@ fun LibraryScreen(
                     containerColor = YtmColors.Menu,
                     titleContentColor = YtmColors.Text,
                     textContentColor = YtmColors.TextDim,
-                    title = { Text("¿Eliminar descarga?", fontFamily = YtmFonts.Inter, fontWeight = FontWeight.Bold, fontSize = 18.sp) },
-                    text = { Text("Se eliminará \"$title\" del almacenamiento local.", fontFamily = YtmFonts.Inter, fontSize = 13.5.sp) },
+                    title = { Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_delete_one_title), fontFamily = YtmFonts.Inter, fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                    text = { Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_delete_one_msg, title), fontFamily = YtmFonts.Inter, fontSize = 13.5.sp) },
                     confirmButton = {
                         TextButton(onClick = { pendingDeleteId = null; onDeleteDownload?.invoke(id) }) {
-                            Text("Eliminar", color = accent)
+                            Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_delete), color = accent)
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { pendingDeleteId = null }) {
-                            Text("Cancelar", color = YtmColors.TextDim)
+                            Text(androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_cancel), color = YtmColors.TextDim)
                         }
                     },
                 )
@@ -564,7 +575,7 @@ fun LibraryScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Error: ${state.error}",
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.err_prefix, state.error.orEmpty()),
                             fontFamily = YtmFonts.Inter,
                             fontSize = 13.sp,
                             color = YtmColors.TextDim,
@@ -795,8 +806,9 @@ private fun DownloadsBody(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val songsCountLabel = androidx.compose.ui.res.pluralStringResource(com.ytmrs.android.R.plurals.songs_count, downloads.size, downloads.size)
             Text(
-                text = "${downloads.size} ${if (downloads.size == 1) "canción" else "canciones"} • ${formatSize(totalBytes)}",
+                text = listOf(songsCountLabel, formatSize(totalBytes)).joinToString(" • "),
                 fontFamily = YtmFonts.Inter,
                 fontSize = 13.sp,
                 color = YtmColors.TextDim,
@@ -810,7 +822,7 @@ private fun DownloadsBody(
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     Text(
-                        text = "Borrar todo",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_delete_all),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.5.sp,
@@ -829,7 +841,7 @@ private fun DownloadsBody(
                     LucideIcon(glyph = Lucide.DOWNLOAD, size = 34.sp, tint = YtmColors.TextFaint)
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        text = "Sin descargas todavía",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_no_downloads_title),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp,
@@ -837,7 +849,7 @@ private fun DownloadsBody(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Usa \"Descargar\" en cualquier canción o \"Descargar todo\" en un álbum o lista.",
+                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.library_no_downloads_desc),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 13.sp,
                         color = YtmColors.TextDim,

@@ -31,7 +31,8 @@ def parse_strings(path):
 
 
 def placeholders(s):
-    return sorted(re.findall(r'%(?:\d+\$)?[-+# 0,(]*\d*(?:\.\d+)?[a-zA-Z]', s))
+    s = s.replace('%%', '')
+    return sorted(re.findall(r'%(?:\d+\$)?[-+#0,(]*\d*(?:\.\d+)?[a-zA-Z]', s))
 
 
 def scan_kotlin_literals():

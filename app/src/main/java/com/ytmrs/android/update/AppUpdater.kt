@@ -87,7 +87,7 @@ object AppUpdater {
         }.onFailure { err ->
             Log.w(TAG, "Error buscando actualización: ${err.message}")
             if (!silent) {
-                _state.value = UpdateUiState.Error("No se pudo comprobar actualizaciones: ${err.message}")
+                _state.value = UpdateUiState.Error(com.ytmrs.android.ui.appString(com.ytmrs.android.R.string.update_check_failed, err.message.orEmpty()))
             }
         }
     }
@@ -143,7 +143,7 @@ object AppUpdater {
                     }
                 }
             }
-            val url = apkUrl?.takeIf { it.isNotBlank() } ?: error("No se encontró APK en la release")
+            val url = apkUrl?.takeIf { it.isNotBlank() } ?: error(com.ytmrs.android.ui.appString(com.ytmrs.android.R.string.update_no_apk))
             val shaRegex = Regex("""(?i)sha-?256\s*[:=]\s*([0-9a-f]{64})""")
             val shaFromNotes = shaRegex.find(notes)?.groupValues?.getOrNull(1)
             return AppReleaseInfo(
@@ -188,7 +188,7 @@ object AppUpdater {
                 .build()
             SharedHttpClient.client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) error("Error descargando APK: HTTP ${resp.code}")
-                val body = resp.body ?: error("APK vacío")
+                val body = resp.body ?: error(com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.update_empty_apk))
                 val total = body.contentLength().takeIf { it > 0 } ?: release.apkSizeBytes
                 FileOutputStream(outFile).use { fos ->
                     body.byteStream().use { input ->
@@ -216,7 +216,7 @@ object AppUpdater {
             val actualSha = withContext(Dispatchers.IO) { sha256Hex(apkFile) }
             if (!actualSha.equals(expectedSha, ignoreCase = true)) {
                 cleanupTempUpdates(context)
-                _state.value = UpdateUiState.Error("Verificación SHA-256 fallida. Descarga cancelada por seguridad.")
+                _state.value = UpdateUiState.Error(com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.update_sha_failed))
                 return
             }
         }
@@ -227,7 +227,7 @@ object AppUpdater {
         }.onFailure { err ->
             Log.e(TAG, "Error en PackageInstaller: ${err.message}", err)
             cleanupTempUpdates(context)
-            _state.value = UpdateUiState.Error(err.message ?: "No se pudo iniciar la instalación")
+            _state.value = UpdateUiState.Error(err.message ?: com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.update_install_failed))
         }
     }
 
@@ -274,13 +274,13 @@ object AppUpdater {
     internal fun onInstallResult(status: Int, message: String?) {
         when (status) {
             PackageInstaller.STATUS_SUCCESS -> {
-                _state.value = UpdateUiState.ReadyToLaunch("SONDA actualizado correctamente.")
+                _state.value = UpdateUiState.ReadyToLaunch(com.ytmrs.android.ui.appString(com.ytmrs.android.R.string.update_installed_ready).ifBlank { "SONDA updated successfully." })
             }
             PackageInstaller.STATUS_FAILURE_ABORTED -> {
-                _state.value = UpdateUiState.Error("Instalación cancelada.")
+                _state.value = UpdateUiState.Error(com.ytmrs.android.ui.appString(com.ytmrs.android.R.string.update_cancelled).ifBlank { "Installation cancelled." })
             }
             else -> {
-                _state.value = UpdateUiState.Error(message ?: "Error al instalar ($status)")
+                _state.value = UpdateUiState.Error(message ?: com.ytmrs.android.ui.appString(com.ytmrs.android.R.string.update_install_error, status).ifBlank { "Install error ($status)" })
             }
         }
     }

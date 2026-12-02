@@ -16,22 +16,43 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 
+private var appContextRef: Context? = null
+
+fun initNetworkStrings(context: Context) {
+    appContextRef = context.applicationContext
+}
+
+private fun netStr(resId: Int, defaultEn: String): String =
+    appContextRef?.let { com.ytmrs.android.theme.localizedContext(it).getString(resId) } ?: defaultEn
+
+fun appString(resId: Int, vararg args: Any): String =
+    appContextRef?.let { ctx ->
+        val lc = com.ytmrs.android.theme.localizedContext(ctx)
+        if (args.isEmpty()) lc.getString(resId) else lc.getString(resId, *args)
+    }.orEmpty()
+
 /**
  * Convierte errores técnicos de red o HTTP en mensajes amigables para el usuario.
  */
-fun friendlyErrorMessage(error: Throwable?, fallback: String = "No se pudo cargar el contenido. Inténtalo de nuevo."): String {
+fun friendlyErrorMessage(
+    error: Throwable?,
+    fallback: String = netStr(com.ytmrs.android.R.string.err_generic, "Couldn't load content. Please try again."),
+): String {
     if (error == null) return fallback
     return when (error) {
         is UnknownHostException,
         is ConnectException,
-        -> "Sin conexión a internet. Revisa tu Wi-Fi o datos móviles."
-        is SocketTimeoutException -> "La conexión tardó demasiado. Inténtalo de nuevo."
-        is SSLException -> "No se pudo establecer una conexión segura."
+        -> netStr(com.ytmrs.android.R.string.err_no_internet, "No internet connection. Check your Wi-Fi or mobile data.")
+        is SocketTimeoutException -> netStr(com.ytmrs.android.R.string.err_timeout, "Connection timed out. Please try again.")
+        is SSLException -> netStr(com.ytmrs.android.R.string.err_ssl, "Could not establish a secure connection.")
         else -> friendlyErrorText(error.message, fallback)
     }
 }
 
-fun friendlyErrorText(raw: String?, fallback: String = "No se pudo cargar el contenido. Inténtalo de nuevo."): String {
+fun friendlyErrorText(
+    raw: String?,
+    fallback: String = netStr(com.ytmrs.android.R.string.err_generic, "Couldn't load content. Please try again."),
+): String {
     val msg = raw?.trim().orEmpty()
     if (msg.isEmpty()) return fallback
     val lower = msg.lowercase()
@@ -44,17 +65,17 @@ fun friendlyErrorText(raw: String?, fallback: String = "No se pudo cargar el con
             "connection reset" in lower ||
             "enetunreach" in lower ||
             "econnrefused" in lower ->
-            "Sin conexión a internet. Revisa tu Wi-Fi o datos móviles."
+            netStr(com.ytmrs.android.R.string.err_no_internet, "No internet connection. Check your Wi-Fi or mobile data.")
         "timeout" in lower || "timed out" in lower ->
-            "La conexión tardó demasiado. Inténtalo de nuevo."
+            netStr(com.ytmrs.android.R.string.err_timeout, "Connection timed out. Please try again.")
         "http 401" in lower || "http 403" in lower ->
-            "Tu sesión expiró o no tienes permiso para ver este contenido."
+            netStr(com.ytmrs.android.R.string.err_session, "Your session expired or you don't have permission to view this content.")
         "http 404" in lower ->
-            "No se encontró el contenido solicitado."
+            netStr(com.ytmrs.android.R.string.err_not_found, "Requested content was not found.")
         "http 5" in lower ->
-            "El servicio no está disponible en este momento. Intenta más tarde."
+            netStr(com.ytmrs.android.R.string.err_unavailable, "The service is currently unavailable. Try again later.")
         "ssl" in lower || "handshake" in lower || "cert" in lower ->
-            "No se pudo establecer una conexión segura."
+            netStr(com.ytmrs.android.R.string.err_ssl, "Could not establish a secure connection.")
         "youtube" in lower || "sin conexión" in lower || "no se pudo" in lower || "inténtalo" in lower ->
             msg
         else -> fallback

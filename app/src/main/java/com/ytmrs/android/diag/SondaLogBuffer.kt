@@ -100,13 +100,14 @@ object SondaLogBuffer {
         }
         outFile.writeText(report, Charsets.UTF_8)
 
+        val lc = com.ytmrs.android.theme.localizedContext(context)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Registros SONDA v$ver")
+            putExtra(Intent.EXTRA_SUBJECT, lc.getString(com.ytmrs.android.R.string.diag_logs_subject, ver))
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(shareIntent, "Exportar registros"))
+        context.startActivity(Intent.createChooser(shareIntent, lc.getString(com.ytmrs.android.R.string.settings_export_logs)))
     }
 }
