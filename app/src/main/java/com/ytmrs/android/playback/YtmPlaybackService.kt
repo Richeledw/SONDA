@@ -20,8 +20,10 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -102,7 +104,32 @@ class YtmPlaybackService : MediaSessionService() {
     private var hasPreparedMedia = false
     private var lastRetriedTrackId: String? = null
     private var retryCountForTrack = 0
+    private var pendingSeekTargetMs = 0L
+    private var pendingSeekUntilMs = 0L
     private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
+
+    private val exactExtractorsFactory: DefaultExtractorsFactory by lazy {
+        DefaultExtractorsFactory()
+            .setConstantBitrateSeekingEnabled(true)
+            .setConstantBitrateSeekingAlwaysEnabled(true)
+    }
+
+    private fun realDurationMs(): Long {
+        val exoDur = exoPlayer.duration
+        return if (exoDur != C.TIME_UNSET && exoDur > 0L) {
+            exoDur
+        } else {
+            PlaybackStateBus._state.value.durationMs
+        }
+    }
+
+    private fun clampSeekTargetMs(targetMs: Long, durationMs: Long): Long {
+        val safe = targetMs.coerceAtLeast(0L)
+        if (durationMs <= 0L) return safe
+        if (durationMs <= 3_000L) return safe.coerceAtMost(durationMs)
+        val maxTargetMs = (durationMs - 1_500L).coerceAtLeast(0L)
+        return safe.coerceAtMost(maxTargetMs)
+    }
 
     private var mediaSession: MediaSession? = null
 
@@ -158,6 +185,7 @@ class YtmPlaybackService : MediaSessionService() {
             )
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setHandleAudioBecomingNoisy(true)
+            .setSeekParameters(SeekParameters.EXACT)
             .build()
 
         exoPlayer.addListener(object : Player.Listener {
@@ -176,8 +204,13 @@ class YtmPlaybackService : MediaSessionService() {
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 val buffering = playbackState == Player.STATE_BUFFERING
-                val dur = exoPlayer.duration.takeIf { it != C.TIME_UNSET && it > 0 }
-                    ?: PlaybackStateBus._state.value.durationMs
+                val dur = realDurationMs()
+                if (playbackState == Player.STATE_READY &&
+                    pendingSeekUntilMs > 0L &&
+                    kotlin.math.abs(exoPlayer.currentPosition - pendingSeekTargetMs) < 1_000L
+                ) {
+                    pendingSeekUntilMs = 0L
+                }
                 PlaybackStateBus._state.update { it.copy(isBuffering = buffering, durationMs = dur) }
                 val stateName = when (playbackState) {
                     Player.STATE_IDLE -> "IDLE"
@@ -200,6 +233,25 @@ class YtmPlaybackService : MediaSessionService() {
                         PlaybackStateBus._state.update { it.copy(isPlaying = false, isBuffering = false) }
                         persistStateAsync()
                     }
+                }
+            }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int,
+            ) {
+                if (reason == Player.DISCONTINUITY_REASON_SEEK ||
+                    reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT
+                ) {
+                    val newPos = newPosition.positionMs.coerceAtLeast(0L)
+                    val dur = realDurationMs()
+                    pendingSeekUntilMs = 0L
+                    PlaybackStateBus._state.update { it.copy(positionMs = newPos, durationMs = dur) }
+                    com.ytmrs.android.diag.SondaLogBuffer.i(
+                        TAG,
+                        "onPositionDiscontinuity(reason=$reason old=${oldPosition.positionMs}ms new=${newPos}ms dur=${dur}ms)",
+                    )
                 }
             }
 
@@ -236,15 +288,25 @@ class YtmPlaybackService : MediaSessionService() {
 
         positionJob = scope.launch {
             while (isActive) {
-                if (exoPlayer.isPlaying) {
-                    val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
-                    val dur = exoPlayer.duration.takeIf { it != C.TIME_UNSET && it > 0 }
-                        ?: PlaybackStateBus._state.value.durationMs
-                    PlaybackStateBus._state.update { it.copy(positionMs = pos, durationMs = dur) }
+                if (hasPreparedMedia) {
+                    val dur = realDurationMs()
                     val now = System.currentTimeMillis()
-                    if (now - lastSavedAtMs >= 5_000L) {
-                        lastSavedAtMs = now
-                        persistStateAsync()
+                    val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+                    val seekPending = now < pendingSeekUntilMs &&
+                        kotlin.math.abs(pos - pendingSeekTargetMs) >= 1_000L
+                    if (exoPlayer.isPlaying) {
+                        if (seekPending) {
+                            PlaybackStateBus._state.update { it.copy(durationMs = dur) }
+                        } else {
+                            if (pendingSeekUntilMs > 0L) pendingSeekUntilMs = 0L
+                            PlaybackStateBus._state.update { it.copy(positionMs = pos, durationMs = dur) }
+                        }
+                        if (now - lastSavedAtMs >= 5_000L) {
+                            lastSavedAtMs = now
+                            persistStateAsync()
+                        }
+                    } else if (dur != PlaybackStateBus._state.value.durationMs) {
+                        PlaybackStateBus._state.update { it.copy(durationMs = dur) }
                     }
                 }
                 delay(if (exoPlayer.isPlaying) 250L else 1000L)
@@ -282,8 +344,15 @@ class YtmPlaybackService : MediaSessionService() {
             }
 
             override fun seekTo(positionMs: Long) {
-                val safe = positionMs.coerceAtLeast(0L)
-                PlaybackStateBus._state.update { it.copy(positionMs = safe) }
+                val dur = realDurationMs()
+                val safe = clampSeekTargetMs(positionMs, dur)
+                pendingSeekTargetMs = safe
+                pendingSeekUntilMs = System.currentTimeMillis() + 1_200L
+                PlaybackStateBus._state.update { it.copy(positionMs = safe, durationMs = dur) }
+                com.ytmrs.android.diag.SondaLogBuffer.i(
+                    TAG,
+                    "seekTo: requested=${positionMs}ms clamped=${safe}ms dur=${dur}ms",
+                )
                 if (hasPreparedMedia) {
                     super.seekTo(safe)
                 }
@@ -802,7 +871,7 @@ class YtmPlaybackService : MediaSessionService() {
         currentBuffer = null
         val mediaItem = buildMediaItem(track, Uri.fromFile(file))
         val dsFactory = androidx.media3.datasource.DefaultDataSource.Factory(applicationContext)
-        val mediaSource = ProgressiveMediaSource.Factory(dsFactory).createMediaSource(mediaItem)
+        val mediaSource = ProgressiveMediaSource.Factory(dsFactory, exactExtractorsFactory).createMediaSource(mediaItem)
         exoPlayer.setMediaSource(mediaSource, resumeAtMs)
         exoPlayer.prepare()
         exoPlayer.playWhenReady = autoPlay
@@ -851,7 +920,7 @@ class YtmPlaybackService : MediaSessionService() {
         PlaybackStateBus._state.update { it.copy(durationMs = durationMs) }
 
         val mediaItem = buildMediaItem(track, Uri.parse("ytm://stream/${track.id}"))
-        val mediaSource = ProgressiveMediaSource.Factory(StreamBufferDataSource.Factory(buffer))
+        val mediaSource = ProgressiveMediaSource.Factory(StreamBufferDataSource.Factory(buffer), exactExtractorsFactory)
             .createMediaSource(mediaItem)
 
         exoPlayer.setMediaSource(mediaSource, resumeAtMs)

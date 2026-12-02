@@ -421,10 +421,12 @@ private fun LandscapeNowPlayingBody(
     val artUrl = remember(track.thumbs) {
         Thumb.pick(track.thumbs, 500)?.let { Thumb.sized(it, 900) }
     }
-    var dragging by remember { mutableStateOf(false) }
-    var dragFraction by remember { mutableFloatStateOf(0f) }
+    val seekController = rememberSeekBarController(
+        positionMs = state.positionMs,
+        durationMs = state.durationMs,
+        onSeekTo = onSeekTo,
+    )
     val duration = state.durationMs.coerceAtLeast(1L)
-    val fraction = if (dragging) dragFraction else (state.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     val rightTab = if (activeTab == NowPlayingTab.UP_NEXT) NowPlayingTab.UP_NEXT else NowPlayingTab.LYRICS
 
     val sources = lyricsState.result?.sources.orEmpty()
@@ -636,24 +638,17 @@ private fun LandscapeNowPlayingBody(
                 .padding(horizontal = 4.dp),
         ) {
             YtmSeekBar(
-                fraction = fraction,
+                fraction = seekController.displayFraction,
                 accent = accent,
-                onSeekFraction = { f ->
-                    dragging = true
-                    dragFraction = f
-                },
-                onSeekFinished = {
-                    val target = (dragFraction * duration.toFloat()).toLong()
-                    dragging = false
-                    onSeekTo(target)
-                },
+                onSeekFraction = seekController.onDragFraction,
+                onSeekFinished = seekController.onDragFinished,
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = formatMsLocal(if (dragging) (dragFraction * duration).toLong() else state.positionMs),
+                    text = formatMsLocal(seekController.displayPositionMs),
                     fontFamily = YtmFonts.Inter,
                     fontSize = 11.5.sp,
                     color = Color.White.copy(alpha = 0.85f),
@@ -890,10 +885,11 @@ private fun ArtworkPlayerBody(
     val artUrl = remember(track.thumbs) {
         Thumb.pick(track.thumbs, 500)?.let { Thumb.sized(it, 900) }
     }
-    var dragging by remember { mutableStateOf(false) }
-    var dragFraction by remember { mutableFloatStateOf(0f) }
-    val duration = state.durationMs.coerceAtLeast(1L)
-    val fraction = if (dragging) dragFraction else (state.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+    val seekController = rememberSeekBarController(
+        positionMs = state.positionMs,
+        durationMs = state.durationMs,
+        onSeekTo = onSeekTo,
+    )
 
     Column(
         modifier = Modifier
@@ -995,17 +991,10 @@ private fun ArtworkPlayerBody(
         // Barra de progreso fina limpia (sin óvalo oscuro)
         Column(modifier = Modifier.fillMaxWidth()) {
             YtmSeekBar(
-                fraction = fraction,
+                fraction = seekController.displayFraction,
                 accent = accent,
-                onSeekFraction = { v ->
-                    dragging = true
-                    dragFraction = v
-                },
-                onSeekFinished = {
-                    val targetMs = (dragFraction * duration).toLong()
-                    dragging = false
-                    onSeekTo(targetMs)
-                },
+                onSeekFraction = seekController.onDragFraction,
+                onSeekFinished = seekController.onDragFinished,
             )
             Spacer(Modifier.height(4.dp))
             Row(
@@ -1013,7 +1002,7 @@ private fun ArtworkPlayerBody(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = formatTimeMs(if (dragging) (dragFraction * duration).toLong() else state.positionMs),
+                    text = formatTimeMs(seekController.displayPositionMs),
                     fontFamily = YtmFonts.Inter,
                     fontSize = 12.sp,
                     color = YtmColors.TextDim,
@@ -1238,6 +1227,70 @@ private fun ArtworkPlayerBody(
             }
         }
     }
+}
+
+private fun safeSeekTargetMs(fraction: Float, durationMs: Long): Long {
+    val dur = durationMs.coerceAtLeast(1L)
+    val raw = (fraction.coerceIn(0f, 1f) * dur.toDouble()).toLong()
+    if (dur <= 3_000L) return raw.coerceIn(0L, dur)
+    return raw.coerceIn(0L, (dur - 1_500L).coerceAtLeast(0L))
+}
+
+private class SeekBarController(
+    val displayPositionMs: Long,
+    val displayFraction: Float,
+    val onDragFraction: (Float) -> Unit,
+    val onDragFinished: () -> Unit,
+)
+
+@Composable
+private fun rememberSeekBarController(
+    positionMs: Long,
+    durationMs: Long,
+    onSeekTo: (Long) -> Unit,
+): SeekBarController {
+    var dragging by remember { mutableStateOf(false) }
+    var dragFraction by remember { mutableFloatStateOf(0f) }
+    var pendingSeekMs by remember { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(positionMs, pendingSeekMs) {
+        val pending = pendingSeekMs ?: return@LaunchedEffect
+        if (kotlin.math.abs(positionMs - pending) < 1_000L) {
+            pendingSeekMs = null
+        } else {
+            kotlinx.coroutines.delay(1_200L)
+            if (pendingSeekMs == pending) {
+                pendingSeekMs = null
+            }
+        }
+    }
+
+    val dur = durationMs.coerceAtLeast(1L)
+    val displayPos = when {
+        dragging -> (dragFraction.coerceIn(0f, 1f) * dur.toDouble()).toLong()
+        pendingSeekMs != null -> pendingSeekMs!!
+        else -> positionMs.coerceAtLeast(0L)
+    }
+    val displayFrac = if (dragging) {
+        dragFraction.coerceIn(0f, 1f)
+    } else {
+        (displayPos.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
+    }
+
+    return SeekBarController(
+        displayPositionMs = displayPos,
+        displayFraction = displayFrac,
+        onDragFraction = { f ->
+            dragging = true
+            dragFraction = f.coerceIn(0f, 1f)
+        },
+        onDragFinished = {
+            val targetMs = safeSeekTargetMs(dragFraction, durationMs)
+            pendingSeekMs = targetMs
+            dragging = false
+            onSeekTo(targetMs)
+        },
+    )
 }
 
 @Composable
