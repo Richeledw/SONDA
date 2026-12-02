@@ -8,7 +8,7 @@
 
 Construida en **Kotlin**, **Jetpack Compose** y **Media3 ExoPlayer**. Sin WebView ni reproductores basados en navegador.
 
-[![Release](https://img.shields.io/badge/release-v1.0.0-FF3FB5?style=for-the-badge)](https://github.com/Richeledw/SONDA/releases/tag/v1.0.0)
+[![Release](https://img.shields.io/badge/release-v1.0.1-FF3FB5?style=for-the-badge)](https://github.com/Richeledw/SONDA/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-4A55FF?style=for-the-badge)](https://github.com/Richeledw/SONDA/releases)
 [![License](https://img.shields.io/badge/license-GPL--3.0-19E6D2?style=for-the-badge)](LICENSE)
 
@@ -30,7 +30,7 @@ Construida en **Kotlin**, **Jetpack Compose** y **Media3 ExoPlayer**. Sin WebVie
 
 Puedes obtener la última versión oficial directamente desde GitHub Releases:
 
-- **[Descargar `SONDA-1.0.0.apk` (Android 8.0+, ~5.3 MB)](https://github.com/Richeledw/SONDA/releases/tag/v1.0.0)**
+- **[Descargar `SONDA-1.0.1.apk` (Android 8.0+, ~5.5 MB)](https://github.com/Richeledw/SONDA/releases/latest)**
 
 ---
 
@@ -64,7 +64,7 @@ Puedes obtener la última versión oficial directamente desde GitHub Releases:
 
 <h2 id="instalacion">Guía rápida de instalación</h2>
 
-1. Descarga **`SONDA-1.0.0.apk`** desde **[GitHub Releases](https://github.com/Richeledw/SONDA/releases/tag/v1.0.0)**.
+1. Descarga **`SONDA-1.0.1.apk`** desde **[GitHub Releases](https://github.com/Richeledw/SONDA/releases/latest)**.
 2. Abre el archivo desde el navegador o gestor de archivos de tu dispositivo Android (`8.0` o superior).
 3. Si el sistema lo solicita, habilita **"Instalar aplicaciones desconocidas"** para esa fuente.
 4. Abre **SONDA** y, de forma opcional, inicia sesión desde **Perfil › Ajustes › Cuenta** para acceder a tu biblioteca, historial y listas.
@@ -89,7 +89,7 @@ cd SONDA
 ./gradlew assembleRelease
 ```
 
-El APK compilado se genera en `app/build/outputs/apk/release/SONDA-1.0.0.apk` (o `debug/app-debug.apk`).
+El APK compilado se genera en `app/build/outputs/apk/release/SONDA-1.0.1.apk` (o `debug/app-debug.apk`).
 
 ---
 
