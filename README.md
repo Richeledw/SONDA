@@ -43,9 +43,9 @@ Construida en **Kotlin**, **Jetpack Compose** y **Media3 ExoPlayer**. Sin WebVie
 
 ### Demos en vivo
 
-| Navegación fluida (Inicio, Explorar y Búsqueda) | Reproductor y letras karaoke sincronizadas |
-| :---: | :---: |
-| <img src="docs/media/navigation.gif" alt="Demo de navegación en SONDA" width="280" /> | <img src="docs/media/player-lyrics.gif" alt="Demo de reproductor y letras karaoke en SONDA" width="280" /> |
+<div align="center">
+  <img src="docs/media/navigation.gif" alt="Demo de navegación en SONDA" width="300" />
+</div>
 
 ### Capturas de interfaz
 
