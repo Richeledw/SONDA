@@ -10,9 +10,9 @@
   const dicts = window.SONDA_I18N || {};
   let activeLang = "es";
   let releaseState = {
-    tag: "v1.0.0",
-    sizeMb: "5.3",
-    fileName: "SONDA-1.0.0.apk",
+    tag: "v1.0.1",
+    sizeMb: "5.5",
+    fileName: "SONDA-1.0.1.apk",
   };
 
   const COUNTRY_TO_LANG = {
