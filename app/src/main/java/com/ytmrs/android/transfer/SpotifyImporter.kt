@@ -27,7 +27,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
 data class SpotifyTrackItem(
@@ -46,6 +48,7 @@ data class SpotifyPlaylistSummary(
     val name: String,
     val owner: String = "",
     val trackCount: Int = 0,
+    val artUrl: String? = null,
 )
 
 data class SpotifyAccountSummary(
@@ -216,32 +219,225 @@ object SpotifyImporter {
         )
     }
 
+    private const val HASH_CACHE_FILE = "spotify_queries.json"
+    private val REQUIRED_OPS = listOf("fetchPlaylist", "fetchLibraryTracks", "libraryV3", "profileAttributes")
+
+    private class PathfinderClient(
+        val accessToken: String,
+        val clientToken: String,
+        val clientVersion: String,
+        val hashes: Map<String, String>,
+    ) {
+        fun query(operation: String, variables: JSONObject): JSONObject {
+            val hash = hashes[operation] ?: error("No se encontró la consulta $operation de Spotify")
+            val ext = JSONObject().put("persistedQuery", JSONObject().put("version", 1).put("sha256Hash", hash))
+            val url = okhttp3.HttpUrl.Builder()
+                .scheme("https")
+                .host("api-partner.spotify.com")
+                .addPathSegments("pathfinder/v1/query")
+                .addQueryParameter("operationName", operation)
+                .addQueryParameter("variables", variables.toString())
+                .addQueryParameter("extensions", ext.toString())
+                .build()
+            val req = Request.Builder()
+                .url(url)
+                .post(ByteArray(0).toRequestBody(null))
+                .header("Authorization", "Bearer $accessToken")
+                .header("Client-Token", clientToken)
+                .header("Spotify-App-Version", clientVersion)
+                .header("Accept-Language", "en")
+                .header("User-Agent", UA)
+                .build()
+            SharedHttpClient.client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) error("Spotify $operation falló (HTTP ${resp.code})")
+                return JSONObject(resp.body?.string() ?: "{}")
+            }
+        }
+    }
+
+    private fun connectPathfinder(context: Context, spDc: String?): PathfinderClient {
+        val homeReq = Request.Builder().url("https://open.spotify.com").header("User-Agent", UA).build()
+        var deviceId = ""
+        val html = SharedHttpClient.client.newCall(homeReq).execute().use { resp ->
+            if (!resp.isSuccessful) error("No se pudo abrir Spotify (HTTP ${resp.code})")
+            for (c in resp.headers("Set-Cookie")) {
+                if (c.startsWith("sp_t=")) {
+                    deviceId = c.removePrefix("sp_t=").substringBefore(';')
+                    break
+                }
+            }
+            resp.body?.string() ?: error("Respuesta vacía de open.spotify.com")
+        }
+        val configMarker = "<script id=\"appServerConfig\" type=\"text/plain\">"
+        val cfgStart = html.indexOf(configMarker)
+        if (cfgStart == -1) error("Falta appServerConfig en open.spotify.com")
+        val cfgEnd = html.indexOf("</script>", cfgStart + configMarker.length)
+        val cfgB64 = html.substring(cfgStart + configMarker.length, cfgEnd).trim()
+        val cfgJson = JSONObject(String(android.util.Base64.decode(cfgB64, android.util.Base64.DEFAULT), Charsets.UTF_8))
+        val clientVersion = cfgJson.optString("clientVersion").takeIf { it.isNotBlank() }
+            ?: error("Falta clientVersion")
+
+        val bundleUrl = Regex("""<script[^>]+src="([^"]*web-player/web-player[^"]*\.js)"""")
+            .find(html)?.groupValues?.get(1)
+            ?: error("No se encontró el bundle web-player de Spotify")
+
+        val (accessToken, clientId) = fetchAccessTokenAndClientId(spDc, deviceId)
+        val clientToken = fetchClientToken(clientVersion, clientId, deviceId)
+        val hashes = loadOrFetchQueryHashes(context, bundleUrl)
+        return PathfinderClient(accessToken, clientToken, clientVersion, hashes)
+    }
+
+    private fun fetchClientToken(clientVersion: String, clientId: String, deviceId: String): String {
+        val payload = JSONObject().put(
+            "client_data",
+            JSONObject()
+                .put("client_version", clientVersion)
+                .put("client_id", clientId)
+                .put(
+                    "js_sdk_data",
+                    JSONObject()
+                        .put("device_brand", "unknown")
+                        .put("device_model", "unknown")
+                        .put("os", "windows")
+                        .put("os_version", "NT 10.0")
+                        .put("device_id", deviceId)
+                        .put("device_type", "computer"),
+                ),
+        )
+        val req = Request.Builder()
+            .url("https://clienttoken.spotify.com/v1/clienttoken")
+            .header("Accept", "application/json")
+            .header("User-Agent", UA)
+            .post(payload.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+        SharedHttpClient.client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("Spotify rechazó clienttoken (HTTP ${resp.code})")
+            val json = JSONObject(resp.body?.string() ?: "{}")
+            return json.optJSONObject("granted_token")?.optString("token")?.takeIf { it.isNotBlank() }
+                ?: error("No se obtuvo clientToken de Spotify")
+        }
+    }
+
+    private fun loadOrFetchQueryHashes(context: Context, bundleUrl: String): Map<String, String> {
+        val cacheFile = java.io.File(context.applicationContext.filesDir, HASH_CACHE_FILE)
+        runCatching {
+            if (cacheFile.exists()) {
+                val cached = JSONObject(cacheFile.readText())
+                if (cached.optString("bundle") == bundleUrl) {
+                    val ops = cached.optJSONObject("ops")
+                    if (ops != null && ops.has("fetchPlaylist") && ops.has("libraryV3")) {
+                        val map = mutableMapOf<String, String>()
+                        val keys = ops.keys()
+                        while (keys.hasNext()) {
+                            val k = keys.next()
+                            map[k] = ops.getString(k)
+                        }
+                        return map
+                    }
+                }
+            }
+        }
+        val js = SharedHttpClient.client.newCall(
+            Request.Builder().url(bundleUrl).header("User-Agent", UA).build()
+        ).execute().use { resp ->
+            if (!resp.isSuccessful) error("No se pudo descargar bundle de Spotify (HTTP ${resp.code})")
+            resp.body?.string().orEmpty()
+        }
+        val ops = mutableMapOf<String, String>()
+        for (op in REQUIRED_OPS) {
+            val marker = "\"$op\",\"query\",\""
+            val idx = js.indexOf(marker)
+            if (idx != -1) {
+                val start = idx + marker.length
+                val end = js.indexOf('"', start)
+                if (end == start + 64) {
+                    ops[op] = js.substring(start, end)
+                }
+            }
+        }
+        runCatching {
+            val out = JSONObject().put("bundle", bundleUrl).put("ops", JSONObject(ops))
+            cacheFile.writeText(out.toString())
+        }
+        return ops
+    }
+
+    private fun pickArtUrl(sources: org.json.JSONArray?): String? {
+        if (sources == null || sources.length() == 0) return null
+        var bestUrl: String? = null
+        var bestW = Int.MAX_VALUE
+        for (i in 0 until sources.length()) {
+            val s = sources.optJSONObject(i) ?: continue
+            val w = s.optInt("width", 0)
+            val u = s.optString("url").takeIf { it.isNotBlank() } ?: continue
+            if (w >= 60 && w < bestW) {
+                bestW = w
+                bestUrl = u
+            }
+        }
+        return bestUrl ?: sources.optJSONObject(0)?.optString("url")?.takeIf { it.isNotBlank() }
+    }
+
     suspend fun fetchAccountSummary(context: Context): SpotifyAccountSummary? =
         withContext(Dispatchers.IO) {
             if (_spDc.value == null) init(context)
             val spDc = _spDc.value?.takeIf { it.isNotBlank() } ?: return@withContext null
-            val token = fetchAccessToken(spDc)
+            val pf = connectPathfinder(context, spDc)
             val displayName = runCatching {
-                val meReq = Request.Builder()
-                    .url("https://api.spotify.com/v1/me")
-                    .header("Authorization", "Bearer $token")
-                    .header("User-Agent", UA)
-                    .build()
-                SharedHttpClient.client.newCall(meReq).execute().use { resp ->
-                    if (!resp.isSuccessful) "" else JSONObject(resp.body?.string() ?: "{}").optString("display_name")
-                }
+                val prof = pf.query("profileAttributes", JSONObject())
+                prof.optJSONObject("data")?.optJSONObject("me")?.optJSONObject("profile")?.optString("name").orEmpty()
             }.getOrDefault("")
-            val likedCount = runCatching {
-                val likedReq = Request.Builder()
-                    .url("https://api.spotify.com/v1/me/tracks?limit=1")
-                    .header("Authorization", "Bearer $token")
-                    .header("User-Agent", UA)
-                    .build()
-                SharedHttpClient.client.newCall(likedReq).execute().use { resp ->
-                    if (!resp.isSuccessful) null else JSONObject(resp.body?.string() ?: "{}").optInt("total", -1).takeIf { it >= 0 }
+
+            var likedCount: Int? = null
+            val playlists = mutableListOf<SpotifyPlaylistSummary>()
+            var offset = 0
+            var total = Int.MAX_VALUE
+            while (offset < total && offset < 250) {
+                val vars = JSONObject()
+                    .put("filters", org.json.JSONArray().put("Playlists"))
+                    .put("order", JSONObject.NULL)
+                    .put("textFilter", JSONObject.NULL)
+                    .put("features", org.json.JSONArray().put("LIKED_SONGS"))
+                    .put("limit", 50)
+                    .put("offset", offset)
+                    .put("flatten", true)
+                    .put("folderUri", JSONObject.NULL)
+                    .put("includeFoldersWhenFlattening", true)
+                val body = pf.query("libraryV3", vars)
+                val lib = body.optJSONObject("data")?.optJSONObject("me")?.optJSONObject("libraryV3") ?: break
+                total = lib.optInt("totalCount", 0)
+                val items = lib.optJSONArray("items") ?: break
+                if (items.length() == 0) break
+                for (i in 0 until items.length()) {
+                    val rawItem = items.optJSONObject(i)?.optJSONObject("item") ?: continue
+                    val data = rawItem.optJSONObject("data") ?: rawItem
+                    when (data.optString("__typename")) {
+                        "PseudoPlaylist" -> {
+                            val uri = data.optString("uri")
+                            if (uri.endsWith(":collection") || data.optString("name") == "Liked Songs") {
+                                val c = data.optInt("count", -1)
+                                if (c >= 0) likedCount = c
+                            }
+                        }
+                        "Playlist" -> {
+                            val id = data.optString("uri").removePrefix("spotify:playlist:").takeIf { it.isNotBlank() } ?: continue
+                            val name = data.optString("name").trim()
+                            if (name.isEmpty()) continue
+                            val owner = data.optJSONObject("ownerV2")?.optJSONObject("data")?.optString("name").orEmpty()
+                            val sources = data.optJSONObject("images")?.optJSONArray("items")?.optJSONObject(0)?.optJSONArray("sources")
+                            val artUrl = pickArtUrl(sources)
+                            playlists.add(SpotifyPlaylistSummary(id = id, name = name, owner = owner, trackCount = 0, artUrl = artUrl))
+                        }
+                    }
                 }
-            }.getOrNull()
-            val playlists = fetchUserPlaylistsWithToken(token)
+                offset += items.length()
+            }
+            if (likedCount == null) {
+                likedCount = runCatching {
+                    val b = pf.query("fetchLibraryTracks", JSONObject().put("offset", 0).put("limit", 1))
+                    b.optJSONObject("data")?.optJSONObject("me")?.optJSONObject("library")?.optJSONObject("tracks")?.optInt("totalCount", -1)?.takeIf { it >= 0 }
+                }.getOrNull()
+            }
             SpotifyAccountSummary(
                 displayName = displayName.ifBlank { "Spotify" },
                 likedCount = likedCount,
@@ -307,15 +503,19 @@ object SpotifyImporter {
             val data = if (sourceId == "LIKED") {
                 val cookie = _spDc.value?.takeIf { it.isNotBlank() }
                     ?: error("Inicia sesión en Spotify para importar tus canciones favoritas.")
-                fetchLikedWithCookie(cookie)
+                runCatching { fetchLikedPathfinder(appCtx, cookie) }
+                    .getOrElse { fetchLikedWithCookie(cookie) }
             } else {
                 val cookie = _spDc.value
-                if (!cookie.isNullOrBlank()) {
-                    runCatching { fetchPlaylistWithCookie(sourceId, cookie) }
-                        .getOrElse { fetchPublicEmbedPlaylist(sourceId) }
-                } else {
-                    fetchPublicEmbedPlaylist(sourceId)
-                }
+                runCatching { fetchPlaylistPathfinder(appCtx, sourceId, cookie) }
+                    .getOrElse {
+                        if (!cookie.isNullOrBlank()) {
+                            runCatching { fetchPlaylistWithCookie(sourceId, cookie) }
+                                .getOrElse { fetchPublicEmbedPlaylist(sourceId) }
+                        } else {
+                            fetchPublicEmbedPlaylist(sourceId)
+                        }
+                    }
             }
 
             if (data.tracks.isEmpty()) {
@@ -505,27 +705,114 @@ object SpotifyImporter {
         }
     }.getOrDefault("")
 
+    private fun collectPathfinderTrackItems(arr: org.json.JSONArray?, out: MutableList<SpotifyTrackItem>) {
+        if (arr == null) return
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            val trackWrapper = item.optJSONObject("itemV2")?.optJSONObject("data")
+                ?: item.optJSONObject("track")?.optJSONObject("data")
+                ?: continue
+            if (trackWrapper.optString("__typename") !in listOf("Track", "")) continue
+            val title = trackWrapper.optString("name").takeIf { it.isNotBlank() } ?: continue
+            val artistItems = trackWrapper.optJSONObject("artists")?.optJSONArray("items")
+            val artists = buildString {
+                if (artistItems != null) {
+                    for (j in 0 until artistItems.length()) {
+                        val n = artistItems.optJSONObject(j)?.optJSONObject("profile")?.optString("name")
+                            ?: artistItems.optJSONObject(j)?.optString("name")
+                            ?: continue
+                        if (isNotEmpty()) append(", ")
+                        append(n)
+                    }
+                }
+            }
+            val durMs = trackWrapper.optJSONObject("duration")?.optLong("totalMilliseconds", 0L)
+                ?: trackWrapper.optJSONObject("trackDuration")?.optLong("totalMilliseconds", 0L)
+                ?: 0L
+            val durSec = (durMs / 1000L).toInt().takeIf { it > 0 }
+            out.add(SpotifyTrackItem(title = title, artist = artists, durationSec = durSec))
+        }
+    }
+
+    private fun fetchLikedPathfinder(context: Context, spDc: String): SpotifyPlaylistData {
+        val pf = connectPathfinder(context, spDc)
+        val tracks = mutableListOf<SpotifyTrackItem>()
+        var offset = 0
+        var total = Int.MAX_VALUE
+        while (offset < total && offset < 1000) {
+            val body = pf.query("fetchLibraryTracks", JSONObject().put("offset", offset).put("limit", 50))
+            val obj = body.optJSONObject("data")?.optJSONObject("me")?.optJSONObject("library")?.optJSONObject("tracks")
+                ?: error("No se pudieron leer tus favoritas")
+            total = obj.optInt("totalCount", 0)
+            val arr = obj.optJSONArray("items") ?: break
+            if (arr.length() == 0) break
+            collectPathfinderTrackItems(arr, tracks)
+            offset += arr.length()
+        }
+        return SpotifyPlaylistData(name = "Liked Songs", tracks = tracks)
+    }
+
+    private fun fetchPlaylistPathfinder(context: Context, playlistId: String, spDc: String?): SpotifyPlaylistData {
+        val pf = connectPathfinder(context, spDc)
+        val tracks = mutableListOf<SpotifyTrackItem>()
+        var name = "Lista de Spotify"
+        var offset = 0
+        var total = Int.MAX_VALUE
+        while (offset < total && offset < 2000) {
+            val vars = JSONObject()
+                .put("uri", "spotify:playlist:$playlistId")
+                .put("offset", offset)
+                .put("limit", 343)
+                .put("enableWatchFeedEntrypoint", false)
+            val body = pf.query("fetchPlaylist", vars)
+            val pl = body.optJSONObject("data")?.optJSONObject("playlistV2")
+                ?: error("Lista no encontrada")
+            if (offset == 0) {
+                name = pl.optString("name").trim().ifBlank { name }
+            }
+            val content = pl.optJSONObject("content") ?: break
+            total = content.optInt("totalCount", 0)
+            val arr = content.optJSONArray("items") ?: break
+            if (arr.length() == 0) break
+            collectPathfinderTrackItems(arr, tracks)
+            offset += arr.length()
+        }
+        return SpotifyPlaylistData(name = name, tracks = tracks)
+    }
+
     private suspend fun fetchAccessToken(spDc: String): String = withContext(Dispatchers.IO) {
-        val deviceId = fetchSpotifyDeviceId()
+        fetchAccessTokenAndClientId(spDc, fetchSpotifyDeviceId()).first
+    }
+
+    private fun fetchAccessTokenAndClientId(spDc: String?, deviceId: String): Pair<String, String> {
         val (ver, secret) = fetchTotpSecret()
         val totp = generateTotp(secret, System.currentTimeMillis() / 1000L)
-        val cookieHeader = if (deviceId.isNotBlank()) "sp_t=$deviceId; sp_dc=$spDc" else "sp_dc=$spDc"
+        val cookieHeader = buildString {
+            if (deviceId.isNotBlank()) append("sp_t=$deviceId")
+            if (!spDc.isNullOrBlank()) {
+                if (isNotEmpty()) append("; ")
+                append("sp_dc=$spDc")
+            }
+        }
         val url = "https://open.spotify.com/api/token?reason=init&productType=web-player" +
             "&totp=$totp&totpServer=$totp&totpVer=$ver"
-        val req = Request.Builder()
+        val reqBuilder = Request.Builder()
             .url(url)
             .header("User-Agent", UA)
-            .header("Cookie", cookieHeader)
-            .build()
-        SharedHttpClient.client.newCall(req).execute().use { resp ->
+        if (cookieHeader.isNotBlank()) {
+            reqBuilder.header("Cookie", cookieHeader)
+        }
+        SharedHttpClient.client.newCall(reqBuilder.build()).execute().use { resp ->
             if (!resp.isSuccessful) error("Sesión de Spotify expirada (HTTP ${resp.code})")
             val body = resp.body?.string() ?: error("Token vacío")
             val json = JSONObject(body)
-            if (json.optBoolean("isAnonymous", true)) {
+            if (!spDc.isNullOrBlank() && json.optBoolean("isAnonymous", true)) {
                 error("Sesión de Spotify expirada. Inicia sesión de nuevo.")
             }
-            json.optString("accessToken").takeIf { it.isNotBlank() }
+            val token = json.optString("accessToken").takeIf { it.isNotBlank() }
                 ?: error("No se obtuvo token de Spotify")
+            val clientId = json.optString("clientId")
+            return token to clientId
         }
     }
 

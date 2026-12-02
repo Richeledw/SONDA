@@ -41,8 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +55,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import com.ytmrs.android.theme.Lucide
+import com.ytmrs.android.theme.LucideIcon
 import com.ytmrs.android.theme.YtmColors
 import com.ytmrs.android.theme.YtmFonts
 import com.ytmrs.android.transfer.SpotifyAccountSummary
@@ -74,6 +79,10 @@ fun SpotifyTransferDialog(
     var accountSummary by remember { mutableStateOf<SpotifyAccountSummary?>(null) }
     var loadingLibrary by remember { mutableStateOf(false) }
     var libraryError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        SpotifyImporter.resetState()
+    }
 
     LaunchedEffect(spDc) {
         if (!spDc.isNullOrBlank()) {
@@ -287,7 +296,8 @@ fun SpotifyTransferDialog(
                                 subtitle = accountSummary?.likedCount?.let { "Canciones ($it)" } ?: "Tus canciones favoritas",
                                 selected = likedSelected,
                                 accent = accent,
-                                badgeColor = Color(0xFF5B3DF5),
+                                isLiked = true,
+                                artUrl = null,
                                 onClick = {
                                     playlistLink = ""
                                     selectedSource = "liked"
@@ -299,7 +309,7 @@ fun SpotifyTransferDialog(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(max = 220.dp)
+                                        .heightIn(max = 240.dp)
                                         .verticalScroll(rememberScrollState()),
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
@@ -314,7 +324,8 @@ fun SpotifyTransferDialog(
                                             },
                                             selected = isSel,
                                             accent = accent,
-                                            badgeColor = Color(0xFF1DB954),
+                                            isLiked = false,
+                                            artUrl = pl.artUrl,
                                             onClick = {
                                                 playlistLink = ""
                                                 selectedSource = pl.id
@@ -538,34 +549,68 @@ private fun SpotifySelectableRow(
     subtitle: String,
     selected: Boolean,
     accent: Color,
-    badgeColor: Color,
+    isLiked: Boolean,
+    artUrl: String?,
     onClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) Color.White.copy(alpha = 0.11f) else Color.White.copy(alpha = 0.04f))
+            .background(if (selected) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.03f))
+            .then(
+                if (selected) {
+                    Modifier.border(1.5.dp, accent, RoundedCornerShape(12.dp))
+                } else {
+                    Modifier
+                }
+            )
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(badgeColor.copy(alpha = 0.28f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = title.firstOrNull()?.uppercase() ?: "S",
-                fontFamily = YtmFonts.Inter,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = YtmColors.Text,
+        if (isLiked) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFF4528DC), Color(0xFF7B6EF6)),
+                        ),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                LucideIcon(glyph = Lucide.HEART, size = 18.sp, tint = Color.White)
+            }
+        } else if (!artUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = artUrl,
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.White.copy(alpha = 0.08f)),
             )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xFF1DB954).copy(alpha = 0.25f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = title.firstOrNull()?.uppercase() ?: "S",
+                    fontFamily = YtmFonts.Inter,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = YtmColors.Text,
+                )
+            }
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -585,14 +630,23 @@ private fun SpotifySelectableRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(10.dp))
         Box(
             modifier = Modifier
-                .size(18.dp)
+                .size(20.dp)
                 .clip(CircleShape)
-                .border(2.dp, if (selected) accent else YtmColors.TextFaint, CircleShape)
-                .background(if (selected) accent else Color.Transparent),
-        )
+                .border(1.8.dp, if (selected) accent else YtmColors.TextFaint, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(accent),
+                )
+            }
+        }
     }
 }
 
