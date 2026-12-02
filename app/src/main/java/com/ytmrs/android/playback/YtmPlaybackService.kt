@@ -645,9 +645,12 @@ class YtmPlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
+    private fun lctx(): Context = com.ytmrs.android.theme.localizedContext(this)
+
     private fun ensureNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val ctx = lctx()
             if (nm.getNotificationChannel(CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
@@ -659,6 +662,7 @@ class YtmPlaybackService : MediaSessionService() {
                 }
                 nm.createNotificationChannel(channel)
             }
+            ctx.packageName
         }
     }
 

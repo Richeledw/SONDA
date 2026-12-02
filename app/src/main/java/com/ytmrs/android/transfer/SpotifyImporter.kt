@@ -908,7 +908,8 @@ object SpotifyImporter {
 
     internal fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = context.getSystemService(NotificationManager::class.java) ?: return
+            val lctx = com.ytmrs.android.theme.localizedContext(context)
+            val nm = lctx.getSystemService(NotificationManager::class.java) ?: return
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_IMPORT, "Importación de listas", NotificationManager.IMPORTANCE_LOW)
             )
@@ -917,8 +918,9 @@ object SpotifyImporter {
 
     private fun postSummaryNotification(context: Context, title: String, text: String) {
         ensureChannel(context)
+        val lctx = com.ytmrs.android.theme.localizedContext(context)
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        val notif = NotificationCompat.Builder(context, CHANNEL_IMPORT)
+        val notif = NotificationCompat.Builder(lctx, CHANNEL_IMPORT)
             .setSmallIcon(R.drawable.ic_stat_sonda)
             .setContentTitle(title)
             .setContentText(text)

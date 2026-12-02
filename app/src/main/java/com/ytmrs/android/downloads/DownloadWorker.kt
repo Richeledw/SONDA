@@ -157,7 +157,8 @@ class DownloadWorker(
     }
 
     private fun ensureChannel() {
-        val nm = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val lctx = com.ytmrs.android.theme.localizedContext(applicationContext)
+        val nm = lctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             val ch = NotificationChannel(
                 CHANNEL_ID,
@@ -174,8 +175,9 @@ class DownloadWorker(
         progress: Int,
         indeterminate: Boolean,
     ): ForegroundInfo {
+        val lctx = com.ytmrs.android.theme.localizedContext(applicationContext)
         val cancelIntent = WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)
-        val notif = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+        val notif = NotificationCompat.Builder(lctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_sonda)
             .setContentTitle("Descargando")
             .setContentText(title)
@@ -214,8 +216,9 @@ class DownloadWorker(
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val pendingRetry = PendingIntent.getBroadcast(applicationContext, notifId, retryIntent, flags)
 
+        val lctx = com.ytmrs.android.theme.localizedContext(applicationContext)
         val nm = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val notif = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+        val notif = NotificationCompat.Builder(lctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_sonda)
             .setContentTitle("Error al descargar")
             .setContentText(title)
