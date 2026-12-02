@@ -1,0 +1,9 @@
+{
+  "tagName": "v1.0.0",
+  "versionName": "1.0.0",
+  "versionCode": 4,
+  "apkUrl": "https://github.com/Richeledw/SONDA/releases/download/v1.0.0/SONDA-1.0.0.apk",
+  "size": 5551369,
+  "sha256": "51773a1060ef664dc0abad5e1c55faf0959c49221d1de96248ea8d5b3d568c4d",
+  "notes": "SONDA v1.0.0 — Primera versión estable\n\n• Reproductor nativo en Kotlin + Jetpack Compose + Media3 ExoPlayer con búsqueda exacta y protección al final de pista.\n• Modo horizontal a pantalla completa con soporte de recorte de cámara (displayCutout).\n• Letras karaoke sincronizadas palabra por palabra (LRCLib) con traducción integrada y tarjetas visuales para compartir.\n• Ecualizador paramétrico de 10 bandas con presets y control anti-clipping.\n• Importación de listas y canciones favoritas desde bibliotecas externas, descargas offline y pódcasts integrados.\n• Sistema de actualización integrado y diálogo de Novedades por versión."
+}

@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SONDA — Tu música en Android, sin navegador</title>
+  <meta name="description" content="SONDA es un cliente nativo de música para Android construido en Kotlin, Jetpack Compose y Media3 ExoPlayer. Letras karaoke palabra por palabra, ecualizador de 10 bandas y sesiones Jam en 5.3 MB." />
+  <meta name="theme-color" content="#0b0707" />
+  <link rel="icon" type="image/png" href="assets/img/sonda-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="vendor/lenis.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a href="#main" class="skip">Saltar al contenido</a>
+
+  <!-- Fondo ambiental global con cambio suave de colores -->
+  <div class="ambient-bg" aria-hidden="true">
+    <canvas class="ambient-bg__canvas" id="ambient-canvas"></canvas>
+    <div class="ambient-bg__grain"></div>
+  </div>
+
+  <!-- Encabezado centrado -->
+  <header class="nav" id="nav">
+    <a href="#top" class="nav__brand" aria-label="SONDA inicio">
+      <img src="assets/img/sonda-logo.png" alt="Logo de SONDA" width="30" height="30" style="border-radius: 8px;" />
+      <span>SONDA</span>
+    </a>
+
+    <nav class="nav__links" aria-label="Secciones">
+      <a href="#features">Funciones</a>
+      <a href="#lyrics">Letras</a>
+      <a href="#themes">Galería</a>
+      <a href="#engine">Bajo el capó</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+
+    <div class="nav__actions">
+      <a href="https://github.com/Richeledw/SONDA" target="_blank" rel="noopener noreferrer" class="gh-pill">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+        </svg>
+        <span class="gh-pill__label">GitHub</span>
+        <span class="gh-pill__count" id="nav-ver">v1.0.0</span>
+      </a>
+      <a href="#download" class="btn btn--primary btn--sm">Descargar</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero centrado con canvas superior y scrollframe 3D -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <canvas class="hero__bg" id="hero-bg" aria-hidden="true"></canvas>
+      <div class="hero__grain" aria-hidden="true"></div>
+
+      <div class="hero__inner">
+        <a href="https://github.com/Richeledw/SONDA/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer" class="chip" id="hero-release-chip">
+          <span class="chip__dot" aria-hidden="true"></span>
+          <span id="hero-ver">v1.0.0 disponible</span>
+          <span class="chip__sep" aria-hidden="true"></span>
+          <span class="chip__more">Novedades →</span>
+        </a>
+
+        <h1 class="hero__title karaoke" id="hero-title">
+          <span class="kline"><span class="kw">Tu</span> <span class="kw">música</span> <span class="kw">en</span> <span class="kw">Android,</span></span>
+          <span class="kline"><span class="kw">sin</span> <span class="kw">el</span> <span class="kw">navegador.</span></span>
+        </h1>
+
+        <p class="hero__sub">
+          SONDA es un cliente nativo de música para Android escrito en Kotlin y Jetpack Compose. Letras karaoke palabra por palabra, ecualizador de 10 bandas y sesiones Jam en un APK de 5.3 MB sin WebView.
+        </p>
+
+        <div class="hero__cta">
+          <a href="https://github.com/Richeledw/SONDA/releases/download/v1.0.0/SONDA-1.0.0.apk" class="btn btn--primary btn--lg" id="hero-dl-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Descargar para Android</span>
+          </a>
+          <a href="https://github.com/Richeledw/SONDA" target="_blank" rel="noopener noreferrer" class="btn btn--ghost btn--lg">
+            Ver código fuente
+          </a>
+        </div>
+
+        <p class="hero__meta">Libre y código abierto · GPL-3.0 · Android 8.0+ sin necesidad de cuenta</p>
+      </div>
+
+      <div class="scrollframe" data-scrollframe>
+        <div class="scrollframe__stage">
+          <div class="device" data-device>
+            <div class="device__bar">
+              <i></i><i></i><i></i>
+              <span>SONDA · Android 8.0+</span>
+            </div>
+            <img src="assets/img/sonda-showcase-4phones.webp" alt="Vistas de SONDA: Inicio, Reproductor con carátula, Letras karaoke y Jam" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Franja de estadísticas (number-ticker) -->
+    <section class="stats" aria-label="En cifras">
+      <div class="stats__grid">
+        <div class="stat">
+          <div class="stat__num"><b data-tick="5">5</b><small>.3 MB</small></div>
+          <div class="stat__label">APK de lanzamiento con R8</div>
+        </div>
+        <div class="stat">
+          <div class="stat__num"><b data-tick="0">0</b><small>WebView</small></div>
+          <div class="stat__label">Interfaz 100% Jetpack Compose</div>
+        </div>
+        <div class="stat">
+          <div class="stat__num"><b data-tick="10">10</b><small>bandas</small></div>
+          <div class="stat__label">Ecualizador + anti-clipping</div>
+        </div>
+        <div class="stat">
+          <div class="stat__num"><b data-tick="26">26</b><small>API+</small></div>
+          <div class="stat__label">Desde Android 8.0 hasta Android 15</div>
+        </div>
+      </div>
+      <p class="stats__note">Compilado con <code>compileSdk = 35</code>, Media3 ExoPlayer nativo y verificación de actualizaciones integrada.</p>
+    </section>
+
+    <!-- Módulo de Funciones: filas alternadas + bento -->
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="section__head">
+        <p class="eyebrow">Por dentro</p>
+        <h2 id="features-title">Todo lo que usas en YouTube Music, nativo.</h2>
+        <p class="lede">
+          Inspirado en <a href="https://github.com/grapedjuice/ytm-rs" target="_blank" rel="noopener noreferrer">ytm-rs</a> y construido desde cero para Android con gestos fluidos, bajo consumo de batería y audio sin interrupciones.
+        </p>
+      </div>
+
+      <div class="rows">
+        <div class="row">
+          <div class="row__copy">
+            <p class="eyebrow">Inicio y descubrimiento</p>
+            <h3>Selecciones rápidas y mezclas al instante</h3>
+            <p>
+              Abre la app y reproduce de inmediato. Explora filtros por estado de ánimo, selecciones rápidas y mezclas personalizadas sin esperar a que cargue un navegador web.
+            </p>
+            <ul class="feat__list">
+              <li><b>Motor Media3 ExoPlayer:</b> Arranque instantáneo, cola persistente y búsqueda exacta (<code>SeekParameters.EXACT</code>).</li>
+              <li><b>Color dinámico SondaAurora:</b> Extrae la paleta de la carátula para teñir el fondo animado y paneles translúcidos.</li>
+              <li><b>Modo horizontal panorámico:</b> Diseño de borde a borde detrás del recorte de cámara (<code>displayCutout</code>).</li>
+            </ul>
+          </div>
+          <figure class="row__shot">
+            <img src="assets/img/01-home.png" alt="Pantalla de Inicio en SONDA" loading="lazy" />
+          </figure>
+        </div>
+
+        <div class="row row--flip">
+          <div class="row__copy">
+            <p class="eyebrow">Biblioteca, offline y Jam</p>
+            <h3>Descargas, pódcasts y escucha en grupo</h3>
+            <p>
+              Guarda canciones y álbumes para escuchar sin conexión, importa listas externas y organiza sesiones <b>Jam</b> para escuchar en sincronía con amigos que usen SONDA o <code>ytm-rs</code>.
+            </p>
+            <ul class="feat__list">
+              <li><b>Sesiones Jam en tiempo real:</b> Comparte un código o enlace y deja que todos añadan canciones a la cola.</li>
+              <li><b>Pódcasts integrados:</b> Saltos rápidos de <code>-15s / +30s</code> y velocidad de reproducción ajustable.</li>
+              <li><b>Privacidad y control:</b> Sin anuncios ni rastreadores; inicio de sesión opcional desde Ajustes.</li>
+            </ul>
+          </div>
+          <figure class="row__shot">
+            <img src="assets/img/06-library.png" alt="Biblioteca y descargas en SONDA" loading="lazy" />
+          </figure>
+        </div>
+      </div>
+
+      <div class="bento" style="margin-top: 96px;">
+        <article class="card card--wide">
+          <div class="card__icon">
+            <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </div>
+          <h3>Audio nativo con Media3 ExoPlayer</h3>
+          <p>Precarga inteligente de la siguiente pista, protección en el tramo final de cada canción y ecualizador paramétrico de 10 bandas con presets y control anti-clipping.</p>
+        </article>
+
+        <article class="card">
+          <div class="card__icon">
+            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </div>
+          <h3>Tarjetas de letras</h3>
+          <p>Convierte cualquier estrofa en una tarjeta visual con la carátula y paleta del tema para compartirla al instante.</p>
+        </article>
+
+        <article class="card">
+          <div class="card__icon">
+            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <h3>Compatible con ytm-rs Jam</h3>
+          <p>Conecta sesiones entre escritorio y Android mediante código de sala o enlace directo sin configuración extra.</p>
+        </article>
+
+        <article class="card card--wide">
+          <div class="card__icon">
+            <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </div>
+          <h3>Actualizador integrado y Novedades</h3>
+          <p>Comprueba nuevas versiones directamente desde GitHub Releases y muestra un diálogo claro de Novedades en cada actualización.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Módulo de Letras Karaoke interactivo -->
+    <section class="section lyrics" id="lyrics" aria-labelledby="lyrics-title">
+      <div class="section__head">
+        <p class="eyebrow">Letras sincronizadas</p>
+        <h2 id="lyrics-title">Letras que siguen tu ritmo.</h2>
+        <p class="lede">
+          Obtención automática desde <b>LRCLib</b> y fuentes de YouTube Music, con resaltado palabra por palabra, traducción integrada y ajuste manual de desfase.
+        </p>
+      </div>
+
+      <div class="player" id="demo-player" data-theme="apple">
+        <canvas class="player__bg" id="player-bg" aria-hidden="true"></canvas>
+        <div class="player__scrim" aria-hidden="true"></div>
+
+        <div class="player__top">
+          <span class="player__badge">Vista previa interactiva · LRCLib</span>
+          <div class="player__toggles">
+            <button class="pill" id="toggle-trans" type="button" aria-pressed="true">Traducción</button>
+          </div>
+        </div>
+
+        <div class="player__body">
+          <div class="player__art">
+            <canvas class="player__cover" id="demo-cover" width="320" height="320"></canvas>
+            <div class="player__meta">
+              <strong><span>Bajo El Agua (Demo)</span></strong>
+              <span>SONDA Karaoke Engine · LRCLib</span>
+            </div>
+          </div>
+
+          <div class="player__lyrics" aria-live="off">
+            <div class="lyr__track" id="lyr-track"></div>
+          </div>
+        </div>
+
+        <div class="player__bar">
+          <button class="playbtn" id="play-toggle" type="button" aria-label="Reproducir o pausar demo">
+            <svg class="i-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <svg class="i-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          </button>
+          <span class="player__time" id="player-cur">0:00</span>
+          <div class="player__progress" id="player-progress" role="slider" aria-label="Progreso de demo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+            <i id="player-fill"></i>
+          </div>
+          <span class="player__time" id="player-dur">0:24</span>
+        </div>
+      </div>
+
+      <div class="themepick" role="radiogroup" aria-label="Estilo de letras">
+        <button type="button" role="radio" aria-checked="true" data-style="apple"><b>Apple Music</b><span>Desenfoque y enfoque suave</span></button>
+        <button type="button" role="radio" aria-checked="false" data-style="glow"><b>Lyric Glow</b><span>Brillo neón cian</span></button>
+        <button type="button" role="radio" aria-checked="false" data-style="burn"><b>Burn</b><span>Barrido cálido ámbar</span></button>
+        <button type="button" role="radio" aria-checked="false" data-style="karaoke"><b>Karaoke</b><span>Contraste por opacidad</span></button>
+        <button type="button" role="radio" aria-checked="false" data-style="spotlight"><b>Spotlight</b><span>Foco central limpio</span></button>
+        <button type="button" role="radio" aria-checked="false" data-style="apple" data-accent="#19e6d2"><b>SondaAurora</b><span>Paleta de carátula</span></button>
+      </div>
+    </section>
+
+    <!-- Módulo de Galería / Vistas -->
+    <section class="section themes" id="themes" aria-labelledby="themes-title">
+      <div class="section__head">
+        <p class="eyebrow">Interfaz y fluidez</p>
+        <h2 id="themes-title">Cada vista pensada para el pulgar.</h2>
+        <p class="lede">
+          Cambia entre las pantallas reales de SONDA o mira la demostración de navegación en vivo.
+        </p>
+      </div>
+
+      <div class="showcase">
+        <div class="showcase__tabs" role="tablist" aria-label="Capturas de SONDA">
+          <button type="button" role="tab" aria-selected="true" data-tab="0">Demo en vivo</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="1">4 Vistas clave</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="2">Inicio</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="3">Explorar</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="4">Biblioteca</button>
+        </div>
+
+        <div class="showcase__frame">
+          <img src="assets/img/navigation.gif" alt="Navegación en vivo en SONDA" class="is-on" data-panel="0" />
+          <img src="assets/img/sonda-showcase-4phones.webp" alt="Cuatro vistas principales de SONDA" data-panel="1" />
+          <img src="assets/img/01-home.png" alt="Pantalla Inicio de SONDA" data-panel="2" />
+          <img src="assets/img/05-explore.png" alt="Pantalla Explorar de SONDA" data-panel="3" />
+          <img src="assets/img/06-library.png" alt="Pantalla Biblioteca de SONDA" data-panel="4" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Módulo Bajo el capó (animated-beam) -->
+    <section class="section engine" id="engine" aria-labelledby="engine-title">
+      <div class="section__head">
+        <p class="eyebrow">Bajo el capó</p>
+        <h2 id="engine-title">Sin Chromium en ningún lugar del reproductor.</h2>
+        <p class="lede">
+          Toda la interfaz y la tubería de audio corren de forma nativa sobre Android Runtime, manteniendo la latencia al mínimo.
+        </p>
+      </div>
+
+      <div class="beams" id="beams">
+        <svg class="beams__svg" id="beams-svg" aria-hidden="true"></svg>
+
+        <div class="beams__col">
+          <div class="node" data-node="left">
+            <span class="node__dot"></span>
+            <div><b>Jetpack Compose</b><small>UI declarativa Material 3</small></div>
+          </div>
+          <div class="node" data-node="left">
+            <span class="node__dot"></span>
+            <div><b>Media3 ExoPlayer</b><small>Audio nativo + EQ 10 bandas</small></div>
+          </div>
+          <div class="node" data-node="left">
+            <span class="node__dot"></span>
+            <div><b>SondaAurora</b><small>Shaders y paleta dinámica</small></div>
+          </div>
+        </div>
+
+        <div class="beams__hub" id="beams-hub">
+          <img src="assets/img/sonda-logo.png" alt="Logo SONDA" width="44" height="44" style="border-radius: 12px;" />
+          <b>SONDA</b>
+          <small>v1.0.0 · 5.3 MB</small>
+        </div>
+
+        <div class="beams__col">
+          <div class="node" data-node="right">
+            <span class="node__dot"></span>
+            <div><b>LRCLib + YTM</b><small>Letras karaoke + traducción</small></div>
+          </div>
+          <div class="node" data-node="right">
+            <span class="node__dot"></span>
+            <div><b>Jam Sync</b><small>Salas en tiempo real</small></div>
+          </div>
+          <div class="node" data-node="right">
+            <span class="node__dot"></span>
+            <div><b>Caché Offline</b><small>Descargas y cola persistente</small></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="notes">
+        <article class="note">
+          <span class="note__k">01 / RENDIMIENTO</span>
+          <h3>Búsqueda exacta</h3>
+          <p>Implementa <code>SeekParameters.EXACT</code> y protección en el tramo final de cada pista para evitar cortes prematuros.</p>
+        </article>
+        <article class="note">
+          <span class="note__k">02 / PANTALLA</span>
+          <h3>Soporte displayCutout</h3>
+          <p>En modo horizontal, los controles se acomodan en los bordes sin invadir la carátula ni las letras.</p>
+        </article>
+        <article class="note">
+          <span class="note__k">03 / COMPILACIÓN</span>
+          <h3>R8 y código abierto</h3>
+          <p>Optimizado con R8 para reducir el APK final a ~5.3 MB bajo licencia pública GNU GPL-3.0.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Módulo de Descarga (border-beam) -->
+    <section class="section download" id="download" aria-labelledby="download-title">
+      <div class="dl">
+        <div class="dl__beam" aria-hidden="true"></div>
+        <img src="assets/img/sonda-logo.png" alt="Logo de SONDA" class="dl__icon" style="border-radius: 22px;" />
+        <h2 id="download-title">Obtén SONDA</h2>
+        <p class="dl__ver" id="dl-ver-meta">v1.0.0 · Android 8.0+ (API 26–35) · ~5.3 MB</p>
+
+        <div class="dl__cta">
+          <a href="https://github.com/Richeledw/SONDA/releases/download/v1.0.0/SONDA-1.0.0.apk" class="btn btn--primary btn--lg" id="dl-apk-btn">
+            Descargar SONDA-1.0.0.apk
+          </a>
+          <a href="https://github.com/Richeledw/SONDA/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer" class="btn btn--ghost btn--lg" id="dl-notes-btn">
+            Notas de lanzamiento
+          </a>
+        </div>
+
+        <div class="platforms">
+          <a href="https://github.com/Richeledw/SONDA/releases/download/v1.0.0/SONDA-1.0.0.apk" class="platform is-yours" id="dl-platform-apk">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.8 10.85 3.6 12.66 3.16 14.78h17.68c-.44-2.12-1.64-3.93-3.24-5.3zM8.5 12.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm7 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+            <b>Android APK</b>
+            <small id="dl-apk-size">Universal · 5.3 MB</small>
+          </a>
+          <a href="https://github.com/Richeledw/SONDA" target="_blank" rel="noopener noreferrer" class="platform">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+            <b>Repositorio</b>
+            <small>Código fuente Kotlin</small>
+          </a>
+          <div class="platform is-pending" aria-disabled="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <b>PC (Escritorio)</b>
+            <small>Windows · Linux · macOS</small>
+            <span class="platform__badge">Pendiente</span>
+          </div>
+        </div>
+
+        <div class="build">
+          <div class="build__head">
+            <span>Compilar desde el código fuente (JDK 17 + Android SDK)</span>
+            <button class="copy" id="copy-build" type="button">Copiar</button>
+          </div>
+          <pre id="build-cmd"><span class="c-p">$ </span>git clone https://github.com/Richeledw/SONDA.git
+<span class="c-p">$ </span>cd SONDA &amp;&amp; ./gradlew assembleRelease</pre>
+          <p>SHA-256 oficial: <code id="dl-sha">3345c040e4b18bfe7c5a5544e8522a0145b8696aec44c5a697a6e92a206ad900</code></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Módulo FAQ -->
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div class="section__head">
+        <p class="eyebrow">Preguntas frecuentes</p>
+        <h2 id="faq-title">Dudas resueltas.</h2>
+      </div>
+
+      <div class="faq__list">
+        <details open>
+          <summary>¿Necesito iniciar sesión para usar SONDA?</summary>
+          <div class="faq__a">
+            <p>No es obligatorio. Puedes buscar y escuchar música de inmediato. Si quieres acceder a tu biblioteca, historial y listas guardadas, puedes iniciar sesión opcionalmente desde Perfil › Ajustes › Cuenta.</p>
+          </div>
+        </details>
+        <details>
+          <summary>¿SONDA usa WebView o algún navegador oculto?</summary>
+          <div class="faq__a">
+            <p>No. Está construida al 100% en Kotlin, Jetpack Compose y Media3 ExoPlayer. Eso explica su tamaño de 5.3 MB, su arranque instantáneo y su bajo consumo de batería.</p>
+          </div>
+        </details>
+        <details>
+          <summary>¿Cómo funcionan las sesiones Jam?</summary>
+          <div class="faq__a">
+            <p>Desde la pestaña Jam puedes organizar una sesión y obtener un código o enlace para compartir. Quienes se unan con SONDA o ytm-rs escucharán la música en sincronía y podrán añadir canciones a la cola.</p>
+          </div>
+        </details>
+        <details>
+          <summary>¿Qué relación tiene con ytm-rs?</summary>
+          <div class="faq__a">
+            <p>SONDA toma como base la filosofía de <a href="https://github.com/grapedjuice/ytm-rs" target="_blank" rel="noopener noreferrer">ytm-rs</a> y la adapta de forma nativa a Android bajo la licencia GNU GPL-3.0.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <div class="footer__brand">
+        <img src="assets/img/sonda-logo.png" alt="Logo SONDA" width="32" height="32" style="border-radius: 8px;" />
+        <div>
+          <b>SONDA</b>
+          <span>Cliente nativo de música para Android</span>
+        </div>
+      </div>
+
+      <nav class="footer__links" aria-label="Enlaces del proyecto">
+        <a href="https://github.com/Richeledw/SONDA" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/Richeledw/SONDA/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/grapedjuice/ytm-rs" target="_blank" rel="noopener noreferrer">ytm-rs</a>
+        <a href="https://github.com/Richeledw/SONDA/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0</a>
+      </nav>
+
+      <p class="footer__fine">
+        Proyecto independiente de código abierto bajo licencia GNU GPL-3.0. Sin afiliación ni respaldo de Google LLC.
+      </p>
+    </div>
+  </footer>
+
+  <script src="vendor/lenis.min.js" defer></script>
+  <script src="main.js" defer></script>
+</body>
+</html>
