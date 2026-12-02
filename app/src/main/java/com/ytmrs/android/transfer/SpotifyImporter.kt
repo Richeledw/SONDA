@@ -315,8 +315,9 @@ object SpotifyImporter {
         val req = Request.Builder()
             .url("https://clienttoken.spotify.com/v1/clienttoken")
             .header("Accept", "application/json")
+            .header("Content-Type", "application/json")
             .header("User-Agent", UA)
-            .post(payload.toString().toRequestBody("application/json".toMediaType()))
+            .post(payload.toString().toByteArray(Charsets.UTF_8).toRequestBody(null))
             .build()
         SharedHttpClient.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) error("Spotify rechazó clienttoken (HTTP ${resp.code})")
