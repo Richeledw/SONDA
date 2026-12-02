@@ -18,7 +18,8 @@ Construida en **Kotlin**, **Jetpack Compose** y **Media3 ExoPlayer**. Sin WebVie
   <a href="#caracteristicas">Características</a> ·
   <a href="#instalacion">Instalación</a> ·
   <a href="#compilar-desde-el-codigo">Compilar</a> ·
-  <a href="#creditos-y-licencia">Créditos y Licencia</a>
+  <a href="#creditos-y-licencia">Créditos y Licencia</a> ·
+  <a href="https://richeledw.github.io/SONDA/">Website</a>
 </p>
 
 </div>
@@ -27,21 +28,15 @@ Construida en **Kotlin**, **Jetpack Compose** y **Media3 ExoPlayer**. Sin WebVie
 
 <h2 id="descargar">Descargar</h2>
 
-| Recurso | Enlace | Detalles |
-| :--- | :--- | :--- |
-| **APK oficial (`v1.0.0`)** | **[Descargar `SONDA-1.0.0.apk` en GitHub Releases](https://github.com/Richeledw/SONDA/releases/tag/v1.0.0)** | Android 8.0+ (API 26+) · `~5.3 MB` |
-| **Web y sesiones Jam** | **[richeledw.github.io/SONDA](https://richeledw.github.io/SONDA/)** | Página oficial y salas compartidas Jam |
+Puedes obtener la última versión oficial directamente desde GitHub Releases:
 
-**Verificación `SHA-256` (`SONDA-1.0.0.apk`):**
-```text
-3345c040e4b18bfe7c5a5544e8522a0145b8696aec44c5a697a6e92a206ad900
-```
+- **[Descargar `SONDA-1.0.0.apk` (Android 8.0+, ~5.3 MB)](https://github.com/Richeledw/SONDA/releases/tag/v1.0.0)**
 
 ---
 
 <h2 id="galeria">Galería</h2>
 
-### Demos en vivo
+### Demo en vivo
 
 <div align="center">
   <img src="docs/media/navigation.gif" alt="Demo de navegación en SONDA" width="300" />
@@ -49,19 +44,9 @@ Construida en **Kotlin**, **Jetpack Compose** y **Media3 ExoPlayer**. Sin WebVie
 
 ### Capturas de interfaz
 
-| Inicio | Reproductor vertical | Letras karaoke |
+| Inicio | Explorar | Biblioteca |
 | :---: | :---: | :---: |
-| <img src="docs/media/01-home.png" alt="Pantalla de Inicio en SONDA" width="220" /> | <img src="docs/media/02-player-portrait.png" alt="Reproductor vertical en SONDA" width="220" /> | <img src="docs/media/03-lyrics-live.png" alt="Letras karaoke sincronizadas en SONDA" width="220" /> |
-
-| Explorar | Biblioteca y descargas | Sesiones Jam |
-| :---: | :---: | :---: |
-| <img src="docs/media/05-explore.png" alt="Explorar en SONDA" width="220" /> | <img src="docs/media/06-library.png" alt="Biblioteca y descargas en SONDA" width="220" /> | <img src="docs/media/07-jam.png" alt="Sesiones compartidas Jam en SONDA" width="220" /> |
-
-### Reproductor en modo horizontal
-
-<div align="center">
-  <img src="docs/media/04-player-landscape.png" alt="Reproductor en modo horizontal con soporte de recorte de cámara" width="760" />
-</div>
+| <img src="docs/media/01-home.png" alt="Pantalla de Inicio en SONDA" width="220" /> | <img src="docs/media/05-explore.png" alt="Explorar en SONDA" width="220" /> | <img src="docs/media/06-library.png" alt="Biblioteca y descargas en SONDA" width="220" /> |
 
 ---
 
