@@ -6,6 +6,87 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* ---------------- detección automática e intercambio de idioma ---------------- */
+  const dicts = window.SONDA_I18N || {};
+  const supportedLangs = Object.keys(dicts);
+  let activeLang = "es";
+  let releaseState = {
+    tag: "v1.0.0",
+    sizeMb: "5.3",
+    fileName: "SONDA-1.0.0.apk",
+  };
+
+  function detectInitialLang() {
+    const saved = localStorage.getItem("sonda_lang");
+    if (saved && dicts[saved]) return saved;
+    const prefs = navigator.languages && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language || "es"];
+    for (const raw of prefs) {
+      const code = String(raw).toLowerCase().split("-")[0];
+      if (dicts[code]) return code;
+    }
+    return dicts.en ? "en" : "es";
+  }
+
+  function renderReleaseText(dict) {
+    const heroVer = $("#hero-ver");
+    const dlVerMeta = $("#dl-ver-meta");
+    const dlApkBtn = $("#dl-apk-btn");
+    const dlApkSize = $("#dl-apk-size");
+    if (heroVer && dict.hero_ver_tpl) {
+      heroVer.textContent = dict.hero_ver_tpl.replace("{tag}", releaseState.tag);
+    }
+    if (dlVerMeta && dict.dl_ver_tpl) {
+      dlVerMeta.textContent = dict.dl_ver_tpl
+        .replace("{tag}", releaseState.tag)
+        .replace("{size}", releaseState.sizeMb);
+    }
+    if (dlApkBtn && dict.dl_btn_tpl) {
+      dlApkBtn.textContent = dict.dl_btn_tpl.replace("{file}", releaseState.fileName);
+    }
+    if (dlApkSize && dict.dl_apk_size_tpl) {
+      dlApkSize.textContent = dict.dl_apk_size_tpl.replace("{size}", releaseState.sizeMb);
+    }
+  }
+
+  function applyLanguage(lang, animateHero = false) {
+    const dict = dicts[lang] || dicts.es;
+    if (!dict) return;
+    activeLang = lang;
+    document.documentElement.lang = lang;
+    if (dict.page_title) document.title = dict.page_title;
+    const metaDesc = $('meta[name="description"]');
+    if (metaDesc && dict.meta_desc) metaDesc.setAttribute("content", dict.meta_desc);
+
+    $$("[data-i18n]").forEach((el) => {
+      const key = el.getAttribute("data-i18n");
+      if (dict[key] !== undefined) el.textContent = dict[key];
+    });
+    $$("[data-i18n-html]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-html");
+      if (dict[key] !== undefined) el.innerHTML = dict[key];
+    });
+
+    const langSelect = $("#lang-select");
+    if (langSelect && supportedLangs.includes(lang)) langSelect.value = lang;
+
+    renderReleaseText(dict);
+
+    if (!animateHero) {
+      $$(".hero__title .kw").forEach((w) => w.style.setProperty("--p", "1.2"));
+    }
+  }
+
+  const initialLang = detectInitialLang();
+  applyLanguage(initialLang, true);
+
+  $("#lang-select")?.addEventListener("change", (e) => {
+    const next = e.target.value;
+    localStorage.setItem("sonda_lang", next);
+    applyLanguage(next, false);
+  });
+
   /* ---------------- smooth scroll (Lenis, igual que ytm-rs) ---------------- */
   let lenis = null;
   if (!reduced && window.Lenis) {
@@ -312,10 +393,11 @@
   /* ---------------- copy build cmd ---------------- */
   const copyBuild = $("#copy-build");
   copyBuild?.addEventListener("click", async () => {
+    const dict = dicts[activeLang] || dicts.es || {};
     try {
       await navigator.clipboard.writeText("git clone https://github.com/Richeledw/SONDA.git\ncd SONDA && ./gradlew assembleRelease");
-      copyBuild.textContent = "¡Copiado!";
-      setTimeout(() => { copyBuild.textContent = "Copiar"; }, 2000);
+      copyBuild.textContent = dict.dl_copied || "¡Copiado!";
+      setTimeout(() => { copyBuild.textContent = dict.dl_copy || "Copiar"; }, 2000);
     } catch {
       copyBuild.textContent = "Error";
     }
@@ -367,31 +449,26 @@
 
     if (!tag) return;
     const sizeMb = sizeBytes ? (sizeBytes / (1024 * 1024)).toFixed(1) : "5.3";
+    const fileName = apkName || `SONDA-${tag.replace(/^v/, "")}.apk`;
+    releaseState = { tag, sizeMb, fileName };
 
     const navVer = $("#nav-ver");
-    const heroVer = $("#hero-ver");
     const heroChip = $("#hero-release-chip");
     const heroBtn = $("#hero-dl-btn");
-    const dlVerMeta = $("#dl-ver-meta");
     const dlApkBtn = $("#dl-apk-btn");
     const dlNotesBtn = $("#dl-notes-btn");
     const dlPlatformApk = $("#dl-platform-apk");
-    const dlApkSize = $("#dl-apk-size");
     const dlSha = $("#dl-sha");
 
     if (navVer) navVer.textContent = tag;
-    if (heroVer) heroVer.textContent = `${tag} disponible`;
     if (heroChip && releaseUrl) heroChip.href = releaseUrl;
     if (heroBtn && apkUrl) heroBtn.href = apkUrl;
-    if (dlVerMeta) dlVerMeta.textContent = `${tag} · Android 8.0+ (API 26–35) · ~${sizeMb} MB`;
-    if (dlApkBtn && apkUrl) {
-      dlApkBtn.href = apkUrl;
-      dlApkBtn.textContent = `Descargar ${apkName || `SONDA-${tag.replace(/^v/, "")}.apk`}`;
-    }
+    if (dlApkBtn && apkUrl) dlApkBtn.href = apkUrl;
     if (dlNotesBtn && releaseUrl) dlNotesBtn.href = releaseUrl;
     if (dlPlatformApk && apkUrl) dlPlatformApk.href = apkUrl;
-    if (dlApkSize) dlApkSize.textContent = `Universal · ${sizeMb} MB`;
     if (dlSha && sha256) dlSha.textContent = sha256;
+
+    renderReleaseText(dicts[activeLang] || dicts.es || {});
   }
   syncLatestRelease();
 })();

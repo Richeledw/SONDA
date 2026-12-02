@@ -127,6 +127,20 @@ code {
 }
 .gh-pill:hover { color: var(--ink); border-color: rgba(255, 255, 255, 0.3); }
 .gh-pill__count { padding-left: 8px; border-left: 1px solid var(--line-2); font-variant-numeric: tabular-nums; color: var(--ink); }
+.lang-pill {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink-2);
+  font: 600 12.5px/1 var(--mono);
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+}
+.lang-pill:hover { color: var(--ink); border-color: rgba(255, 255, 255, 0.3); }
+.lang-pill option { background: #140c0c; color: var(--ink); }
 @media (max-width: 860px) { .nav { grid-template-columns: 1fr auto; } .nav__links { display: none; } }
 @media (max-width: 420px) { .gh-pill__label { display: none; } .nav__actions { gap: 6px; } }
 
