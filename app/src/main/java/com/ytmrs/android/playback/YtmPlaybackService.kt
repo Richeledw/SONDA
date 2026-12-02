@@ -645,25 +645,8 @@ class YtmPlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
-    private fun lctx(): Context = com.ytmrs.android.theme.localizedContext(this)
-
     private fun ensureNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val ctx = lctx()
-            if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-                val channel = NotificationChannel(
-                    CHANNEL_ID,
-                    "Reproducción de SONDA",
-                    NotificationManager.IMPORTANCE_LOW,
-                ).apply {
-                    description = "Controles multimedia de SONDA"
-                    setShowBadge(false)
-                }
-                nm.createNotificationChannel(channel)
-            }
-            ctx.packageName
-        }
+        com.ytmrs.android.theme.syncNotificationChannels(this)
     }
 
     private fun playListInternal(tracks: List<Track>, startIndex: Int) {

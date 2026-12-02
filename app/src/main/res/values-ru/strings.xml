@@ -131,4 +131,8 @@
     <string name="welcome_connect_title">Подключите аккаунт\nYouTube</string>
     <string name="welcome_connect_desc">Перенесите библиотеку, плейлисты и миксы и запускайте Jam-сессии с друзьями.</string>
     <string name="welcome_skip_signin">Пропустить вход</string>
+    <string name="channel_playback_name">Воспроизведение SONDA</string>
+    <string name="channel_playback_desc">Управление воспроизведением SONDA</string>
+    <string name="channel_downloads_name">Загрузки SONDA</string>
+    <string name="channel_import_name">Импорт плейлистов</string>
 </resources>

@@ -203,6 +203,7 @@ fun YtmApp(
 
     LaunchedEffect(effectiveAppLang, systemLocalesKey) {
         com.ytmrs.android.theme.StringsEs.setLanguage(effectiveAppLang)
+        com.ytmrs.android.theme.syncNotificationChannels(context)
     }
 
     LaunchedEffect(effectiveAppLang, settings.countryCode, systemLocalesKey) {

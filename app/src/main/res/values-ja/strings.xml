@@ -131,4 +131,8 @@
     <string name="welcome_connect_title">YouTube アカウントを\n連携</string>
     <string name="welcome_connect_desc">ライブラリ、プレイリスト、ミックスを引き継いで、友達と Jam セッションを始めましょう。</string>
     <string name="welcome_skip_signin">ログインをスキップ</string>
+    <string name="channel_playback_name">SONDA 再生</string>
+    <string name="channel_playback_desc">SONDA メディアコントロール</string>
+    <string name="channel_downloads_name">SONDA ダウンロード</string>
+    <string name="channel_import_name">プレイリストのインポート</string>
 </resources>

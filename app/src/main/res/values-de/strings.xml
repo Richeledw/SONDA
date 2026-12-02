@@ -131,4 +131,8 @@
     <string name="welcome_connect_title">Verbinde dein\nYouTube-Konto</string>
     <string name="welcome_connect_desc">Nimm deine Mediathek, Playlists und Mixes mit und starte eine Jam-Session mit Freunden.</string>
     <string name="welcome_skip_signin">Anmeldung überspringen</string>
+    <string name="channel_playback_name">SONDA-Wiedergabe</string>
+    <string name="channel_playback_desc">SONDA-Mediensteuerung</string>
+    <string name="channel_downloads_name">SONDA-Downloads</string>
+    <string name="channel_import_name">Playlist-Import</string>
 </resources>

@@ -131,4 +131,8 @@
     <string name="welcome_connect_title">Conecta tu cuenta\nde YouTube</string>
     <string name="welcome_connect_desc">Trae contigo tu biblioteca, listas y mixes, y empieza una sesión de Jam con tus amigos.</string>
     <string name="welcome_skip_signin">Omitir inicio de sesión</string>
+    <string name="channel_playback_name">Reproducción de SONDA</string>
+    <string name="channel_playback_desc">Controles multimedia de SONDA</string>
+    <string name="channel_downloads_name">Descargas de SONDA</string>
+    <string name="channel_import_name">Importación de listas</string>
 </resources>

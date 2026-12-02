@@ -1,12 +1,15 @@
 package com.ytmrs.android.theme
 
 import android.app.LocaleManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import com.ytmrs.android.R
 import java.util.Locale
 
 fun currentAppLanguageSelection(context: Context): String {
@@ -61,4 +64,31 @@ fun localizedContext(context: Context): Context {
     val config = Configuration(context.resources.configuration)
     config.setLocale(locale)
     return context.createConfigurationContext(config)
+}
+
+fun syncNotificationChannels(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val lctx = localizedContext(context)
+    val nm = lctx.getSystemService(NotificationManager::class.java) ?: return
+    val playback = NotificationChannel(
+        "ytm_playback",
+        lctx.getString(R.string.channel_playback_name),
+        NotificationManager.IMPORTANCE_LOW,
+    ).apply {
+        description = lctx.getString(R.string.channel_playback_desc)
+        setShowBadge(false)
+    }
+    val downloads = NotificationChannel(
+        "sonda_downloads",
+        lctx.getString(R.string.channel_downloads_name),
+        NotificationManager.IMPORTANCE_LOW,
+    )
+    val importCh = NotificationChannel(
+        "sonda_import",
+        lctx.getString(R.string.channel_import_name),
+        NotificationManager.IMPORTANCE_LOW,
+    )
+    nm.createNotificationChannel(playback)
+    nm.createNotificationChannel(downloads)
+    nm.createNotificationChannel(importCh)
 }

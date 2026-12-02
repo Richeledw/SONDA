@@ -157,16 +157,7 @@ class DownloadWorker(
     }
 
     private fun ensureChannel() {
-        val lctx = com.ytmrs.android.theme.localizedContext(applicationContext)
-        val nm = lctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-            val ch = NotificationChannel(
-                CHANNEL_ID,
-                "Descargas de SONDA",
-                NotificationManager.IMPORTANCE_LOW,
-            )
-            nm.createNotificationChannel(ch)
-        }
+        com.ytmrs.android.theme.syncNotificationChannels(applicationContext)
     }
 
     private fun createForegroundInfo(
