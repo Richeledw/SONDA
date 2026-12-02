@@ -219,6 +219,9 @@ fun YtmApp(
         exploreViewModel.refreshIfCountryChanged(effectiveGl)
         if ((prevHl != null && prevHl != effectiveHl) || (prevGl != null && prevGl != effectiveGl)) {
             homeViewModel.loadHome()
+            if (prevHl != null && prevHl != effectiveHl) {
+                exploreViewModel.loadExplore(effectiveGl)
+            }
         }
     }
 
