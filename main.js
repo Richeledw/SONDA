@@ -6,9 +6,8 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---------------- detección automática e intercambio de idioma ---------------- */
+  /* ---------------- detección automática de idioma por país (GeoIP) + navegador ---------------- */
   const dicts = window.SONDA_I18N || {};
-  const supportedLangs = Object.keys(dicts);
   let activeLang = "es";
   let releaseState = {
     tag: "v1.0.0",
@@ -16,9 +15,18 @@
     fileName: "SONDA-1.0.0.apk",
   };
 
-  function detectInitialLang() {
-    const saved = localStorage.getItem("sonda_lang");
-    if (saved && dicts[saved]) return saved;
+  const COUNTRY_TO_LANG = {
+    ES: "es", MX: "es", CO: "es", AR: "es", CL: "es", PE: "es", VE: "es",
+    EC: "es", GT: "es", CU: "es", BO: "es", DO: "es", HN: "es", PY: "es",
+    SV: "es", NI: "es", CR: "es", PA: "es", UY: "es", PR: "es", GQ: "es",
+    BR: "pt", PT: "pt", AO: "pt", MZ: "pt", CV: "pt", GW: "pt", ST: "pt", TL: "pt",
+    FR: "fr", BE: "fr", MC: "fr", LU: "fr", SN: "fr", CI: "fr", CM: "fr",
+    MG: "fr", ML: "fr", NE: "fr", BF: "fr", TG: "fr", BJ: "fr", CG: "fr",
+    CD: "fr", GA: "fr", GN: "fr",
+    DE: "de", AT: "de", CH: "de", LI: "de",
+  };
+
+  function detectBrowserLang() {
     const prefs = navigator.languages && navigator.languages.length
       ? navigator.languages
       : [navigator.language || "es"];
@@ -52,7 +60,7 @@
 
   function applyLanguage(lang, animateHero = false) {
     const dict = dicts[lang] || dicts.es;
-    if (!dict) return;
+    if (!dict || lang === activeLang && !animateHero) return;
     activeLang = lang;
     document.documentElement.lang = lang;
     if (dict.page_title) document.title = dict.page_title;
@@ -68,9 +76,6 @@
       if (dict[key] !== undefined) el.innerHTML = dict[key];
     });
 
-    const langSelect = $("#lang-select");
-    if (langSelect && supportedLangs.includes(lang)) langSelect.value = lang;
-
     renderReleaseText(dict);
 
     if (!animateHero) {
@@ -78,14 +83,29 @@
     }
   }
 
-  const initialLang = detectInitialLang();
-  applyLanguage(initialLang, true);
+  async function detectRegionAndApply() {
+    applyLanguage(detectBrowserLang(), true);
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 2000);
+      const res = await fetch("https://api.country.is/", { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const data = await res.json();
+        const cc = String(data.country || "").toUpperCase();
+        if (cc) {
+          const regionLang = COUNTRY_TO_LANG[cc] || "en";
+          if (dicts[regionLang] && regionLang !== activeLang) {
+            applyLanguage(regionLang, false);
+          }
+        }
+      }
+    } catch {
+      /* si GeoIP falla o está bloqueado, se mantiene el idioma del navegador */
+    }
+  }
 
-  $("#lang-select")?.addEventListener("change", (e) => {
-    const next = e.target.value;
-    localStorage.setItem("sonda_lang", next);
-    applyLanguage(next, false);
-  });
+  detectRegionAndApply();
 
   /* ---------------- smooth scroll (Lenis, igual que ytm-rs) ---------------- */
   let lenis = null;
