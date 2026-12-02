@@ -392,13 +392,15 @@ fun YtmApp(
         homeViewModel.updateAccentForTrack(playerState.currentTrack)
     }
 
+    val effectiveTranslationLang = settings.translationLang.takeIf { it.isNotBlank() }
+        ?: effectiveAppLang.ifBlank { "en" }
     LaunchedEffect(
         lyricsState.result?.videoId,
         lyricsState.selectedSourceIndex,
         settings.showTranslation,
-        settings.translationLang,
+        effectiveTranslationLang,
     ) {
-        detailViewModel.ensureTranslations(settings.translationLang, settings.showTranslation)
+        detailViewModel.ensureTranslations(effectiveTranslationLang, settings.showTranslation)
     }
 
     fun openCard(card: Card) {

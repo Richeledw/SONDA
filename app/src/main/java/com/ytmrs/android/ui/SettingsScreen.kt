@@ -480,14 +480,18 @@ fun SettingsScreen(
                                 title = "Idioma de traducción",
                                 desc = "Idioma al que se traducen las letras.",
                                 value = when (settings.translationLang) {
+                                    "" -> androidx.compose.ui.res.stringResource(
+                                        R.string.settings_language_system,
+                                        com.ytmrs.android.theme.effectiveAppLanguage(context).uppercase(),
+                                    )
                                     "es" -> "Español"
-                                    "en" -> "Inglés"
-                                    "pt" -> "Portugués"
-                                    "fr" -> "Francés"
+                                    "en" -> "English"
+                                    "pt" -> "Português"
+                                    "fr" -> "Français"
                                     else -> settings.translationLang.uppercase()
                                 },
                                 onClick = {
-                                    val langs = listOf("es", "en", "pt", "fr")
+                                    val langs = listOf("", "es", "en", "pt", "fr", "de", "it", "ja", "ru")
                                     val idx = langs.indexOf(settings.translationLang)
                                     val next = langs[(idx + 1) % langs.size]
                                     onUpdateSettings { it.copy(translationLang = next) }
