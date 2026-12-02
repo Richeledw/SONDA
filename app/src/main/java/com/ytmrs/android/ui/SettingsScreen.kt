@@ -1,10 +1,5 @@
 package com.ytmrs.android.ui
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.PowerManager
-import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -421,7 +416,6 @@ fun SettingsScreen(
                                 onUpdateSettings = onUpdateSettings,
                             )
                         }
-                        item { BatteryOptimizationCard() }
                     }
 
                     SettingsSection.LYRICS -> item {
@@ -1366,103 +1360,6 @@ private fun SettingDropdownRow(
                         },
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BatteryOptimizationCard() {
-    val context = LocalContext.current
-    val pm = remember { context.getSystemService(Context.POWER_SERVICE) as? PowerManager }
-    var ignoringBattery by remember {
-        mutableStateOf(pm?.isIgnoringBatteryOptimizations(context.packageName) == true)
-    }
-    val brand = remember { android.os.Build.MANUFACTURER.orEmpty() }
-    val oemGuide = remember(brand) {
-        when (brand.lowercase()) {
-            "xiaomi", "redmi", "poco" ->
-                "En $brand: Ajustes > Aplicaciones > SONDA > Ahorro de batería > Sin restricciones, y activa Inicio automático."
-            "samsung" ->
-                "En Samsung: Ajustes > Cuidado del dispositivo > Batería > Límites de uso en segundo plano > Aplicaciones nunca inactivas > añade SONDA."
-            "tecno", "infinix", "itel", "transsion" ->
-                "En $brand: Administrador de teléfono / Maratón de energía > Gestión de aplicaciones > activa Inicio automático y Batería sin restricciones para SONDA."
-            "huawei", "honor" ->
-                "En $brand: Ajustes > Batería > Inicio de aplicaciones > desactiva Gestión automática para SONDA y permite inicio en segundo plano."
-            "oppo", "realme", "oneplus" ->
-                "En $brand: Ajustes > Aplicaciones > SONDA > Uso de batería > Permitir actividad en segundo plano y Permitir inicio automático."
-            else ->
-                "En $brand: Ajustes > Aplicaciones > SONDA > Batería > Sin restricciones."
-        }
-    }
-
-    SettingsCard {
-        Text(
-            text = "La música se pausa en segundo plano",
-            fontFamily = YtmFonts.Inter,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-            color = YtmColors.Text,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = if (ignoringBattery) {
-                "Optimización de batería desactivada para SONDA. $oemGuide"
-            } else {
-                "Tu dispositivo ($brand) puede pausar la app con la pantalla apagada. $oemGuide"
-            },
-            fontFamily = YtmFonts.Inter,
-            fontSize = 12.5.sp,
-            color = YtmColors.TextDim,
-        )
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!ignoringBattery) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(YtmColors.Text)
-                        .clickable {
-                            val intent = Intent(
-                                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                                Uri.parse("package:${context.packageName}"),
-                            )
-                            runCatching { context.startActivity(intent) }.onFailure {
-                                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                            }
-                            ignoringBattery = pm?.isIgnoringBatteryOptimizations(context.packageName) == true
-                        }
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                ) {
-                    Text(
-                        text = "Permitir segundo plano",
-                        fontFamily = YtmFonts.Inter,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.5.sp,
-                        color = YtmColors.OnText,
-                    )
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Color.White.copy(alpha = 0.10f))
-                    .clickable {
-                        val appInfoIntent = Intent(
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.parse("package:${context.packageName}"),
-                        )
-                        runCatching { context.startActivity(appInfoIntent) }
-                    }
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
-            ) {
-                Text(
-                    text = "Ajustes de la app",
-                    fontFamily = YtmFonts.Inter,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.5.sp,
-                    color = YtmColors.Text,
-                )
             }
         }
     }
