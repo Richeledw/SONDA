@@ -42,11 +42,11 @@ Puedes obtener la última versión oficial directamente desde GitHub Releases:
   <img src="docs/media/navigation.gif" alt="Demo de navegación en SONDA" width="300" />
 </div>
 
-### Capturas de interfaz
+### Capturas de pantalla
 
-| Inicio | Explorar | Biblioteca |
-| :---: | :---: | :---: |
-| <img src="docs/media/01-home.png" alt="Pantalla de Inicio en SONDA" width="220" /> | <img src="docs/media/05-explore.png" alt="Explorar en SONDA" width="220" /> | <img src="docs/media/06-library.png" alt="Biblioteca y descargas en SONDA" width="220" /> |
+<p align="center">
+  <img src="docs/media/screenshots-showcase.png" alt="Inicio, Explorar y Biblioteca en SONDA" width="100%" />
+</p>
 
 ---
 
