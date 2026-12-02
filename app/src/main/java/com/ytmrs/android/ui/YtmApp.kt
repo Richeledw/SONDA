@@ -193,7 +193,9 @@ fun YtmApp(
         }
     }
 
-    LaunchedEffect(loadedSettings?.appLanguage) {
+    val systemLocalesKey = androidx.compose.ui.platform.LocalConfiguration.current.locales.toLanguageTags()
+
+    LaunchedEffect(loadedSettings?.appLanguage, systemLocalesKey) {
         val lang = loadedSettings?.appLanguage ?: return@LaunchedEffect
         com.ytmrs.android.theme.StringsEs.setLanguage(lang)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
@@ -218,18 +220,22 @@ fun YtmApp(
         }
     }
 
-    LaunchedEffect(settings.appLanguage, settings.countryCode) {
+    LaunchedEffect(settings.appLanguage, settings.countryCode, systemLocalesKey) {
+        val activeLocale = androidx.core.os.LocaleListCompat.getAdjustedDefault()[0] ?: java.util.Locale.getDefault()
         val effectiveHl = if (settings.appLanguage == "system" || settings.appLanguage.isBlank()) {
-            java.util.Locale.getDefault().language.lowercase().takeIf { it.isNotBlank() } ?: "es"
+            com.ytmrs.android.theme.StringsEs.resolveSystemLanguage()
         } else {
             settings.appLanguage.lowercase()
         }
+        val effectiveGl = settings.countryCode.takeIf { it.isNotBlank() }
+            ?: activeLocale?.country?.takeIf { it.length == 2 }?.uppercase()
+            ?: "US"
         val prevHl = com.ytmrs.android.network.YtmApi.overrideHl
         val prevGl = com.ytmrs.android.network.YtmApi.overrideGl
         com.ytmrs.android.network.YtmApi.overrideHl = effectiveHl
-        com.ytmrs.android.network.YtmApi.overrideGl = settings.countryCode
-        exploreViewModel.refreshIfCountryChanged(settings.countryCode)
-        if ((prevHl != null && prevHl != effectiveHl) || (prevGl != null && prevGl != settings.countryCode)) {
+        com.ytmrs.android.network.YtmApi.overrideGl = effectiveGl
+        exploreViewModel.refreshIfCountryChanged(effectiveGl)
+        if ((prevHl != null && prevHl != effectiveHl) || (prevGl != null && prevGl != effectiveGl)) {
             homeViewModel.loadHome()
         }
     }

@@ -622,7 +622,9 @@ fun SettingsScreen(
                                 "ru" to "Русский",
                                 "it" to "Italiano",
                             )
+                            val sysCountry = java.util.Locale.getDefault().country.ifBlank { "US" }
                             val countryOptions = listOf(
+                                "" to androidx.compose.ui.res.stringResource(R.string.settings_language_system, sysCountry),
                                 "CO" to "${androidx.compose.ui.res.stringResource(R.string.country_co)} (CO)",
                                 "US" to "${androidx.compose.ui.res.stringResource(R.string.country_us)} (US)",
                                 "ES" to "${androidx.compose.ui.res.stringResource(R.string.country_es)} (ES)",
@@ -645,7 +647,7 @@ fun SettingsScreen(
                                     options = appLangOptions,
                                     onSelect = { code ->
                                         val resolvedHl = if (code == "system") {
-                                            java.util.Locale.getDefault().language.lowercase().takeIf { it.isNotBlank() } ?: "es"
+                                            com.ytmrs.android.theme.StringsEs.resolveSystemLanguage()
                                         } else {
                                             code
                                         }

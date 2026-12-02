@@ -459,26 +459,41 @@ object StringsEs {
         phase2Hint = "Prossimamente",
     )
 
-    private var currentCode by mutableStateOf("es")
-    private var current by mutableStateOf(ES)
+    private val SUPPORTED_LANGUAGES = setOf("en", "es", "de", "ja", "fr", "pt", "ru", "it")
+
+    fun resolveSystemLanguage(): String {
+        val locales = androidx.core.os.LocaleListCompat.getAdjustedDefault()
+        for (i in 0 until locales.size()) {
+            val lang = locales[i]?.language?.lowercase().orEmpty()
+            if (lang in SUPPORTED_LANGUAGES) return lang
+        }
+        val fallback = Locale.getDefault().language.lowercase()
+        return if (fallback in SUPPORTED_LANGUAGES) fallback else "en"
+    }
+
+    private fun bundleFor(code: String): AppLocaleBundle = when (code) {
+        "es" -> ES
+        "de" -> DE
+        "ja" -> JA
+        "fr" -> FR
+        "pt" -> PT
+        "ru" -> RU
+        "it" -> IT
+        else -> EN
+    }
+
+    private var currentCode by mutableStateOf(resolveSystemLanguage())
+    private var current by mutableStateOf(bundleFor(currentCode))
 
     fun setLanguage(code: String) {
         val resolved = if (code == "system" || code.isBlank()) {
-            Locale.getDefault().language.lowercase()
+            resolveSystemLanguage()
         } else {
-            code.lowercase()
+            val lower = code.lowercase()
+            if (lower in SUPPORTED_LANGUAGES) lower else "en"
         }
         currentCode = resolved
-        current = when (resolved) {
-            "en" -> EN
-            "de" -> DE
-            "ja" -> JA
-            "fr" -> FR
-            "pt" -> PT
-            "ru" -> RU
-            "it" -> IT
-            else -> ES
-        }
+        current = bundleFor(resolved)
     }
 
     val NAV_HOME get() = current.navHome

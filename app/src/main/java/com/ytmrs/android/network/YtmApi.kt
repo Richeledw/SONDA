@@ -561,7 +561,7 @@ class YtmApi {
         val tz = TimeZone.getDefault()
         val utcOffsetMin = tz.getOffset(System.currentTimeMillis()) / 60_000
         val locale = Locale.getDefault()
-        val hl = overrideHl?.takeIf { it.isNotBlank() } ?: locale.language.ifBlank { "es" }
+        val hl = overrideHl?.takeIf { it.isNotBlank() } ?: locale.language.ifBlank { "en" }
         val gl = overrideGl?.takeIf { it.isNotBlank() } ?: locale.country.ifBlank { "US" }
 
         val payload = JSONObject(body.toString()).apply {
