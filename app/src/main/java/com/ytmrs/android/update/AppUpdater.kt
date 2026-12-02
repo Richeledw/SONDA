@@ -1,7 +1,5 @@
 package com.ytmrs.android.update
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -11,10 +9,8 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
-import androidx.core.app.NotificationCompat
 import com.ytmrs.android.BuildConfig
 import com.ytmrs.android.MainActivity
-import com.ytmrs.android.R
 import com.ytmrs.android.network.SharedHttpClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,9 +58,7 @@ object AppUpdater {
     private const val UPDATES_DIR = "updates"
     private const val APK_FILE = "sonda-update.apk"
     private const val PREFS_UPDATE = "sonda_update_prefs"
-    private const val KEY_WHATS_NEW_VER = "whats_new_ver"
     private const val KEY_WHATS_NEW_NOTES = "whats_new_notes"
-    const val CHANNEL_UPDATE = "sonda_updates"
 
     private val _state = MutableStateFlow<UpdateUiState>(UpdateUiState.Idle)
     val state: StateFlow<UpdateUiState> = _state.asStateFlow()
@@ -291,19 +285,13 @@ object AppUpdater {
         }
     }
 
-    fun markWhatsNewPending(context: Context) {
-        context.applicationContext.getSharedPreferences(PREFS_UPDATE, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_WHATS_NEW_VER, BuildConfig.VERSION_NAME)
-            .apply()
-    }
-
-    fun consumeWhatsNew(context: Context): Pair<String, String>? {
+    fun consumeReleaseNotes(context: Context): String {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_UPDATE, Context.MODE_PRIVATE)
-        val ver = prefs.getString(KEY_WHATS_NEW_VER, null)?.takeIf { it.isNotBlank() } ?: return null
         val notes = prefs.getString(KEY_WHATS_NEW_NOTES, null).orEmpty()
-        prefs.edit().remove(KEY_WHATS_NEW_VER).remove(KEY_WHATS_NEW_NOTES).apply()
-        return ver to notes
+        if (notes.isNotEmpty()) {
+            prefs.edit().remove(KEY_WHATS_NEW_NOTES).apply()
+        }
+        return notes
     }
 
     fun cleanupTempUpdates(context: Context) {
@@ -362,48 +350,7 @@ class AppUpdateInstallerReceiver : BroadcastReceiver() {
         AppUpdater.cleanupTempUpdates(context)
         AppUpdater.onInstallResult(status, msg)
         if (status == PackageInstaller.STATUS_SUCCESS) {
-            AppUpdater.markWhatsNewPending(context)
             AppUpdater.relaunchApp(context)
         }
-    }
-}
-
-class PackageReplacedReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-        AppUpdater.cleanupTempUpdates(context)
-        AppUpdater.markWhatsNewPending(context)
-        showUpdatedNotification(context)
-    }
-
-    private fun showUpdatedNotification(context: Context) {
-        val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            nm.createNotificationChannel(
-                NotificationChannel(
-                    AppUpdater.CHANNEL_UPDATE,
-                    "Actualizaciones de SONDA",
-                    NotificationManager.IMPORTANCE_HIGH,
-                )
-            )
-        }
-        val openIntent = Intent(context, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        }
-        val pi = PendingIntent.getActivity(
-            context,
-            901,
-            openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val ver = BuildConfig.VERSION_NAME
-        val notif = NotificationCompat.Builder(context, AppUpdater.CHANNEL_UPDATE)
-            .setSmallIcon(R.drawable.ic_stat_sonda)
-            .setContentTitle("SONDA se actualizó a la versión $ver")
-            .setContentText("Toca para abrir.")
-            .setAutoCancel(true)
-            .setContentIntent(pi)
-            .build()
-        runCatching { nm.notify(901, notif) }
     }
 }

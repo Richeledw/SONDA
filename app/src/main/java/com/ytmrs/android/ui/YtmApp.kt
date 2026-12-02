@@ -155,8 +155,20 @@ fun YtmApp(
         }
     }
 
-    LaunchedEffect(Unit) {
-        whatsNewRelease = com.ytmrs.android.update.AppUpdater.consumeWhatsNew(context)
+    var checkedWhatsNew by remember { mutableStateOf(false) }
+    LaunchedEffect(loadedSettings) {
+        val loaded = loadedSettings ?: return@LaunchedEffect
+        if (checkedWhatsNew) return@LaunchedEffect
+        checkedWhatsNew = true
+        val currentCode = com.ytmrs.android.BuildConfig.VERSION_CODE
+        if (loaded.lastSeenVersionCode < currentCode) {
+            val shouldShow = loaded.lastSeenVersionCode > 0 || loaded.hasSeenOnboarding
+            settingsStore.update { it.copy(lastSeenVersionCode = currentCode) }
+            if (shouldShow) {
+                val notes = com.ytmrs.android.update.AppUpdater.consumeReleaseNotes(context)
+                whatsNewRelease = com.ytmrs.android.BuildConfig.VERSION_NAME to notes
+            }
+        }
     }
 
     LaunchedEffect(loadedSettings?.notifyUpdates) {
@@ -1199,9 +1211,6 @@ fun YtmApp(
 
             val availableUpdate = updateState as? com.ytmrs.android.update.UpdateUiState.Available
             if (availableUpdate != null && !dismissedUpdateDialog && settings.notifyUpdates && settingsSection != SettingsSection.ABOUT) {
-                LaunchedEffect(availableUpdate.release.versionCode) {
-                    ensureNotificationPermission()
-                }
                 androidx.compose.material3.AlertDialog(
                     onDismissRequest = { dismissedUpdateDialog = true },
                     containerColor = YtmColors.Menu,

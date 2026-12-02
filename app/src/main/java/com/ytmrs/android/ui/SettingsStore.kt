@@ -63,6 +63,7 @@ data class AppSettings(
     val localProfileName: String? = null,
     val localProfilePhotoPath: String? = null,
     val hasSeenOnboarding: Boolean = false,
+    val lastSeenVersionCode: Int = 0,
 )
 
 class SettingsStore(private val context: Context) {
@@ -106,6 +107,7 @@ class SettingsStore(private val context: Context) {
         private val KEY_LOCAL_PROFILE_NAME = stringPreferencesKey("local_profile_name")
         private val KEY_LOCAL_PROFILE_PHOTO = stringPreferencesKey("local_profile_photo")
         private val KEY_HAS_SEEN_ONBOARDING = booleanPreferencesKey("has_seen_onboarding")
+        private val KEY_LAST_SEEN_VERSION_CODE = androidx.datastore.preferences.core.intPreferencesKey("last_seen_version_code")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { p ->
@@ -143,6 +145,7 @@ class SettingsStore(private val context: Context) {
             localProfileName = p[KEY_LOCAL_PROFILE_NAME]?.takeIf { it.isNotBlank() },
             localProfilePhotoPath = p[KEY_LOCAL_PROFILE_PHOTO]?.takeIf { it.isNotBlank() },
             hasSeenOnboarding = p[KEY_HAS_SEEN_ONBOARDING] ?: false,
+            lastSeenVersionCode = p[KEY_LAST_SEEN_VERSION_CODE] ?: 0,
         )
     }
 
@@ -182,6 +185,7 @@ class SettingsStore(private val context: Context) {
                 localProfileName = p[KEY_LOCAL_PROFILE_NAME]?.takeIf { it.isNotBlank() },
                 localProfilePhotoPath = p[KEY_LOCAL_PROFILE_PHOTO]?.takeIf { it.isNotBlank() },
                 hasSeenOnboarding = p[KEY_HAS_SEEN_ONBOARDING] ?: false,
+                lastSeenVersionCode = p[KEY_LAST_SEEN_VERSION_CODE] ?: 0,
             )
             val next = transform(current)
             p[KEY_OPUS] = next.preferOpus
@@ -215,6 +219,7 @@ class SettingsStore(private val context: Context) {
             p[KEY_START_TAB] = next.startTab
             p[KEY_NOTIFY_UPDATES] = next.notifyUpdates
             p[KEY_HAS_SEEN_ONBOARDING] = next.hasSeenOnboarding
+            p[KEY_LAST_SEEN_VERSION_CODE] = next.lastSeenVersionCode
             if (next.localProfileName.isNullOrBlank()) {
                 p.remove(KEY_LOCAL_PROFILE_NAME)
             } else {
