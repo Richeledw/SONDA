@@ -19,7 +19,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ytmrs.android.R
+import com.ytmrs.android.theme.StringsEs
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -367,8 +369,9 @@ fun WelcomeScreen(
                     }
 
                     // Contenido inferior (título palabra por palabra + campo nombre + botón Siguiente)
-                    val titleWords = remember {
-                        listOf("Millones", "de", "canciones,", "en", "streaming", "en", "SONDA")
+                    val welcomeTitle = stringResource(R.string.welcome_title)
+                    val titleWords = remember(welcomeTitle) {
+                        welcomeTitle.split(' ').filter { it.isNotBlank() }
                     }
                     val formCascade by animateFloatAsState(
                         targetValue = if (showForm) 1f else 0f,
@@ -420,7 +423,7 @@ fun WelcomeScreen(
                             },
                         ) {
                             Text(
-                                text = "¿Cómo quieres que te llamemos?",
+                                text = stringResource(R.string.welcome_name_prompt),
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 15.sp,
@@ -440,7 +443,7 @@ fun WelcomeScreen(
                             ) {
                                 if (name.isEmpty()) {
                                     Text(
-                                        text = "Tu nombre",
+                                        text = stringResource(R.string.welcome_name_hint),
                                         fontFamily = YtmFonts.Inter,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 17.sp,
@@ -471,9 +474,9 @@ fun WelcomeScreen(
 
                             Spacer(Modifier.height(10.dp))
                             val helperText = if (jamActive) {
-                                "Tus amigos lo ven cuando usas Jam. Puedes cambiarlo más tarde en Ajustes."
+                                stringResource(R.string.welcome_name_helper_jam)
                             } else {
-                                "Puedes cambiarlo más tarde en Ajustes."
+                                stringResource(R.string.welcome_name_helper)
                             }
                             Text(
                                 text = helperText,
@@ -497,7 +500,7 @@ fun WelcomeScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = "Siguiente",
+                                    text = stringResource(R.string.welcome_next),
                                     fontFamily = YtmFonts.Inter,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 15.sp,
@@ -528,7 +531,7 @@ fun WelcomeScreen(
 
                     Spacer(Modifier.height(26.dp))
                     Text(
-                        text = "Conecta tu cuenta\nde YouTube",
+                        text = stringResource(R.string.welcome_connect_title),
                         fontFamily = YtmFonts.Inter,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 32.sp,
@@ -537,7 +540,7 @@ fun WelcomeScreen(
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        text = "Trae contigo tu biblioteca, listas y mixes, y empieza una sesión de Jam con tus amigos.",
+                        text = stringResource(R.string.welcome_connect_desc),
                         fontFamily = YtmFonts.Inter,
                         fontSize = 15.sp,
                         lineHeight = 21.sp,
@@ -567,7 +570,7 @@ fun WelcomeScreen(
                             GoogleGIcon(modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(10.dp))
                             Text(
-                                text = "Iniciar sesión con Google",
+                                text = StringsEs.SIGN_IN_GOOGLE,
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp,
@@ -592,7 +595,7 @@ fun WelcomeScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "Omitir inicio de sesión",
+                            text = stringResource(R.string.welcome_skip_signin),
                             fontFamily = YtmFonts.Inter,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,

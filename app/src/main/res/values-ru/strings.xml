@@ -122,4 +122,13 @@
     <string name="country_fr">Франция</string>
     <string name="country_it">Италия</string>
     <string name="country_jp">Япония</string>
+    <string name="welcome_title">Миллионы треков в потоке на SONDA</string>
+    <string name="welcome_name_prompt">Как к вам обращаться?</string>
+    <string name="welcome_name_hint">Ваше имя</string>
+    <string name="welcome_name_helper_jam">Друзья видят его в Jam. Имя можно изменить позже в настройках.</string>
+    <string name="welcome_name_helper">Имя можно изменить позже в настройках.</string>
+    <string name="welcome_next">Далее</string>
+    <string name="welcome_connect_title">Подключите аккаунт\nYouTube</string>
+    <string name="welcome_connect_desc">Перенесите библиотеку, плейлисты и миксы и запускайте Jam-сессии с друзьями.</string>
+    <string name="welcome_skip_signin">Пропустить вход</string>
 </resources>

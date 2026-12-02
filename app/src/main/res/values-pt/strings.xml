@@ -122,4 +122,13 @@
     <string name="country_fr">França</string>
     <string name="country_it">Itália</string>
     <string name="country_jp">Japão</string>
+    <string name="welcome_title">Milhões de músicas em streaming no SONDA</string>
+    <string name="welcome_name_prompt">Como você quer ser chamado?</string>
+    <string name="welcome_name_hint">Seu nome</string>
+    <string name="welcome_name_helper_jam">Seus amigos veem isso ao usar o Jam. Você pode alterar depois em Configurações.</string>
+    <string name="welcome_name_helper">Você pode alterar depois em Configurações.</string>
+    <string name="welcome_next">Avançar</string>
+    <string name="welcome_connect_title">Conecte sua conta\ndo YouTube</string>
+    <string name="welcome_connect_desc">Traga sua biblioteca, playlists e mixes e comece uma sessão Jam com seus amigos.</string>
+    <string name="welcome_skip_signin">Pular login</string>
 </resources>

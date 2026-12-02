@@ -122,4 +122,13 @@
     <string name="country_fr">フランス</string>
     <string name="country_it">イタリア</string>
     <string name="country_jp">日本</string>
+    <string name="welcome_title">何百万もの曲を SONDA でストリーミング</string>
+    <string name="welcome_name_prompt">お名前を教えてください</string>
+    <string name="welcome_name_hint">あなたの名前</string>
+    <string name="welcome_name_helper_jam">Jam の利用中に友達に表示されます。後から設定で変更できます。</string>
+    <string name="welcome_name_helper">後から設定で変更できます。</string>
+    <string name="welcome_next">次へ</string>
+    <string name="welcome_connect_title">YouTube アカウントを\n連携</string>
+    <string name="welcome_connect_desc">ライブラリ、プレイリスト、ミックスを引き継いで、友達と Jam セッションを始めましょう。</string>
+    <string name="welcome_skip_signin">ログインをスキップ</string>
 </resources>
