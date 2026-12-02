@@ -60,7 +60,7 @@ fun setUserAppLanguage(context: Context, code: String) {
 fun localizedContext(context: Context): Context {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return context
     val lang = effectiveAppLanguage(context)
-    val locale = Locale.forLanguageTags(lang)
+    val locale = LocaleListCompat.forLanguageTags(lang)[0] ?: Locale(lang)
     val config = Configuration(context.resources.configuration)
     config.setLocale(locale)
     return context.createConfigurationContext(config)

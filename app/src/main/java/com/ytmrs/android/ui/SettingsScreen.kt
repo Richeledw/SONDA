@@ -95,6 +95,7 @@ fun SettingsScreen(
 ) {
     var query by remember { mutableStateOf("") }
     val accent = LocalYtmAccent.current
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     Column(
         modifier = modifier
