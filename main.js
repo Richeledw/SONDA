@@ -14,24 +14,6 @@
     sizeMb: "5.5",
     fileName: "SONDA-1.0.1.apk",
   };
-  let desktopState = {
-    version: "0.4.0",
-    winUrl: "https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.0/sonda-setup-0.4.0.exe",
-    portableUrl: "https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.0/sonda-portable-0.4.0.zip",
-    releasesUrl: "https://github.com/Richeledw/SONDA/releases",
-    winSizeMb: "13.9",
-  };
-
-  function detectClientOS() {
-    const ua = (navigator.userAgent || "").toLowerCase();
-    const plat = (navigator.userAgentData?.platform || navigator.platform || "").toLowerCase();
-    if (/android/.test(ua)) return "android";
-    if (/win/.test(plat) || /windows/.test(ua)) return "windows";
-    if (/mac/.test(plat) || /macintosh|mac os/.test(ua)) return "macos";
-    if (/linux|x11/.test(plat) || /linux/.test(ua)) return "linux";
-    return "windows";
-  }
-  const clientOS = detectClientOS();
 
   const COUNTRY_TO_LANG = {
     ES: "es", MX: "es", CO: "es", AR: "es", CL: "es", PE: "es", VE: "es",
@@ -60,61 +42,19 @@
     const dlVerMeta = $("#dl-ver-meta");
     const dlApkBtn = $("#dl-apk-btn");
     const dlApkSize = $("#dl-apk-size");
-    const dlApkBadge = $("#dl-apk-badge");
-    const heroPcBtn = $("#hero-dl-pc-btn");
-    const dlPcBtn = $("#dl-pc-btn");
-    const dlPcSize = $("#dl-pc-size");
-    const dlPcBadge = $("#dl-pc-badge");
-    const dlPlatformApk = $("#dl-platform-apk");
-    const dlPlatformPc = $("#dl-platform-pc");
-
     if (heroVer && dict.hero_ver_tpl) {
       heroVer.textContent = dict.hero_ver_tpl.replace("{tag}", releaseState.tag);
     }
     if (dlVerMeta && dict.dl_ver_tpl) {
       dlVerMeta.textContent = dict.dl_ver_tpl
         .replace("{tag}", releaseState.tag)
-        .replace("{size}", releaseState.sizeMb)
-        .replace("{pcVer}", `v${desktopState.version}`);
+        .replace("{size}", releaseState.sizeMb);
     }
     if (dlApkBtn && dict.dl_btn_tpl) {
       dlApkBtn.textContent = dict.dl_btn_tpl.replace("{file}", releaseState.fileName);
     }
     if (dlApkSize && dict.dl_apk_size_tpl) {
       dlApkSize.textContent = dict.dl_apk_size_tpl.replace("{size}", releaseState.sizeMb);
-    }
-    if (dlApkBadge) dlApkBadge.textContent = releaseState.tag;
-    if (dlPcBadge) dlPcBadge.textContent = `v${desktopState.version}`;
-
-    const isWin = clientOS === "windows" || clientOS === "android";
-    const pcTargetUrl = isWin ? desktopState.winUrl : desktopState.releasesUrl;
-    const pcHeroLabel = isWin
-      ? (dict.hero_dl_pc_win || "Descargar para Windows")
-      : (dict.hero_dl_pc_other || "Descargar para Linux / macOS");
-    const pcDlLabel = isWin
-      ? (dict.dl_pc_win_btn || "Descargar para Windows (.exe)")
-      : (dict.dl_pc_other_btn || "Descargar para Linux / macOS");
-
-    if (heroPcBtn) {
-      heroPcBtn.href = pcTargetUrl;
-      const span = $("span", heroPcBtn);
-      if (span) span.textContent = pcHeroLabel;
-    }
-    if (dlPcBtn) {
-      dlPcBtn.href = pcTargetUrl;
-      dlPcBtn.textContent = pcDlLabel;
-    }
-    if (dlPlatformPc) {
-      dlPlatformPc.href = pcTargetUrl;
-      dlPlatformPc.classList.toggle("is-yours", clientOS !== "android");
-    }
-    if (dlPlatformApk) {
-      dlPlatformApk.classList.toggle("is-yours", clientOS === "android");
-    }
-    if (dlPcSize) {
-      dlPcSize.textContent = isWin
-        ? `Windows x64 · ${desktopState.winSizeMb} MB`
-        : "Linux · macOS · GitHub Releases";
     }
   }
 
@@ -429,30 +369,15 @@
     });
   });
 
-  /* ---------------- showcase tabs & mobile/desktop mode ---------------- */
-  const modeBtns = $$(".showcase__mode button");
-  const tabSets = $$(".showcase__tabs");
+  /* ---------------- showcase tabs ---------------- */
   const tabBtns = $$(".showcase__tabs button");
   const panels = $$(".showcase__frame img");
-
-  function activateShowcasePanel(idx) {
-    tabBtns.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === idx)));
-    panels.forEach((p) => p.classList.toggle("is-on", p.dataset.panel === idx));
-  }
-
-  modeBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const mode = btn.dataset.mode;
-      modeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-      tabSets.forEach((ts) => { ts.hidden = ts.dataset.tabset !== mode; });
-      const activeSet = tabSets.find((ts) => ts.dataset.tabset === mode);
-      const firstBtn = activeSet ? $("button", activeSet) : null;
-      if (firstBtn) activateShowcasePanel(firstBtn.dataset.tab);
-    });
-  });
-
   tabBtns.forEach((btn) => {
-    btn.addEventListener("click", () => activateShowcasePanel(btn.dataset.tab));
+    btn.addEventListener("click", () => {
+      const idx = btn.dataset.tab;
+      tabBtns.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+      panels.forEach((p) => p.classList.toggle("is-on", p.dataset.panel === idx));
+    });
   });
 
   /* ---------------- animated beams SVG ---------------- */
@@ -490,7 +415,7 @@
   copyBuild?.addEventListener("click", async () => {
     const dict = dicts[activeLang] || dicts.es || {};
     try {
-      await navigator.clipboard.writeText("git clone https://github.com/Richeledw/SONDA.git\ncd SONDA/android && ./gradlew assembleRelease\ncd ../desktop && cargo build --release");
+      await navigator.clipboard.writeText("git clone https://github.com/Richeledw/SONDA.git\ncd SONDA && ./gradlew assembleRelease");
       copyBuild.textContent = dict.dl_copied || "¡Copiado!";
       setTimeout(() => { copyBuild.textContent = dict.dl_copy || "Copiar"; }, 2000);
     } catch {
@@ -498,7 +423,7 @@
     }
   });
 
-  /* ---------------- auto-actualización desde latest-android.json / latest-desktop.json + GitHub ---------------- */
+  /* ---------------- auto-actualización desde GitHub Releases + latest.json ---------------- */
   async function syncLatestRelease() {
     let tag = null;
     let apkUrl = null;
@@ -508,26 +433,13 @@
     let sha256 = null;
 
     try {
-      const resJson = await fetch("latest-android.json");
-      if (resJson.ok) {
-        const lj = await resJson.json();
-        if (lj.tagName) tag = lj.tagName;
-        if (lj.apkUrl) apkUrl = lj.apkUrl;
-        if (lj.size) sizeBytes = lj.size;
-        if (lj.sha256) sha256 = lj.sha256;
-      }
-    } catch {
-      /* fallback abajo */
-    }
-
-    try {
       const res = await fetch("https://api.github.com/repos/Richeledw/SONDA/releases/latest", {
         headers: { Accept: "application/vnd.github+json" },
       });
       if (res.ok) {
         const rel = await res.json();
-        if (rel.tag_name) tag = rel.tag_name;
-        if (rel.html_url) releaseUrl = rel.html_url;
+        tag = rel.tag_name;
+        releaseUrl = rel.html_url;
         const apk = (rel.assets || []).find((a) => /\.apk$/i.test(a.name));
         if (apk) {
           apkUrl = apk.browser_download_url;
@@ -539,66 +451,42 @@
         }
       }
     } catch {
-      /* mantener datos locales */
-    }
-
-    if (!tag) {
-      try {
-        const resFallback = await fetch("latest.json");
-        if (resFallback.ok) {
-          const lj = await resFallback.json();
-          if (lj.tagName) tag = lj.tagName;
-          if (lj.apkUrl) apkUrl = lj.apkUrl;
-          if (lj.size) sizeBytes = lj.size;
-          if (lj.sha256) sha256 = lj.sha256;
-        }
-      } catch {
-        /* mantener valores estáticos de respaldo */
-      }
-    }
-
-    if (tag) {
-      const sizeMb = sizeBytes ? (sizeBytes / (1024 * 1024)).toFixed(1) : "5.5";
-      const fileName = apkName || `SONDA-${tag.replace(/^v/, "")}.apk`;
-      releaseState = { tag, sizeMb, fileName };
-
-      const navVer = $("#nav-ver");
-      const heroChip = $("#hero-release-chip");
-      const heroBtn = $("#hero-dl-btn");
-      const dlApkBtn = $("#dl-apk-btn");
-      const dlPlatformApk = $("#dl-platform-apk");
-      const dlSha = $("#dl-sha");
-
-      if (navVer) navVer.textContent = tag;
-      if (heroChip && releaseUrl) heroChip.href = releaseUrl;
-      if (heroBtn && apkUrl) heroBtn.href = apkUrl;
-      if (dlApkBtn && apkUrl) dlApkBtn.href = apkUrl;
-      if (dlPlatformApk && apkUrl) dlPlatformApk.href = apkUrl;
-      if (dlSha && sha256) dlSha.textContent = sha256;
+      /* fallback abajo */
     }
 
     try {
-      const resDesk = await fetch("latest-desktop.json");
-      if (resDesk.ok) {
-        const dj = await resDesk.json();
-        const win = dj.platforms?.["windows-x64"] || {};
-        desktopState = {
-          version: dj.versionName || "0.4.0",
-          winUrl: win.url || desktopState.winUrl,
-          portableUrl: win.portableUrl || desktopState.portableUrl,
-          releasesUrl: desktopState.releasesUrl,
-          winSizeMb: win.size ? (win.size / (1024 * 1024)).toFixed(1) : desktopState.winSizeMb,
-        };
-        const pcExeLink = $("#dl-pc-exe-link");
-        const pcPortableLink = $("#dl-pc-portable-link");
-        const dlShaPc = $("#dl-sha-pc");
-        if (pcExeLink && desktopState.winUrl) pcExeLink.href = desktopState.winUrl;
-        if (pcPortableLink && desktopState.portableUrl) pcPortableLink.href = desktopState.portableUrl;
-        if (dlShaPc && win.sha256) dlShaPc.textContent = win.sha256;
+      const resJson = await fetch("https://raw.githubusercontent.com/Richeledw/SONDA/main/latest.json");
+      if (resJson.ok) {
+        const lj = await resJson.json();
+        if (!tag && lj.tagName) tag = lj.tagName;
+        if (!apkUrl && lj.apkUrl) apkUrl = lj.apkUrl;
+        if (!sizeBytes && lj.size) sizeBytes = lj.size;
+        if (!sha256 && lj.sha256) sha256 = lj.sha256;
       }
     } catch {
       /* mantener valores estáticos de respaldo */
     }
+
+    if (!tag) return;
+    const sizeMb = sizeBytes ? (sizeBytes / (1024 * 1024)).toFixed(1) : "5.3";
+    const fileName = apkName || `SONDA-${tag.replace(/^v/, "")}.apk`;
+    releaseState = { tag, sizeMb, fileName };
+
+    const navVer = $("#nav-ver");
+    const heroChip = $("#hero-release-chip");
+    const heroBtn = $("#hero-dl-btn");
+    const dlApkBtn = $("#dl-apk-btn");
+    const dlNotesBtn = $("#dl-notes-btn");
+    const dlPlatformApk = $("#dl-platform-apk");
+    const dlSha = $("#dl-sha");
+
+    if (navVer) navVer.textContent = tag;
+    if (heroChip && releaseUrl) heroChip.href = releaseUrl;
+    if (heroBtn && apkUrl) heroBtn.href = apkUrl;
+    if (dlApkBtn && apkUrl) dlApkBtn.href = apkUrl;
+    if (dlNotesBtn && releaseUrl) dlNotesBtn.href = releaseUrl;
+    if (dlPlatformApk && apkUrl) dlPlatformApk.href = apkUrl;
+    if (dlSha && sha256) dlSha.textContent = sha256;
 
     renderReleaseText(dicts[activeLang] || dicts.es || {});
   }

@@ -81,20 +81,12 @@
             </svg>
             <span data-i18n="hero_dl_btn">Descargar para Android</span>
           </a>
-          <a href="https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.0/sonda-setup-0.4.0.exe" class="btn btn--ghost btn--lg" id="hero-dl-pc-btn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2" y="3" width="20" height="14" rx="2"/>
-              <line x1="8" y1="21" x2="16" y2="21"/>
-              <line x1="12" y1="17" x2="12" y2="21"/>
-            </svg>
-            <span data-i18n="hero_dl_pc_win">Descargar para Windows</span>
-          </a>
           <a href="https://github.com/Richeledw/SONDA" target="_blank" rel="noopener noreferrer" class="btn btn--ghost btn--lg" data-i18n="hero_src_btn">
             Ver código fuente
           </a>
         </div>
 
-        <p class="hero__meta" data-i18n="hero_meta">Libre y código abierto · GPL-3.0 · Android 8.0+ · Windows · Linux · macOS</p>
+        <p class="hero__meta" data-i18n="hero_meta">Libre y código abierto · GPL-3.0 · Android 8.0+ sin necesidad de cuenta</p>
       </div>
 
       <div class="scrollframe" data-scrollframe>
@@ -102,7 +94,7 @@
           <div class="device" data-device>
             <div class="device__bar">
               <i></i><i></i><i></i>
-              <span>SONDA · Android 8.0+ · Windows · Linux · macOS</span>
+              <span>SONDA · Android 8.0+</span>
             </div>
             <img src="assets/img/sonda-showcase-4phones.webp" alt="Vistas de SONDA: Inicio, Reproductor con carátula, Letras karaoke y Jam" />
           </div>
@@ -137,7 +129,7 @@
     <section class="section" id="features" aria-labelledby="features-title">
       <div class="section__head">
         <p class="eyebrow" data-i18n="feat_eyebrow">Por dentro</p>
-        <h2 id="features-title" data-i18n="feat_title">Tu música en streaming, nativa.</h2>
+        <h2 id="features-title" data-i18n="feat_title">Todo lo que usas en YouTube Music, nativo.</h2>
         <p class="lede" data-i18n-html="feat_lede_html">
           Inspirado en <a href="https://github.com/grapedjuice/ytm-rs" target="_blank" rel="noopener noreferrer">ytm-rs</a> y construido desde cero para Android con gestos fluidos, bajo consumo de batería y audio sin interrupciones.
         </p>
@@ -265,7 +257,7 @@
       </div>
 
       <div class="themepick" role="radiogroup" aria-label="Estilo de letras">
-        <button type="button" role="radio" aria-checked="true" data-style="apple"><b>Aurora Glass</b><span>Desenfoque y enfoque suave</span></button>
+        <button type="button" role="radio" aria-checked="true" data-style="apple"><b>Apple Music</b><span>Desenfoque y enfoque suave</span></button>
         <button type="button" role="radio" aria-checked="false" data-style="glow"><b>Lyric Glow</b><span>Brillo neón cian</span></button>
         <button type="button" role="radio" aria-checked="false" data-style="burn"><b>Burn</b><span>Barrido cálido ámbar</span></button>
         <button type="button" role="radio" aria-checked="false" data-style="karaoke"><b>Karaoke</b><span>Contraste por opacidad</span></button>
@@ -285,12 +277,7 @@
       </div>
 
       <div class="showcase">
-        <div class="showcase__mode" role="group" aria-label="Plataforma">
-          <button type="button" aria-pressed="true" data-mode="mobile" data-i18n="gal_mode_mobile">SONDA Mobile</button>
-          <button type="button" aria-pressed="false" data-mode="desktop" data-i18n="gal_mode_desktop">SONDA Desktop (PC)</button>
-        </div>
-
-        <div class="showcase__tabs" role="tablist" aria-label="Capturas de SONDA Mobile" data-tabset="mobile">
+        <div class="showcase__tabs" role="tablist" aria-label="Capturas de SONDA">
           <button type="button" role="tab" aria-selected="true" data-tab="0" data-i18n="gal_tab0">Demo en vivo</button>
           <button type="button" role="tab" aria-selected="false" data-tab="1" data-i18n="gal_tab1">4 Vistas clave</button>
           <button type="button" role="tab" aria-selected="false" data-tab="2" data-i18n="gal_tab2">Inicio</button>
@@ -298,27 +285,12 @@
           <button type="button" role="tab" aria-selected="false" data-tab="4" data-i18n="gal_tab4">Biblioteca</button>
         </div>
 
-        <div class="showcase__tabs" role="tablist" aria-label="Capturas de SONDA Desktop" data-tabset="desktop" hidden>
-          <button type="button" role="tab" aria-selected="false" data-tab="5" data-i18n="gal_d_tab0">Inicio</button>
-          <button type="button" role="tab" aria-selected="false" data-tab="6" data-i18n="gal_d_tab1">Reproductor</button>
-          <button type="button" role="tab" aria-selected="false" data-tab="7" data-i18n="gal_d_tab2">Letras</button>
-          <button type="button" role="tab" aria-selected="false" data-tab="8" data-i18n="gal_d_tab3">Ecualizador</button>
-          <button type="button" role="tab" aria-selected="false" data-tab="9" data-i18n="gal_d_tab4">Sesiones Jam</button>
-          <button type="button" role="tab" aria-selected="false" data-tab="10" data-i18n="gal_d_tab5">Acerca de</button>
-        </div>
-
         <div class="showcase__frame">
           <img src="assets/img/navigation.gif" alt="Navegación en vivo en SONDA" class="is-on" data-panel="0" />
-          <img src="assets/img/sonda-showcase-4phones.webp" alt="Cuatro vistas principales de SONDA Mobile" data-panel="1" />
-          <img src="assets/img/01-home.png" alt="Pantalla Inicio de SONDA Mobile" data-panel="2" />
-          <img src="assets/img/05-explore.png" alt="Pantalla Explorar de SONDA Mobile" data-panel="3" />
-          <img src="assets/img/06-library.png" alt="Pantalla Biblioteca de SONDA Mobile" data-panel="4" />
-          <img src="assets/img/desktop/10_sonda_sidebar_white_logo.png" alt="Interfaz principal de SONDA Desktop" data-panel="5" loading="lazy" />
-          <img src="assets/img/desktop/04_sonda_playing.png" alt="Reproductor en curso de SONDA Desktop" data-panel="6" loading="lazy" />
-          <img src="assets/img/desktop/13_sonda_lyrics.png" alt="Letras sincronizadas en SONDA Desktop" data-panel="7" loading="lazy" />
-          <img src="assets/img/desktop/12_sonda_eq.png" alt="Ecualizador de SONDA Desktop" data-panel="8" loading="lazy" />
-          <img src="assets/img/desktop/01_sonda_jam.png" alt="Sesiones Jam en SONDA Desktop" data-panel="9" loading="lazy" />
-          <img src="assets/img/desktop/11_sonda_about_clean.png" alt="Acerca de SONDA Desktop" data-panel="10" loading="lazy" />
+          <img src="assets/img/sonda-showcase-4phones.webp" alt="Cuatro vistas principales de SONDA" data-panel="1" />
+          <img src="assets/img/01-home.png" alt="Pantalla Inicio de SONDA" data-panel="2" />
+          <img src="assets/img/05-explore.png" alt="Pantalla Explorar de SONDA" data-panel="3" />
+          <img src="assets/img/06-library.png" alt="Pantalla Biblioteca de SONDA" data-panel="4" />
         </div>
       </div>
     </section>
@@ -398,24 +370,15 @@
         <div class="dl__beam" aria-hidden="true"></div>
         <img src="assets/img/sonda-logo.png" alt="Logo de SONDA" class="dl__icon" style="border-radius: 22px;" />
         <h2 id="download-title" data-i18n="dl_title">Obtén SONDA</h2>
-        <p class="dl__ver" id="dl-ver-meta">Android v1.0.1 (~5.5 MB) · Desktop v0.4.0 (Windows · Linux · macOS)</p>
+        <p class="dl__ver" id="dl-ver-meta">v1.0.1 · Android 8.0+ (API 26–35) · ~5.5 MB</p>
 
         <div class="dl__cta">
           <a href="https://github.com/Richeledw/SONDA/releases/download/v1.0.1/SONDA-1.0.1.apk" class="btn btn--primary btn--lg" id="dl-apk-btn">
             Descargar SONDA-1.0.1.apk
           </a>
-          <a href="https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.0/sonda-setup-0.4.0.exe" class="btn btn--primary btn--lg" id="dl-pc-btn">
-            Descargar para Windows (.exe)
+          <a href="https://github.com/Richeledw/SONDA/releases/tag/v1.0.1" target="_blank" rel="noopener noreferrer" class="btn btn--ghost btn--lg" id="dl-notes-btn" data-i18n="dl_notes">
+            Notas de lanzamiento
           </a>
-          <a href="https://github.com/Richeledw/SONDA/releases" target="_blank" rel="noopener noreferrer" class="btn btn--ghost btn--lg" id="dl-notes-btn" data-i18n="dl_notes">
-            Todas las versiones
-          </a>
-        </div>
-
-        <div class="dl__pc-links">
-          <a href="https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.0/sonda-setup-0.4.0.exe" id="dl-pc-exe-link">Windows (.exe)</a>
-          <a href="https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.0/sonda-portable-0.4.0.zip" id="dl-pc-portable-link" data-i18n="dl_pc_portable">Windows Portable (.zip)</a>
-          <a href="https://github.com/Richeledw/SONDA/releases" target="_blank" rel="noopener noreferrer" data-i18n="dl_pc_all">Linux · macOS (Releases)</a>
         </div>
 
         <div class="platforms">
@@ -423,31 +386,28 @@
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.8 10.85 3.6 12.66 3.16 14.78h17.68c-.44-2.12-1.64-3.93-3.24-5.3zM8.5 12.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm7 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
             <b data-i18n="dl_apk_title">Android APK</b>
             <small id="dl-apk-size">Universal · 5.5 MB</small>
-            <span class="platform__badge platform__badge--live" id="dl-apk-badge">v1.0.1</span>
-          </a>
-          <a href="https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.0/sonda-setup-0.4.0.exe" class="platform" id="dl-platform-pc">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-            <b data-i18n="dl_pc_title">PC (Escritorio)</b>
-            <small id="dl-pc-size">Windows x64 · 14.0 MB</small>
-            <span class="platform__badge platform__badge--live" id="dl-pc-badge">v0.4.0</span>
           </a>
           <a href="https://github.com/Richeledw/SONDA" target="_blank" rel="noopener noreferrer" class="platform">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
             <b data-i18n="dl_repo_title">Repositorio</b>
-            <small data-i18n="dl_repo_sub">Kotlin + Rust (GPL-3.0)</small>
+            <small data-i18n="dl_repo_sub">Código fuente Kotlin</small>
           </a>
+          <div class="platform is-pending" aria-disabled="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <b data-i18n="dl_pc_title">PC (Escritorio)</b>
+            <small>Windows · Linux · macOS</small>
+            <span class="platform__badge" data-i18n="dl_pc_badge">Pendiente</span>
+          </div>
         </div>
 
         <div class="build">
           <div class="build__head">
-            <span data-i18n="dl_build_head">Compilar desde el código fuente (Android / Desktop)</span>
+            <span data-i18n="dl_build_head">Compilar desde el código fuente (JDK 17 + Android SDK)</span>
             <button class="copy" id="copy-build" type="button" data-i18n="dl_copy">Copiar</button>
           </div>
           <pre id="build-cmd"><span class="c-p">$ </span>git clone https://github.com/Richeledw/SONDA.git
-<span class="c-p">$ </span>cd SONDA/android &amp;&amp; ./gradlew assembleRelease
-<span class="c-p">$ </span>cd ../desktop &amp;&amp; cargo build --release</pre>
-          <p><span data-i18n="dl_sha_label">SHA-256 Android:</span> <code id="dl-sha">3345c040e4b18bfe7c5a5544e8522a0145b8696aec44c5a697a6e92a206ad900</code></p>
-          <p><span data-i18n="dl_sha_pc_label">SHA-256 Windows (.exe):</span> <code id="dl-sha-pc">4a11b1937ef05933130443e5ab116faaa289dcd8ccc446ee8021374f15c259d2</code></p>
+<span class="c-p">$ </span>cd SONDA &amp;&amp; ./gradlew assembleRelease</pre>
+          <p><span data-i18n="dl_sha_label">SHA-256 oficial:</span> <code id="dl-sha">3345c040e4b18bfe7c5a5544e8522a0145b8696aec44c5a697a6e92a206ad900</code></p>
         </div>
       </div>
     </section>
@@ -494,7 +454,7 @@
         <img src="assets/img/sonda-logo.png" alt="Logo SONDA" width="32" height="32" style="border-radius: 8px;" />
         <div>
           <b>SONDA</b>
-          <span data-i18n="footer_sub">Cliente nativo de música para Android y PC</span>
+          <span data-i18n="footer_sub">Cliente nativo de música para Android</span>
         </div>
       </div>
 
