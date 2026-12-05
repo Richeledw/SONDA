@@ -1,0 +1,9 @@
+{
+  "tagName": "v1.0.1",
+  "versionName": "1.0.1",
+  "versionCode": 5,
+  "apkUrl": "https://github.com/Richeledw/SONDA/releases/download/v1.0.1/SONDA-1.0.1.apk",
+  "size": 5796665,
+  "sha256": "9f6bae1c7782f646b7d5054f799f4de437c1394be61297b755a69956faf3f982",
+  "notes": "SONDA v1.0.1 — Localización completa en 8 idiomas\n\n• Traducción integral del 100 % de la interfaz (Inicio, Explorar, Búsqueda, Biblioteca, Jam, Reproductor, Ajustes, notificaciones y diálogos) a English, Español, Deutsch, 日本語, Français, Português, Русский e Italiano.\n• Detección automática del idioma del dispositivo desde el primer inicio con respaldo universal en inglés para idiomas no soportados.\n• Sincronización de pestañas, filtros de búsqueda, menú de perfil, ecualizador y mensajes de error al idioma seleccionado al instante."
+}
