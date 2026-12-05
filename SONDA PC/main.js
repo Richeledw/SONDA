@@ -5,6 +5,58 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  /* ---------------- detección automática de idioma (navegador + GeoIP) ---------------- */
+  const dicts = window.SONDA_PC_I18N || {};
+  let activeLang = "en";
+  const COUNTRY_TO_LANG = {
+    ES: "es", MX: "es", CO: "es", AR: "es", CL: "es", PE: "es", VE: "es",
+    EC: "es", GT: "es", CU: "es", BO: "es", DO: "es", HN: "es", PY: "es",
+    SV: "es", NI: "es", CR: "es", PA: "es", UY: "es", PR: "es", GQ: "es",
+    BR: "pt", PT: "pt", AO: "pt", MZ: "pt", CV: "pt", GW: "pt", ST: "pt", TL: "pt",
+    FR: "fr", BE: "fr", MC: "fr", LU: "fr", SN: "fr", CI: "fr", CM: "fr",
+    DE: "de", AT: "de", CH: "de", LI: "de",
+  };
+  function detectBrowserLang() {
+    const prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"];
+    for (const raw of prefs) {
+      const code = String(raw).toLowerCase().split("-")[0];
+      if (dicts[code]) return code;
+    }
+    return "en";
+  }
+  function applyLanguage(lang) {
+    const dict = dicts[lang] || dicts.en;
+    if (!dict) return;
+    activeLang = lang;
+    document.documentElement.lang = lang;
+    if (dict.page_title) document.title = dict.page_title;
+    $$("[data-i18n]").forEach((el) => {
+      const k = el.getAttribute("data-i18n");
+      if (dict[k] !== undefined) el.textContent = dict[k];
+    });
+    $$("[data-i18n-html]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-html");
+      if (dict[k] !== undefined) el.innerHTML = dict[k];
+    });
+    $$(".hero__title .kw").forEach((w) => w.style.setProperty("--p", "1.2"));
+  }
+  (async function detectRegionAndApply() {
+    applyLanguage(detectBrowserLang());
+    try {
+      const ctrl = new AbortController();
+      setTimeout(() => ctrl.abort(), 2000);
+      const res = await fetch("https://api.country.is/", { signal: ctrl.signal });
+      if (res.ok) {
+        const data = await res.json();
+        const cc = String(data.country || "").toUpperCase();
+        if (cc) {
+          const regionLang = COUNTRY_TO_LANG[cc] || "en";
+          if (dicts[regionLang] && regionLang !== activeLang) applyLanguage(regionLang);
+        }
+      }
+    } catch {}
+  })();
   // Scripts are running: the page may use its animated starting states (the stylesheet only dims the headline under .js).
   document.documentElement.classList.remove("no-js");
   document.documentElement.classList.add("js");
@@ -575,7 +627,6 @@ void main(){
   const ua = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent;
   const os = /iPhone|iPad|Android/i.test(navigator.userAgent) ? null : /mac/i.test(ua) ? "macos" : /win/i.test(ua) ? "windows" : /linux|x11/i.test(ua) ? "linux" : null;
   if (os === "windows") {
-    $$("[data-os-label]").forEach((el) => (el.textContent = "Download for Windows"));
     $$(`[data-os="windows"]`).forEach((el) => el.classList.add("is-yours"));
   }
   // The last release we saw (tag and date) is shown at once; with nothing saved the version, date and

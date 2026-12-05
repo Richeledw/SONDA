@@ -103,12 +103,12 @@
     <span>SONDA</span>
   </a>
   <nav class="nav__links" aria-label="Sections">
-    <a href="#features">Features</a>
-    <a href="#lyrics">Lyrics</a>
-    <a href="#themes">Themes</a>
-    <a href="#engine">Under the hood</a>
-    <a href="#faq">FAQ</a>
-    <a href="../">Android</a>
+    <a href="#features" data-i18n="nav_features">Features</a>
+    <a href="#lyrics" data-i18n="nav_lyrics">Lyrics</a>
+    <a href="#themes" data-i18n="nav_themes">Themes</a>
+    <a href="#engine" data-i18n="nav_engine">Under the hood</a>
+    <a href="#faq" data-i18n="nav_faq">FAQ</a>
+    <a href="../" data-i18n="nav_android">Android</a>
   </nav>
   <div class="nav__actions">
     <a class="gh-pill" href="https://github.com/Richeledw/SONDA" target="_blank" rel="noopener noreferrer" aria-label="SONDA on GitHub">
@@ -116,7 +116,7 @@
       <span class="gh-pill__label">GitHub</span>
       <span class="gh-pill__count" data-stars></span>
     </a>
-    <a class="btn btn--sm btn--primary" href="#download">Download</a>
+    <a class="btn btn--sm btn--primary" href="#download" data-i18n="nav_download">Download</a>
   </div>
 </header>
 
@@ -131,29 +131,29 @@
       <span class="chip__dot"></span>
       <span data-version></span> is out
       <span class="chip__sep"></span>
-      <span class="chip__more">Release notes →</span>
+      <span class="chip__more" data-i18n="hero_more">Release notes →</span>
     </a>
-    <h1 class="hero__title karaoke" id="hero-title">
-      <span class="kline"><span class="kw">YouTube</span> <span class="kw">Music,</span></span>
+    <h1 class="hero__title karaoke" id="hero-title" data-i18n-html="hero_title_html">
+      <span class="kline"><span class="kw">Your</span> <span class="kw">music</span> <span class="kw">on</span> <span class="kw">desktop,</span></span>
       <span class="kline"><span class="kw">without</span> <span class="kw">the</span> <span class="kw">browser.</span></span>
     </h1>
-    <p class="hero__sub">
-      ytm-rs is a native YouTube Music app for Windows, macOS and Linux, written in Rust. Word-by-word synced lyrics, romanization and 30 themes in a 14&nbsp;MB download that draws nothing at all when you aren't looking.
+    <p class="hero__sub" data-i18n="hero_sub">
+      A fast, native music desktop app written in Rust. Real-time synced lyrics, dynamic themes, equalizer and Jam sessions in ~14&nbsp;MB with no Electron.
     </p>
     <div class="hero__cta">
       <a class="btn btn--primary btn--lg" href="#download" data-dl>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3v11.17l4.59-4.58L18 11l-6 6-6-6 1.41-1.41L11 14.17V3zM5 19h14v2H5z"/></svg>
-        <span data-os-label>Download</span>
+        <span data-os-label data-i18n="hero_dl_win">Download for Windows</span>
       </a>
-      <a class="btn btn--ghost btn--lg" href="https://github.com/grapedjuice/ytm-rs" rel="noopener">View source</a>
+      <a class="btn btn--ghost btn--lg" href="https://github.com/Richeledw/SONDA" target="_blank" rel="noopener noreferrer" data-i18n="hero_src">View source</a>
     </div>
-    <p class="hero__meta">Free and open source · GPL-3.0 · No account needed to listen</p>
+    <p class="hero__meta" data-i18n="hero_meta">Free and open source · GPL-3.0 · No account needed to listen</p>
   </div>
 
   <div class="scrollframe" data-scrollframe>
     <div class="scrollframe__stage">
       <figure class="device" data-device>
-        <div class="device__bar" aria-hidden="true"><i></i><i></i><i></i><span>ytm-rs</span></div>
+        <div class="device__bar" aria-hidden="true"><i></i><i></i><i></i><span>SONDA Desktop</span></div>
         <img src="img/app/now-playing-1600.webp" srcset="img/app/now-playing-800.webp 800w, img/app/now-playing-1600.webp 1600w" sizes="(max-width: 1100px) 100vw, 1100px" width="1600" height="881" alt="ytm-rs now playing BIRDS OF A FEATHER by Billie Eilish, with word-by-word synced lyrics over an animated album-art background" fetchpriority="high">
       </figure>
     </div>
@@ -163,10 +163,10 @@
 <!-- ============ STATS ============ -->
 <section class="stats" aria-label="By the numbers">
   <div class="stats__grid">
-    <div class="stat"><span class="stat__num"><b data-tick="14">14</b><small>MB</small></span><span class="stat__label">download</span></div>
-    <div class="stat"><span class="stat__num"><b data-tick="130" data-prefix="~">~130</b><small>MB</small></span><span class="stat__label">memory while playing</span></div>
-    <div class="stat"><span class="stat__num"><b data-tick="0">0</b><small>fps</small></span><span class="stat__label">drawn when idle</span></div>
-    <div class="stat"><span class="stat__num"><b data-tick="27">27</b></span><span class="stat__label">community themes</span></div>
+    <div class="stat"><span class="stat__num"><b data-tick="14">14</b><small>MB</small></span><span class="stat__label" data-i18n="stat_dl">download</span></div>
+    <div class="stat"><span class="stat__num"><b data-tick="130" data-prefix="~">~130</b><small>MB</small></span><span class="stat__label" data-i18n="stat_ram">memory while playing</span></div>
+    <div class="stat"><span class="stat__num"><b data-tick="0">0</b><small>fps</small></span><span class="stat__label" data-i18n="stat_idle">drawn when idle</span></div>
+    <div class="stat"><span class="stat__num"><b data-tick="27">27</b></span><span class="stat__label" data-i18n="stat_themes">community themes</span></div>
   </div>
   <p class="stats__note">Measured with v0.3.0 on Windows 11: private memory with a song playing, and frames drawn with the window idle.</p>
 </section>
@@ -174,9 +174,9 @@
 <!-- ============ FEATURES ============ -->
 <section class="section" id="features" aria-labelledby="features-title">
   <div class="section__head">
-    <p class="eyebrow">Features</p>
-    <h2 id="features-title">Everything you use YouTube Music for.</h2>
-    <p class="lede">Your feed, your library and your playlists, in a small native app that stays out of the way.</p>
+    <p class="eyebrow" data-i18n="feat_eyebrow">Features</p>
+    <h2 id="features-title" data-i18n="feat_title">Everything you need, native.</h2>
+    <p class="lede" data-i18n="feat_lede">Your feed, your library and your playlists, in a small native app that stays out of the way.</p>
   </div>
 
   <div class="bento">
@@ -295,9 +295,9 @@
 <!-- ============ LYRICS DEMO ============ -->
 <section class="section lyrics" id="lyrics" aria-labelledby="lyrics-title">
   <div class="section__head">
-    <p class="eyebrow">Synced lyrics</p>
-    <h2 id="lyrics-title">Lyrics that keep up with you.</h2>
-    <p class="lede">Words fill in as they're sung, the way the Better Lyrics extension draws them. Try it below with six of the app's lyric styles, using the same numbers as its theme presets.</p>
+    <p class="eyebrow" data-i18n="lyr_eyebrow">Synced lyrics</p>
+    <h2 id="lyrics-title" data-i18n="lyr_title">Lyrics that keep up with you.</h2>
+    <p class="lede" data-i18n="lyr_lede">Words fill in as they're sung with live translation and customizable visual styles.</p>
   </div>
 
   <div class="player" data-player data-theme="classic">
@@ -348,11 +348,11 @@
 <section class="section themes" id="themes" aria-labelledby="themes-title">
   <div class="themes__split">
     <div class="themes__copy">
-      <p class="eyebrow">Themes</p>
-      <h2 id="themes-title">27 community themes, rebuilt natively.</h2>
-      <p class="lede">The Better Lyrics community made these as CSS for the browser. ytm-rs translates each one into native rendering: its lyrics, warped backdrop, cover, player bar, fonts and the rest of the app. Every theme credits its creators.</p>
+      <p class="eyebrow" data-i18n="themes_eyebrow">Themes</p>
+      <h2 id="themes-title" data-i18n="themes_title">27 community themes, rebuilt natively.</h2>
+      <p class="lede" data-i18n="themes_lede">Translated into native GPU rendering: lyrics, warped backdrop, cover, player bar and fonts.</p>
       <details class="themes__all">
-      <summary>All 27 community themes and their creators</summary>
+      <summary data-i18n="themes_all">All 27 community themes and their creators</summary>
       <ul class="themes__names" aria-label="Included themes">
         <li><b>Apple Music</b><span>tposejank</span></li>
         <li><b>Apple Music Refine</b><span>ankit008-mishra</span></li>
@@ -597,7 +597,7 @@
   <div class="dl">
     <div class="dl__beam" aria-hidden="true"></div>
     <img class="dl__icon" src="../assets/img/sonda-logo.png" alt="SONDA" width="96" height="96" loading="lazy" style="border-radius: 22px;">
-    <h2 id="download-title">Get SONDA</h2>
+    <h2 id="download-title" data-i18n="dl_title">Get SONDA</h2>
     <p class="dl__ver"><span data-rel hidden><span data-version></span><span data-date-wrap hidden> · <span data-date></span></span> · </span>Free and open source</p>
 
     <div class="platforms">
@@ -610,19 +610,19 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.83-.81-3-.79-1.55.02-2.97.9-3.77 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.65zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.09 1.75-.96 2.79 1.02.08 2.05-.51 2.68-1.27z"/></svg>
         <b>macOS</b>
         <small>Apple Silicon &amp; Intel</small>
-        <span class="platform__badge">Pending</span>
+        <span class="platform__badge" data-i18n="dl_pending">Pending</span>
       </div>
       <div class="platform is-pending" aria-disabled="true">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2c-1.9 0-3.2 1.7-3.2 4.1 0 1.2.3 2.1-.4 3.3-.8 1.4-2.6 3.6-2.6 6.3 0 .7.1 1.3.4 1.9-.8.4-1.9.8-1.9 1.8 0 1.3 1.9 1.4 3.6 2 1.1.4 1.9.6 2.6.1.3-.2.6-.3 1.5-.3s1.2.1 1.5.3c.7.5 1.5.3 2.6-.1 1.7-.6 3.6-.7 3.6-2 0-1-1.1-1.4-1.9-1.8.3-.6.4-1.2.4-1.9 0-2.7-1.8-4.9-2.6-6.3-.7-1.2-.4-2.1-.4-3.3C15.2 3.7 13.9 2 12 2zm-1.4 4.2c.4 0 .7.5.7 1s-.3 1-.7 1-.7-.5-.7-1 .3-1 .7-1zm2.8 0c.4 0 .7.5.7 1s-.3 1-.7 1-.7-.5-.7-1 .3-1 .7-1zM12 9c.9 0 2 .6 2 1s-1.1 1-2 1-2-.6-2-1 1.1-1 2-1z"/></svg>
         <b>Linux</b>
         <small>.deb, .rpm, AppImage</small>
-        <span class="platform__badge">Pending</span>
+        <span class="platform__badge" data-i18n="dl_pending">Pending</span>
       </div>
     </div>
-    <p class="dl__small">Portable build also available for Windows. <a href="https://github.com/Richeledw/SONDA/releases/tag/desktop-v0.4.0" rel="noopener">All downloads</a></p>
+    <p class="dl__small" data-i18n-html="dl_small_html">Portable build also available for Windows. <a href="https://github.com/Richeledw/SONDA/releases/tag/desktop-v0.4.0" rel="noopener">All downloads</a></p>
 
     <div class="build">
-      <div class="build__head"><span>Build from source (Rust)</span><button type="button" class="copy" data-copy="#linux-cmd">Copy</button></div>
+      <div class="build__head"><span data-i18n="dl_build_head">Build from source (Rust)</span><button type="button" class="copy" data-copy="#linux-cmd" data-i18n="dl_copy">Copy</button></div>
       <pre><code><span class="c-p">$</span> <span id="linux-cmd">git clone https://github.com/Richeledw/SONDA.git &amp;&amp; cd SONDA/desktop &amp;&amp; cargo build --release</span></code></pre>
       <p>Compiles SONDA Desktop natively from the <code>desktop/</code> directory. <a href="https://github.com/Richeledw/SONDA" rel="noopener">View repository</a></p>
     </div>
@@ -632,17 +632,13 @@
 <!-- ============ FAQ ============ -->
 <section class="section faq" id="faq" aria-labelledby="faq-title">
   <div class="section__head">
-    <p class="eyebrow">FAQ</p>
-    <h2 id="faq-title">Questions, answered.</h2>
+    <p class="eyebrow" data-i18n="faq_eyebrow">FAQ</p>
+    <h2 id="faq-title" data-i18n="faq_title">Questions, answered.</h2>
   </div>
   <div class="faq__list">
-    <details open><summary>Is ytm-rs free?</summary><div class="faq__a"><p>Yes. ytm-rs is free and open source under the GPL-3.0 license. The app has no ads, accounts or paid tiers of its own.</p></div></details>
-    <details><summary>Is it an official YouTube Music app?</summary><div class="faq__a"><p>No. ytm-rs is an unofficial client built by an independent developer. It talks to the same services music.youtube.com uses, so changes on YouTube's side can occasionally affect playback, sign-in or lyrics.</p></div></details>
-    <details><summary>Do I need YouTube Premium?</summary><div class="faq__a"><p>No. You can browse, search and play without signing in. Signing in unlocks your home feed, library, likes and history. If your account has Premium, Premium-only songs play natively and everything plays at 256 kbps.</p></div></details>
-    <details><summary>Does it run on macOS or Linux?</summary><div class="faq__a"><p>Yes. Every release has a Windows installer, a macOS disk image for Apple silicon and Intel (macOS 11 or later), and Linux builds: a one-line installer, .deb, .rpm, Arch package and AppImage. Each platform also has a portable download. The macOS app isn't notarized yet, so the first time, right-click it and choose Open.</p></div></details>
-    <details><summary>How does signing in work?</summary><div class="faq__a"><p>Open Settings → Sign in with Google. Google's own sign-in page opens in a temporary system webview window (WebView2 on Windows), and the session stays on your computer, in Credential Manager, the Keychain or your keyring. The player itself never runs in a webview.</p></div></details>
-    <details><summary>Where do the lyrics come from?</summary><div class="faq__a"><p>Synced lyrics come from every source the Better Lyrics extension uses: Better Lyrics, Unison, LRCLib and others. If one has nothing for a song, the next takes over. Romanization and translations come from the lyrics when they include them, otherwise from Unison or Google Translate. Machine translations can have rough spots.</p></div></details>
-    <details><summary>How does it update?</summary><div class="faq__a"><p>The installed app checks GitHub for new releases, downloads them in the background and installs when you close it. Choose Restart to update to install right away, or turn updates off in Settings → Updates.</p></div></details>
+    <details open><summary data-i18n="faq1_q">Is SONDA free?</summary><div class="faq__a"><p data-i18n="faq1_a">Yes. SONDA is free and open source under the GPL-3.0 license. The app has no ads, accounts or paid tiers of its own.</p></div></details>
+    <details><summary data-i18n="faq2_q">Does it run on macOS or Linux?</summary><div class="faq__a"><p data-i18n="faq2_a">Windows x64 installer and portable builds are available now. macOS and Linux builds are currently marked as Pending.</p></div></details>
+    <details><summary data-i18n="faq3_q">How does it update?</summary><div class="faq__a"><p data-i18n="faq3_a">You can check and download new releases directly from GitHub Releases or compile from desktop/.</p></div></details>
   </div>
 </section>
 
@@ -652,7 +648,7 @@
   <div class="footer__inner">
     <div class="footer__brand">
       <img src="../assets/img/sonda-logo.png" alt="SONDA" width="32" height="32" loading="lazy" style="border-radius: 8px;">
-      <div><b>SONDA</b><span>Native desktop music client.</span></div>
+      <div><b>SONDA</b><span data-i18n="footer_sub">Native desktop music client.</span></div>
     </div>
     <nav class="footer__links" aria-label="Project links">
       <a href="https://github.com/Richeledw/SONDA" rel="noopener">GitHub</a>
@@ -661,11 +657,12 @@
       <a href="https://github.com/Richeledw/SONDA/blob/main/LICENSE" rel="noopener">GPL-3.0</a>
       <a href="../">SONDA Android</a>
     </nav>
-    <p class="footer__fine">SONDA is an independent open-source project under the GNU GPL-3.0 license.</p>
+    <p class="footer__fine" data-i18n="footer_fine">SONDA is an independent open-source project under the GNU GPL-3.0 license.</p>
   </div>
 </footer>
 
 <script src="vendor/lenis.min.js?v=0ff2b521" defer></script>
-<script src="main.js?v=2" defer></script>
+<script src="i18n.js?v=1" defer></script>
+<script src="main.js?v=3" defer></script>
 </body>
 </html>
