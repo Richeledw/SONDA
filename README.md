@@ -4,97 +4,109 @@
 
 # SONDA
 
-**Fast, lightweight native music client for Android with real-time synchronized karaoke lyrics.**
+**Fast, lightweight native music client for Android and Desktop with real-time synchronized karaoke lyrics.**
 
-Built with **Kotlin**, **Jetpack Compose**, and **Media3 ExoPlayer**. Zero WebView or browser-based players.
+Built natively with **Kotlin + Jetpack Compose + Media3** on Android, and **Rust + egui + rodio** on Desktop. Zero Electron or browser-based players.
 
-[![Release](https://img.shields.io/badge/release-v1.0.0-FF3FB5?style=for-the-badge)](https://github.com/Richeledw/SONDA/releases/tag/v1.0.0)
-[![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-4A55FF?style=for-the-badge)](https://github.com/Richeledw/SONDA/releases)
+[![Release](https://img.shields.io/github/v/release/Richeledw/SONDA?style=for-the-badge&color=FF3FB5)](https://github.com/Richeledw/SONDA/releases)
+[![Platforms](https://img.shields.io/badge/platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20macOS-4A55FF?style=for-the-badge)](https://github.com/Richeledw/SONDA/releases)
 [![License](https://img.shields.io/badge/license-GPL--3.0-19E6D2?style=for-the-badge)](LICENSE)
+[![Obtainium](https://img.shields.io/badge/Get%20it%20on-Obtainium-8A2BE2?style=for-the-badge)](https://apps.obtainium.imdevr.com/redirect?r=obtainium://add/https://github.com/Richeledw/SONDA)
 
 <p>
-  <a href="#download">Download</a> ·
+  <a href="https://richeledw.github.io/SONDA/">Website</a> ·
+  <a href="#downloads">Downloads</a> ·
   <a href="#gallery">Gallery</a> ·
   <a href="#features">Features</a> ·
+  <a href="#build-from-source">Build from Source</a> ·
   <a href="#installation">Installation</a> ·
-  <a href="#build-from-source">Build</a> ·
-  <a href="#credits-and-license">Credits &amp; License</a> ·
-  <a href="https://richeledw.github.io/SONDA/">Website</a>
+  <a href="#license-and-credits">License</a>
 </p>
 
 </div>
 
 ---
 
-<h2 id="download">Download</h2>
+<h2 id="downloads">Downloads</h2>
 
-You can get the latest official release directly from GitHub Releases:
+Official builds are published on **[GitHub Releases](https://github.com/Richeledw/SONDA/releases)** and on the **[SONDA Website](https://richeledw.github.io/SONDA/)**.
 
-- **[Download `SONDA-1.0.0.apk` (Android 8.0+, ~5.3 MB)](https://github.com/Richeledw/SONDA/releases/tag/v1.0.0)**
+| Platform | Package | Architecture / Requirements | Link |
+| :--- | :--- | :--- | :--- |
+| **Android** | `SONDA-*.apk` | Android 8.0+ (arm64 / universal) | [GitHub Releases](https://github.com/Richeledw/SONDA/releases) · [Obtainium](https://apps.obtainium.imdevr.com/redirect?r=obtainium://add/https://github.com/Richeledw/SONDA) |
+| **Windows** | `sonda-setup-*.exe` / `sonda-portable-*.zip` | Windows 10/11 (x64, ARM64) | [GitHub Releases](https://github.com/Richeledw/SONDA/releases) |
+| **Linux** | `.AppImage` / `.deb` / `.pkg.tar.zst` / `.tar.gz` | x86_64, ARM64 | [GitHub Releases](https://github.com/Richeledw/SONDA/releases) |
+| **macOS** | `sonda-*-macos-*.dmg` | Apple Silicon & Intel | [GitHub Releases](https://github.com/Richeledw/SONDA/releases) |
 
 ---
 
 <h2 id="gallery">Gallery</h2>
 
-### Live demo
+### SONDA Mobile (Android)
 
 <div align="center">
-  <img src="docs/media/navigation.gif" alt="SONDA navigation demo" width="300" />
+  <img src="docs/media/navigation.gif" alt="SONDA Mobile navigation demo" width="300" />
 </div>
 
-### Screenshots
+<p align="center">
+  <img src="docs/media/screenshots-showcase.png" alt="SONDA Mobile Home, Explore, and Library" width="100%" />
+</p>
+
+### SONDA Desktop (Windows / Linux / macOS)
 
 <p align="center">
-  <img src="docs/media/screenshots-showcase.png" alt="Home, Explore, and Library in SONDA" width="100%" />
+  <img src="docs/desktop/capturas/09_sonda_welcome_clean.png" alt="SONDA Desktop Welcome" width="48%" />
+  <img src="docs/desktop/capturas/10_sonda_sidebar_white_logo.png" alt="SONDA Desktop Home" width="48%" />
+</p>
+<p align="center">
+  <img src="docs/desktop/capturas/04_sonda_playing.png" alt="SONDA Desktop Search and Playback" width="48%" />
+  <img src="docs/desktop/capturas/05_sonda_now_playing.png" alt="SONDA Desktop Now Playing" width="48%" />
 </p>
 
 ---
 
-<h2 id="features">Key Features</h2>
+<h2 id="features">Features</h2>
 
-- **Native Kotlin + Media3 ExoPlayer engine:** Instant startup, low battery usage, persistent queue, smart preloading, and exact seeking (`SeekParameters.EXACT`) with end-of-track protection.
-- **Fullscreen landscape mode:** Balanced edge-to-edge layout behind the camera cutout (`displayCutout`), with compact bottom controls and unobstructed lyrics.
-- **Real-time karaoke lyrics:** Word-by-word and line-by-line highlighting (LRCLib and built-in sources), automatic translation, manual offset tuning, and shareable lyric cards.
-- **10-band equalizer:** Configurable presets, custom profile, and anti-clipping control built directly into the audio pipeline.
-- **Shared sessions (Jam):** Listen in sync and share the live queue via room code or link.
-- **Library, offline downloads & podcasts:** Offline downloads, external playlist import, playback history, `-15s / +30s` skips, and adjustable speed for podcasts.
-- **Dynamic color & translucent UI:** Palette extracted from album art for the animated `SondaAurora` backdrop and dark-glass panels, plus built-in update checks with a *What's New* dialog.
-
----
-
-<h2 id="installation">Quick Installation Guide</h2>
-
-1. Download **`SONDA-1.0.0.apk`** from **[GitHub Releases](https://github.com/Richeledw/SONDA/releases/tag/v1.0.0)**.
-2. Open the file from your browser or file manager on your Android device (`8.0` or higher).
-3. If prompted by the system, allow **"Install unknown apps"** for that source.
-4. Open **SONDA** and, optionally, sign in under **Profile › Settings › Account** to access your library, history, and playlists.
+- **100% Native Playback:** Direct Opus/AAC streaming with parallel block buffering, `-14 LUFS` loudness normalization, anti-clipping limiter, crossfade, gapless playback, and logarithmic volume.
+- **10-Band Equalizer:** 31 Hz to 16 kHz (`±12 dB`), built-in presets, and clipping protection.
+- **Synchronized Karaoke Lyrics:** Word-by-word and syllable-level timing, letter-wave animations, translation, romanization, and automatic non-music intro skipping.
+- **Dynamic Visual Engine:** Adaptive cover-art theming, animated GPU shaders, light/dark modes, and compact Mini Player on Desktop.
+- **System Integration & Offline Support:** OS media controls (Android MediaSession / Windows SMTC / Linux MPRIS / macOS Now Playing), global hotkeys, system tray, offline audio downloads with embedded cover art and lyrics, proxy support, and playlist transfer tools.
 
 ---
 
 <h2 id="build-from-source">Build from Source</h2>
 
-### Requirements
-- **JDK 17**
-- **Android SDK** (`compileSdk = 35`, `minSdk = 26`, `targetSdk = 35`)
+### Android (`android/`)
 
-### Commands
-```bash
-git clone https://github.com/Richeledw/SONDA.git
-cd SONDA
+Requirements: JDK 17+ and Android SDK.
 
-# Debug APK
+```sh
+cd android
 ./gradlew assembleDebug
-
-# Release APK (R8 enabled)
-./gradlew assembleRelease
 ```
 
-The compiled APK is generated at `app/build/outputs/apk/release/SONDA-1.0.0.apk` (or `debug/app-debug.apk`).
+### Desktop (`desktop/`)
+
+Requirements: Rust (`cargo` / `rustc` edition 2024) and platform native toolchain (MSVC on Windows).
+
+```sh
+cd desktop
+cargo build --release --locked
+```
 
 ---
 
-<h2 id="credits-and-license">Credits &amp; License</h2>
+<h2 id="installation">Installation</h2>
 
-- **Base attribution:** **SONDA** is based on **[ytm-rs](https://github.com/grapedjuice/ytm-rs)**, adapted natively for Android while preserving the fast, lightweight native client philosophy.
-- **License:** Distributed under the **GNU General Public License v3.0 (GPL-3.0)**. See [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md) for details.
-- **Legal notice:** **SONDA** is an independent open-source project with no affiliation with or endorsement from Google LLC or third-party brands or services.
+- **Android:** Download the latest `.apk` from [GitHub Releases](https://github.com/Richeledw/SONDA/releases) or track automatic updates via **Obtainium**. On first install of a new release, Google Play Protect may show an initial unverified-developer prompt because the APK is distributed outside the Play Store—tap **More details → Install anyway** to proceed.
+- **Windows:** Run `sonda-setup-*.exe` or extract the portable `.zip`.
+- **Linux / macOS:** Use the `.AppImage` / `.deb` / `.dmg` package for your architecture.
+
+---
+
+<h2 id="license-and-credits">License &amp; Credits</h2>
+
+- **License:** Distributed under the **GNU General Public License v3.0** ([LICENSE](LICENSE)). See [NOTICE.md](NOTICE.md) for additional third-party notices.
+- **Acknowledgements:** SONDA Desktop is a modified fork of [ytm-rs](https://github.com/grapedjuice/ytm-rs) (GPL-3.0). Additional credits to [Better Lyrics](https://better-lyrics.boidu.dev/) &amp; Kawarp (MIT), [SongRec](https://github.com/marin-m/SongRec) (GPL-3.0), and the embedded open-source font families.
+- **Disclaimer:** SONDA is an independent open-source project and is not affiliated with, sponsored by, or endorsed by Google LLC or YouTube.

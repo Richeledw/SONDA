@@ -1,0 +1,22 @@
+name: Feature Request
+description: Suggest a new feature or improvement for SONDA
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Target Platform
+      options:
+        - Android
+        - Desktop
+        - Both (Android & Desktop)
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Description
+      description: Describe the feature and how it would improve your experience in SONDA.
+    validations:
+      required: true

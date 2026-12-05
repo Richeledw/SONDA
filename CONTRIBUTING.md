@@ -1,20 +1,36 @@
 # Contributing to SONDA
 
-Thank you for your interest in contributing to **SONDA**!
+Thank you for your interest in contributing to **SONDA**! This repository contains both the **Android** (`android/`) and **Desktop** (`desktop/`) clients under **GPL-3.0**.
 
-## Basic Guidelines
+## Project Structure
 
-1. **License:** All contributions are published under the **GNU General Public License v3.0 (GPL-3.0)**. See [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
-2. **Branches:** Create a descriptive branch from `main` (e.g., `fix/miniplayer-contrast` or `feat/podcast-queue`).
-3. **Commits:** Use clear, concise commit messages in English describing *what* changed and *why* (one logical change per commit).
-4. **Quality & testing:**
-   - Ensure `./gradlew assembleDebug` builds without errors before opening a Pull Request.
-   - If your change affects the UI, attach screenshots in the PR.
-   - Never commit sensitive files (`local.properties`, `.jks`, `.keystore`, tokens).
+- `android/` — Kotlin + Jetpack Compose + Media3 Android client.
+- `desktop/` — Rust + egui + rodio Desktop client (`desktop/server/` contains the Jam relay worker).
+- `docs/` — Documentation and media assets.
 
-## How to Open a Pull Request
+## Building Locally
 
-1. Fork the repository.
-2. Create your branch (`git checkout -b feat/my-improvement`).
-3. Commit your changes (`git commit -m "Add my improvement"`).
-4. Push your branch (`git push origin feat/my-improvement`) and open a Pull Request explaining what changed and how to test it.
+### Android
+```sh
+cd android
+./gradlew assembleDebug
+```
+
+### Desktop
+```sh
+cd desktop
+cargo build --release --locked
+cargo test
+```
+
+## Contributing Translations
+
+- **Android:** String resources live under `android/app/src/main/res/values*/strings.xml`. Run `python android/scripts/i18n_check.py` to verify completeness.
+- **Desktop:** Fluent translation files live under `desktop/locales/<lang>/*.ftl`. Keep Fluent placeholders (such as `{ $version }`) intact.
+
+## Pull Requests
+
+1. Fork the repository and create a branch from `main`.
+2. Keep changes focused on either `android/` or `desktop/` (or clearly state if both are touched).
+3. Ensure the affected project compiles cleanly before opening a PR.
+4. All contributions are licensed under **GNU GPL v3.0**.

@@ -1,0 +1,38 @@
+name: Bug Report
+description: Report a bug in SONDA (Android or Desktop)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Which SONDA app are you using?
+      options:
+        - Android
+        - Desktop (Windows)
+        - Desktop (Linux)
+        - Desktop (macOS)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SONDA Version
+      description: e.g. v1.0.1 (Android) or v0.4.0 (Desktop)
+      placeholder: "v1.0.1"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the issue and steps to reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs (optional)
+      description: Paste relevant log lines (remove any personal/account tokens first).
+      render: text
