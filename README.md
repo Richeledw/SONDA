@@ -41,7 +41,6 @@ El binario compilado quedará en `target/release/sonda.exe` (o `sonda` en Linux/
 ## Licencia y Créditos
 
 - **Licencia:** Este proyecto se distribuye bajo la licencia **GNU General Public License v3.0** ([LICENSE](LICENSE)).
-- **Proyecto base:** **SONDA** es un fork modificado de [ytm-rs](https://github.com/grapedjuice/ytm-rs) (© `grapedjuice`, GPL-3.0).
 - **Agradecimientos y proyectos de terceros:**
   - [Better Lyrics](https://better-lyrics.boidu.dev/) y **Kawarp** (MIT) por los proveedores de letras, motor karaoke y shader de fondo animado.
   - [SongRec](https://github.com/marin-m/SongRec) (GPL-3.0) por la base de reconocimiento de audio.
