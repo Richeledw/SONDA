@@ -1,15 +1,18 @@
 # Keep GitHub's Languages bar focused strictly on Kotlin and Rust
-*.ftl linguist-detectable=false
-*.html linguist-detectable=false
-*.css linguist-detectable=false
-*.js linguist-detectable=false
-*.ts linguist-detectable=false
-*.iss linguist-detectable=false
-*.sh linguist-detectable=false
-*.ps1 linguist-detectable=false
-*.bat linguist-detectable=false
-*.kts linguist-detectable=false
-*.py linguist-detectable=false
-desktop/server/** linguist-vendored
-desktop/locales/** linguist-vendored
-desktop/installer/** linguist-vendored
+*.ftl linguist-vendored linguist-detectable=false
+*.html linguist-vendored linguist-detectable=false
+*.css linguist-vendored linguist-detectable=false
+*.js linguist-vendored linguist-detectable=false
+*.ts linguist-vendored linguist-detectable=false
+*.iss linguist-vendored linguist-detectable=false
+*.sh linguist-vendored linguist-detectable=false
+*.ps1 linguist-vendored linguist-detectable=false
+*.bat linguist-vendored linguist-detectable=false
+*.kts linguist-vendored linguist-detectable=false
+*.py linguist-vendored linguist-detectable=false
+*.nix linguist-vendored linguist-detectable=false
+gradlew linguist-vendored linguist-detectable=false
+desktop/server/** linguist-vendored linguist-detectable=false
+desktop/locales/** linguist-vendored linguist-detectable=false
+desktop/installer/** linguist-vendored linguist-detectable=false
+android/gradle/** linguist-vendored linguist-detectable=false
