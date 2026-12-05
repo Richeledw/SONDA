@@ -73,7 +73,7 @@ button { font: inherit; color: inherit; }
 /* ---------- nav ---------- */
 .nav {
   position: fixed; inset: 0 0 auto 0; z-index: 50;
-  display: flex; align-items: center; gap: 24px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 24px;
   height: 64px; padding: 0 var(--gutter);
   transition: background-color 0.4s, border-color 0.4s, backdrop-filter 0.4s;
   border-bottom: 1px solid transparent;
@@ -84,15 +84,14 @@ button { font: inherit; color: inherit; }
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   border-color: var(--line);
 }
-.nav__brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; text-decoration: none; font: 700 18px/1 var(--display); letter-spacing: -0.02em; }
-.nav__links { display: flex; gap: 4px; margin: 0 auto; }
+.nav__brand { justify-self: start; display: flex; align-items: center; gap: 10px; white-space: nowrap; text-decoration: none; font: 700 18px/1 var(--display); letter-spacing: -0.02em; }
+.nav__links { justify-self: center; display: flex; gap: 4px; }
 .nav__links a {
   padding: 8px 12px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--ink-2); text-decoration: none; white-space: nowrap;
   transition: color 0.2s, background-color 0.2s;
 }
 .nav__links a:hover { color: var(--ink); background: rgba(255, 255, 255, 0.06); }
-.nav__actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
-.nav__links + .nav__actions { margin-left: 0; }
+.nav__actions { justify-self: end; display: flex; align-items: center; gap: 10px; }
 .gh-pill {
   display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px;
   border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.03);
@@ -103,7 +102,7 @@ button { font: inherit; color: inherit; }
 .gh-pill__count { padding-left: 8px; border-left: 1px solid var(--line-2); font-variant-numeric: tabular-nums; color: var(--ink); }
 /* The links need about 906px with icon-only pills (measured with a 15px scrollbar), plus 20px of margin.
    Between there and 1040px the Star and Discord labels give way, so the links stay on tablets and small laptops. */
-@media (max-width: 925px) { .nav__links { display: none; } .nav__links + .nav__actions { margin-left: auto; } }
+@media (max-width: 925px) { .nav { grid-template-columns: 1fr auto; } .nav__links { display: none; } }
 @media (min-width: 926px) and (max-width: 1040px) { .nav__actions .gh-pill__label { display: none; } }
 .gh-pill__count:empty { display: none; }
 .nav__brand, .nav__actions > * { flex-shrink: 0; }
@@ -641,3 +640,7 @@ h2 {
   color: var(--amber);
   border: 1px solid rgba(255, 179, 71, 0.3);
 }
+
+.ambient-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.ambient-bg__canvas { width: 100%; height: 100%; display: block; }
+main, footer { position: relative; z-index: 1; }

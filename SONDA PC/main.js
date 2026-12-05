@@ -257,6 +257,52 @@ void main(){
   const heroCanvas = $('[data-warp="hero"]');
   if (heroCanvas) makeWarp(heroCanvas, heroArt(), { sat: 1.35, scale: 0.14, speed: 1.4 });
 
+  (function startAmbientCanvas() {
+    const canvas = $("#ambient-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const resize = () => {
+      canvas.width = Math.max(320, Math.floor(innerWidth / 4));
+      canvas.height = Math.max(240, Math.floor(innerHeight / 4));
+    };
+    resize();
+    addEventListener("resize", resize);
+    const palettes = [
+      [[210, 22, 52], [185, 78, 12], [95, 16, 68]],
+      [[170, 28, 110], [74, 65, 220], [22, 110, 145]],
+      [[20, 145, 130], [55, 70, 210], [150, 32, 95]],
+      [[205, 65, 20], [180, 20, 75], [60, 35, 145]],
+    ];
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const draw = (t) => {
+      const w = canvas.width, h = canvas.height;
+      const sec = t * 0.00014;
+      const scrollBoost = (scrollY / Math.max(1, document.body.scrollHeight - innerHeight)) * 1.5;
+      const phase = (sec + scrollBoost) % palettes.length;
+      const idx = Math.floor(phase), next = (idx + 1) % palettes.length, frac = phase - idx;
+      ctx.fillStyle = "#0b0707";
+      ctx.fillRect(0, 0, w, h);
+      const blobs = [
+        { x: 0.25 + Math.sin(t * 0.0003) * 0.08, y: 0.28 + Math.cos(t * 0.00025) * 0.08, r: 0.58 },
+        { x: 0.78 + Math.cos(t * 0.00027) * 0.08, y: 0.30 + Math.sin(t * 0.00022) * 0.07, r: 0.52 },
+        { x: 0.52 + Math.sin(t * 0.0002) * 0.1, y: 0.80 + Math.cos(t * 0.00024) * 0.06, r: 0.55 },
+      ];
+      blobs.forEach((b, i) => {
+        const c1 = palettes[idx][i], c2 = palettes[next][i];
+        const r = Math.round(lerp(c1[0], c2[0], frac));
+        const g = Math.round(lerp(c1[1], c2[1], frac));
+        const bl = Math.round(lerp(c1[2], c2[2], frac));
+        const grad = ctx.createRadialGradient(b.x * w, b.y * h, 0, b.x * w, b.y * h, b.r * Math.max(w, h));
+        grad.addColorStop(0, `rgba(${r},${g},${bl},0.55)`);
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      });
+      if (!reduced) requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  })();
+
   /* ---------------- lyrics demo ---------------- */
   // さくら さくら: traditional Japanese folk song, lyrics first published 1888 (public domain)
   const LINES = [
