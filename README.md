@@ -54,14 +54,13 @@ Official builds are published on **[GitHub Releases](https://github.com/Richeled
 
 ### SONDA Desktop (Windows / Linux / macOS)
 
-<p align="center">
-  <img src="docs/desktop/capturas/09_sonda_welcome_clean.png" alt="SONDA Desktop Welcome" width="48%" />
-  <img src="docs/desktop/capturas/10_sonda_sidebar_white_logo.png" alt="SONDA Desktop Home" width="48%" />
-</p>
-<p align="center">
-  <img src="docs/desktop/capturas/04_sonda_playing.png" alt="SONDA Desktop Search and Playback" width="48%" />
-  <img src="docs/desktop/capturas/05_sonda_now_playing.png" alt="SONDA Desktop Now Playing" width="48%" />
-</p>
+| Home & Navigation | Search & Active Playback |
+| :---: | :---: |
+| ![SONDA Desktop Home](docs/desktop/capturas/10_sonda_sidebar_white_logo.png) | ![SONDA Desktop Active Playback](docs/desktop/capturas/04_sonda_playing.png) |
+| **Now Playing & Karaoke Lyrics** | **10-Band Equalizer** |
+| ![SONDA Desktop Synchronized Lyrics](docs/desktop/capturas/13_sonda_lyrics.png) | ![SONDA Desktop 10-Band Equalizer](docs/desktop/capturas/12_sonda_eq.png) |
+| **Jam (Listen Together)** | **Settings & Customization** |
+| ![SONDA Desktop Jam](docs/desktop/capturas/01_sonda_jam.png) | ![SONDA Desktop Settings](docs/desktop/capturas/11_sonda_about_clean.png) |
 
 ---
 
