@@ -1,0 +1,15 @@
+# Keep GitHub's Languages bar focused strictly on Kotlin and Rust
+*.ftl linguist-detectable=false
+*.html linguist-detectable=false
+*.css linguist-detectable=false
+*.js linguist-detectable=false
+*.ts linguist-detectable=false
+*.iss linguist-detectable=false
+*.sh linguist-detectable=false
+*.ps1 linguist-detectable=false
+*.bat linguist-detectable=false
+*.kts linguist-detectable=false
+*.py linguist-detectable=false
+desktop/server/** linguist-vendored
+desktop/locales/** linguist-vendored
+desktop/installer/** linguist-vendored
