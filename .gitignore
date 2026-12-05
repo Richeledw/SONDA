@@ -1,36 +1,57 @@
-# Built application files
+# Compiled binaries & installers
 *.apk
 *.ap_
 *.aab
-
-# Files for the ART/Dalvik VM
+*.exe
+*.AppImage
+*.dmg
+*.deb
+*.pkg.tar.zst
+*.msi
 *.dex
-
-# Java class files
 *.class
 
-# Generated files
-bin/
-gen/
-out/
-release/
-
-# Gradle files
-.gradle/
-build/
-**/build/
-
-# Local configuration & secrets
-local.properties
+# Signing & secrets
 *.jks
 *.keystore
 keystore.properties
+local.properties
 google-services.json
 secrets.properties
 *.env
 .env*
 
-# Log & temporary files
+# Build & output directories
+build/
+**/build/
+dist/
+**/dist/
+target/
+**/target/
+.gradle/
+**/.gradle/
+bin/
+gen/
+out/
+release/
+desktop/installer/Output/
+desktop/server/.wrangler/
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# IDE & OS
+.idea/
+*.iml
+.kotlin/
+.cxx/
+captures/
+.externalNativeBuild/
+.navigation/
+.claude/
+.playwright-cli/
+*.hprof
 *.log
 *.tmp
 *.bak
@@ -39,14 +60,6 @@ secrets.properties
 .DS_Store
 Thumbs.db
 
-# IDE files
-.idea/
-*.iml
-.kotlin/
-.cxx/
-captures/
-.externalNativeBuild/
-.navigation/
-
-# Crash / profiling dumps
-*.hprof
+# Local analysis artifacts
+docs/ytm-rs-capturas/
+tmp_profile*/

@@ -1,0 +1,23 @@
+{
+  "tagName": "v0.4.0",
+  "versionName": "0.4.0",
+  "platforms": {
+    "windows-x64": {
+      "asset": "sonda-setup-0.4.0.exe",
+      "url": "https://github.com/Richeledw/SONDA/releases"
+    },
+    "windows-arm64": {
+      "asset": "sonda-setup-0.4.0-arm64.exe",
+      "url": "https://github.com/Richeledw/SONDA/releases"
+    },
+    "linux-x64": {
+      "asset": "sonda-0.4.0-linux-x86_64.AppImage",
+      "url": "https://github.com/Richeledw/SONDA/releases"
+    },
+    "macos": {
+      "asset": "sonda-0.4.0-macos.dmg",
+      "url": "https://github.com/Richeledw/SONDA/releases"
+    }
+  },
+  "notes": "SONDA Desktop initial unified release channel."
+}
