@@ -310,11 +310,11 @@ void main(){
   if (heroCanvas) makeWarp(heroCanvas, heroArt(), { sat: 1.35, scale: 0.14, speed: 1.4 });
 
   const dotGrid = window.initSondaDotGrid?.($("#dot-grid-canvas"), {
-    opacity: 0.24,
-    dotSize: 3.6,
-    gap: 24,
-    glow: 0.35,
-    fade: 0.12,
+    opacity: 0.11,
+    dotSize: 2.6,
+    gap: 26,
+    glow: 0.2,
+    fade: 0.22,
   });
 
   (function startAmbientCanvas() {
