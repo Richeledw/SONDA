@@ -309,6 +309,14 @@ void main(){
   const heroCanvas = $('[data-warp="hero"]');
   if (heroCanvas) makeWarp(heroCanvas, heroArt(), { sat: 1.35, scale: 0.14, speed: 1.4 });
 
+  const dotGrid = window.initSondaDotGrid?.($("#dot-grid-canvas"), {
+    opacity: 0.24,
+    dotSize: 3.6,
+    gap: 24,
+    glow: 0.35,
+    fade: 0.12,
+  });
+
   (function startAmbientCanvas() {
     const canvas = $("#ambient-canvas");
     if (!canvas) return;
@@ -350,6 +358,17 @@ void main(){
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, w, h);
       });
+      if (dotGrid) {
+        const c1 = palettes[idx][0], c2 = palettes[next][0];
+        const a1 = palettes[idx][1], a2 = palettes[next][1];
+        const br = lerp(c1[0], c2[0], frac) / 255;
+        const bg = lerp(c1[1], c2[1], frac) / 255;
+        const bb = lerp(c1[2], c2[2], frac) / 255;
+        const ar = Math.min(1, lerp(a1[0], a2[0], frac) / 255 + 0.35);
+        const ag = Math.min(1, lerp(a1[1], a2[1], frac) / 255 + 0.35);
+        const ab = Math.min(1, lerp(a1[2], a2[2], frac) / 255 + 0.35);
+        dotGrid.setColors([br, bg, bb], [ar, ag, ab]);
+      }
       if (!reduced) requestAnimationFrame(draw);
     };
     requestAnimationFrame(draw);

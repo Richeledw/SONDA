@@ -224,11 +224,30 @@
         ctx.fillRect(0, 0, w, h);
       });
 
+      if (dotGrid && canvas.id === "ambient-canvas") {
+        const c1 = palettes[idx][0], c2 = palettes[next][0];
+        const a1 = palettes[idx][1], a2 = palettes[next][1];
+        const br = lerp(c1[0], c2[0], frac) / 255;
+        const bg = lerp(c1[1], c2[1], frac) / 255;
+        const bb = lerp(c1[2], c2[2], frac) / 255;
+        const ar = Math.min(1, lerp(a1[0], a2[0], frac) / 255 + 0.35);
+        const ag = Math.min(1, lerp(a1[1], a2[1], frac) / 255 + 0.35);
+        const ab = Math.min(1, lerp(a1[2], a2[2], frac) / 255 + 0.35);
+        dotGrid.setColors([br, bg, bb], [ar, ag, ab]);
+      }
+
       if (!reduced) requestAnimationFrame(draw);
     };
     requestAnimationFrame(draw);
   }
 
+  const dotGrid = window.initSondaDotGrid?.($("#dot-grid-canvas"), {
+    opacity: 0.24,
+    dotSize: 3.6,
+    gap: 24,
+    glow: 0.35,
+    fade: 0.12,
+  });
   const heroBg = $("#hero-bg");
   startAmbientCanvas(heroBg, 1);
   heroBg?.classList.add("is-ready");
