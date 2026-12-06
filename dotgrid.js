@@ -78,15 +78,17 @@ void main() {
   }
   float aa = max(fwidth(d), 0.0001);
   float body = clamp(0.5 - d / aa, 0.0, 1.0);
-  float halo = uGlow * vEnergy * 0.5 * exp(-max(d, 0.0) / max(vRadius * 1.3, 0.6));
+  float energyMix = clamp(vEnergy * 1.4, 0.0, 1.0);
+  float halo = uGlow * vEnergy * 0.75 * exp(-max(d, 0.0) / max(vRadius * 1.4, 0.6));
   float alpha = body + (1.0 - body) * halo;
-  vec3 color = mix(uBase, uActive, clamp(vEnergy * 1.2, 0.0, 1.0));
+  vec3 color = mix(uBase, uActive, clamp(vEnergy * 1.35, 0.0, 1.0));
   float fade = 1.0;
   if (uFade > 0.0) {
     vec2 edge = min(vPoint, uResolution - vPoint) / (uFade * 0.4 * min(uResolution.x, uResolution.y));
     fade = smootherstep01(edge.x) * smootherstep01(edge.y);
   }
-  alpha *= uOpacity * fade;
+  float dynamicOpacity = mix(uOpacity, min(1.0, uOpacity * 4.2), energyMix);
+  alpha *= dynamicOpacity * fade;
   outColor = vec4(color * alpha, alpha);
 }
 `;
@@ -236,7 +238,7 @@ void main() {
         let glowing = energy[i];
         if (pointer.presence > 0.001) {
           const distance = Math.hypot(x - pointer.x, y - pointer.y);
-          if (distance < radius) glowing = Math.max(glowing, smootherstep(1 - distance / radius) * 0.4 * pointer.presence);
+          if (distance < radius) glowing = Math.max(glowing, smootherstep(1 - distance / radius) * 0.85 * pointer.presence);
         }
         let scale = 1;
         if (introStart !== null) {

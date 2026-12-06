@@ -313,7 +313,9 @@ void main(){
     opacity: 0.11,
     dotSize: 2.6,
     gap: 26,
-    glow: 0.2,
+    proximity: 165,
+    swell: 0.9,
+    glow: 0.45,
     fade: 0.22,
   });
 
