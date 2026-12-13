@@ -285,6 +285,7 @@ jobs:
           merge-multiple: true
 
       - name: Attach to release
+        working-directory: ${{ github.workspace }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
