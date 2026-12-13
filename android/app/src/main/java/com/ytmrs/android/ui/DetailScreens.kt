@@ -311,8 +311,29 @@ private fun CollectionBody(
                     )
                 }
                 Spacer(Modifier.height(14.dp))
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val resumeIndex = remember(collection.id, collection.tracks, currentPlayingId) {
+                    if (collection.isAlbum) {
+                        -1
+                    } else {
+                        val savedId = com.ytmrs.android.playback.PlaylistProgressStore.lastTrackId(context, collection.id)
+                        if (savedId != null) {
+                            collection.tracks.indexOfFirst { it.id == savedId }.takeIf { it > 0 } ?: -1
+                        } else {
+                            -1
+                        }
+                    }
+                }
+                val playCollectionTracks: (List<Track>, Int) -> Unit = { tracks, idx ->
+                    if (!collection.isAlbum) {
+                        tracks.getOrNull(idx)?.let { t ->
+                            com.ytmrs.android.playback.PlaylistProgressStore.save(context, collection.id, t.id)
+                        }
+                    }
+                    onPlayTracks(tracks, idx)
+                }
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
@@ -320,7 +341,7 @@ private fun CollectionBody(
                             .clip(RoundedCornerShape(22.dp))
                             .background(YtmColors.Text)
                             .clickable(enabled = collection.tracks.isNotEmpty()) {
-                                onPlayTracks(collection.tracks, 0)
+                                playCollectionTracks(collection.tracks, 0)
                             }
                             .padding(horizontal = 20.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -334,6 +355,30 @@ private fun CollectionBody(
                             fontSize = 14.sp,
                             color = YtmColors.OnText,
                         )
+                    }
+
+                    if (resumeIndex > 0) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(accent.copy(alpha = 0.22f))
+                                .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
+                                .clickable {
+                                    playCollectionTracks(collection.tracks, resumeIndex)
+                                }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            LucideIcon(glyph = Lucide.PLAY, size = 15.sp, tint = YtmColors.Text)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.playlist_resume),
+                                fontFamily = YtmFonts.Inter,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                color = YtmColors.Text,
+                            )
+                        }
                     }
 
                     Row(
@@ -430,12 +475,18 @@ private fun CollectionBody(
 
         itemsIndexed(collection.tracks, key = { idx, t -> "${t.id}_$idx" }) { idx, track ->
             val isCurrent = track.id == currentPlayingId
+            val rowContext = androidx.compose.ui.platform.LocalContext.current
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(YtmRadii.Thumb))
                     .background(if (isCurrent) Color.White.copy(alpha = 0.08f) else Color.Transparent)
-                    .clickable { onPlayTracks(collection.tracks, idx) }
+                    .clickable {
+                        if (!collection.isAlbum) {
+                            com.ytmrs.android.playback.PlaylistProgressStore.save(rowContext, collection.id, track.id)
+                        }
+                        onPlayTracks(collection.tracks, idx)
+                    }
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

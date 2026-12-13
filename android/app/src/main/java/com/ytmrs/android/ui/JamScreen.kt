@@ -63,6 +63,7 @@ fun JamScreen(
     onStartHost: (String) -> Unit,
     onJoinRoom: (String, String) -> Unit,
     onSetControl: (Boolean, Boolean) -> Unit,
+    onSetGuestLimit: (Int?) -> Unit = {},
     onLeaveOrEnd: () -> Unit,
     queue: List<Track> = emptyList(),
     queueIndex: Int = 0,
@@ -340,6 +341,48 @@ fun JamScreen(
                                 onCheckedChange = { onSetControl(it, state.allowQueue) },
                                 colors = SwitchDefaults.colors(checkedTrackColor = accent),
                             )
+                        }
+                        if (state.allowQueue) {
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_guest_limit_label),
+                                fontFamily = YtmFonts.Inter,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.5.sp,
+                                color = YtmColors.Text,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                val options: List<Int?> = listOf(5, 10, 20, null)
+                                options.forEach { limit ->
+                                    val selected = state.guestWaitingLimit == limit
+                                    val label = limit?.toString()
+                                        ?: androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_guest_limit_unlimited)
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(if (selected) accent.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.08f))
+                                            .border(
+                                                1.dp,
+                                                if (selected) accent else Color.White.copy(alpha = 0.12f),
+                                                RoundedCornerShape(16.dp),
+                                            )
+                                            .clickable { onSetGuestLimit(limit) }
+                                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            fontFamily = YtmFonts.Inter,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                            fontSize = 12.5.sp,
+                                            color = YtmColors.Text,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

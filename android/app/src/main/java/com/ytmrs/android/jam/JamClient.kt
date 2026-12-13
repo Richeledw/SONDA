@@ -45,6 +45,7 @@ data class JamUiState(
     val hostId: String = "",
     val allowControl: Boolean = false,
     val allowQueue: Boolean = true,
+    val guestWaitingLimit: Int? = 5,
     val members: List<JamMember> = emptyList(),
     val notice: String? = null,
     val error: String? = null,
@@ -96,6 +97,7 @@ class JamClient(
     private var lastSyncedQueueSize: Int = -1
     private var lastSyncedIndex: Int = -1
     private var applyingRemote = false
+    private val guestAddedTracks = HashMap<String, MutableSet<String>>()
 
     fun startHost(displayName: String) {
         val code = newCode()
@@ -119,6 +121,12 @@ class JamClient(
             put("queue", allowQueue)
         }
         ws?.send(json.toString())
+    }
+
+    fun setGuestWaitingLimit(limit: Int?) {
+        if (!_state.value.isHost) return
+        _state.update { it.copy(guestWaitingLimit = limit) }
+        sendHostState(playerController.state.value)
     }
 
     fun leaveOrEnd() {
@@ -240,6 +248,7 @@ class JamClient(
             put("vid", vid)
             put("pos", p.positionMs.coerceAtLeast(0L))
             put("playing", p.isPlaying)
+            put("guest_waiting", _state.value.guestWaitingLimit ?: JSONObject.NULL)
         }
         ws?.send(json.toString())
     }
@@ -250,6 +259,7 @@ class JamClient(
             put("vid", p.currentTrack?.id.orEmpty())
             put("pos", p.positionMs.coerceAtLeast(0L))
             put("playing", p.isPlaying)
+            put("guest_waiting", _state.value.guestWaitingLimit ?: JSONObject.NULL)
         }
         ws?.send(json.toString())
     }
@@ -331,7 +341,7 @@ class JamClient(
 
             "req" -> {
                 if (_state.value.isHost) {
-                    handleGuestRequest(obj.optJSONObject("cmd"))
+                    handleGuestRequest(obj.optString("from"), obj.optJSONObject("cmd"))
                 }
             }
 
@@ -347,7 +357,7 @@ class JamClient(
         }
     }
 
-    private fun handleGuestRequest(cmd: JSONObject?) {
+    private fun handleGuestRequest(fromId: String, cmd: JSONObject?) {
         if (cmd == null) return
         when (cmd.optString("k")) {
             "toggle" -> if (_state.value.allowControl) playerController.togglePlayPause()
@@ -358,6 +368,14 @@ class JamClient(
             "add", "next" -> if (_state.value.allowQueue) {
                 val track = cmd.optJSONObject("track")?.let(::jsonToTrack) ?: return
                 val cur = playerController.state.value
+                val limit = _state.value.guestWaitingLimit
+                if (limit != null && fromId.isNotEmpty() && fromId != _state.value.hostId) {
+                    val waitingIds = cur.queue.drop((cur.queueIndex + 1).coerceAtLeast(0)).mapTo(HashSet()) { it.id }
+                    val tracked = guestAddedTracks.getOrPut(fromId) { mutableSetOf() }
+                    tracked.retainAll(waitingIds)
+                    if (tracked.size >= limit) return
+                    tracked.add(track.id)
+                }
                 val nextQueue = cur.queue + track
                 playerController.playList(nextQueue, cur.queueIndex.coerceAtLeast(0))
             }
@@ -375,6 +393,12 @@ class JamClient(
         val pos = obj.optLong("pos", 0L)
         val playing = obj.optBoolean("playing", false)
         val vid = obj.optString("vid")
+        val guestLimit = if (obj.has("guest_waiting")) {
+            if (obj.isNull("guest_waiting")) null else obj.optInt("guest_waiting", 5).coerceAtLeast(1)
+        } else {
+            5
+        }
+        _state.update { it.copy(guestWaitingLimit = guestLimit) }
 
         if (tracks.isEmpty() || vid.isEmpty()) return
         val cur = playerController.state.value

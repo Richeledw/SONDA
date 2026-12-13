@@ -450,4 +450,12 @@
     <string name="search_filter_all">Tutto</string>
     <string name="search_top_result">Risultato migliore</string>
     <string name="search_more_results">Artisti e album</string>
+    <string name="lyrics_import_lrc">Importa .lrc</string>
+    <string name="lyrics_local_source">File locale</string>
+    <string name="lyrics_search_query_hint">Brano o artista</string>
+    <string name="playlist_resume">Riprendi</string>
+    <string name="lyrics_search_manual">Cerca testo</string>
+    <string name="jam_guest_limit_unlimited">Illimitato</string>
+    <string name="lyrics_search_no_results">Nessun testo trovato</string>
+    <string name="jam_guest_limit_label">Limite per ospite</string>
 </resources>

@@ -181,6 +181,34 @@ class DetailViewModel(
         _lyrics.update { it.copy(selectedSourceIndex = index) }
     }
 
+    fun searchLyricsManual(trackId: String, query: String) {
+        val clean = query.trim()
+        if (clean.isEmpty()) return
+        lyricsJob?.cancel()
+        _lyrics.update { it.copy(isLoading = true) }
+        lyricsJob = viewModelScope.launch {
+            val found = runCatching { lyricsClient.searchLrclibManual(clean) }.getOrNull().orEmpty()
+            val existing = _lyrics.value.result?.takeIf { it.videoId == trackId }?.sources.orEmpty()
+            val merged = (found + existing).distinctBy { it.providerName }
+            _lyrics.value = LyricsUiState(
+                isLoading = false,
+                result = LyricsResult(videoId = trackId, sources = merged),
+                selectedSourceIndex = 0,
+            )
+        }
+    }
+
+    fun importLocalLyrics(trackId: String, rawText: String, sourceLabel: String) {
+        val source = lyricsClient.parseImportedLyrics(rawText, sourceLabel) ?: return
+        val existing = _lyrics.value.result?.takeIf { it.videoId == trackId }?.sources.orEmpty()
+        val merged = listOf(source) + existing.filterNot { it.providerName == source.providerName }
+        _lyrics.value = LyricsUiState(
+            isLoading = false,
+            result = LyricsResult(videoId = trackId, sources = merged),
+            selectedSourceIndex = 0,
+        )
+    }
+
     fun ensureTranslations(targetLang: String, enabled: Boolean) {
         if (!enabled) return
         val res = _lyrics.value.result ?: return

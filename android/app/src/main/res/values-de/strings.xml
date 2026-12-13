@@ -450,4 +450,12 @@
     <string name="search_filter_all">Alle</string>
     <string name="search_top_result">Top-Ergebnis</string>
     <string name="search_more_results">Künstler &amp; Alben</string>
+    <string name="lyrics_import_lrc">.lrc importieren</string>
+    <string name="lyrics_local_source">Lokale Datei</string>
+    <string name="lyrics_search_query_hint">Titel oder Künstler</string>
+    <string name="playlist_resume">Fortsetzen</string>
+    <string name="lyrics_search_manual">Songtext suchen</string>
+    <string name="jam_guest_limit_unlimited">Unbegrenzt</string>
+    <string name="lyrics_search_no_results">Keine Songtexte gefunden</string>
+    <string name="jam_guest_limit_label">Limit pro Gast</string>
 </resources>

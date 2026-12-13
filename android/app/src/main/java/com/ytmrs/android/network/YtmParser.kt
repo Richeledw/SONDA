@@ -522,6 +522,9 @@ object YtmParser {
                 setIds.add(null)
                 continue
             }
+            if (r.optString("musicItemRendererDisplayPolicy") == "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT") {
+                continue
+            }
             val t = listItem(r) ?: continue
             val setId = r.optJSONObject("playlistItemData")
                 ?.optString("playlistSetVideoId")

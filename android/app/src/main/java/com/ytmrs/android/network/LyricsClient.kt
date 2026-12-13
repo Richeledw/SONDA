@@ -219,6 +219,57 @@ class LyricsClient(
         return emptyList()
     }
 
+    suspend fun searchLrclibManual(query: String): List<LyricsSource> = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        val clean = query.trim()
+        if (clean.isEmpty()) return@withContext emptyList()
+        val url = LRCLIB_SEARCH.toHttpUrl().newBuilder()
+            .addQueryParameter("q", clean)
+            .build()
+        val arr = runCatching {
+            client.newCall(Request.Builder().url(url).get().build()).execute().use { resp ->
+                if (!resp.isSuccessful) null else JSONArray(resp.body?.string().orEmpty())
+            }
+        }.getOrNull() ?: return@withContext emptyList()
+
+        buildList {
+            for (i in 0 until arr.length()) {
+                if (size >= 5) break
+                val item = arr.optJSONObject(i) ?: continue
+                val trackName = item.optNonNullString("trackName")
+                val artistName = item.optNonNullString("artistName")
+                val label = listOfNotNull(trackName, artistName).joinToString(" · ").ifBlank { "LRCLib" }
+                val synced = item.optNonNullString("syncedLyrics")
+                val plain = item.optNonNullString("plainLyrics")
+                if (synced != null) {
+                    val lines = parseLrc(synced)
+                    if (lines.isNotEmpty()) {
+                        add(LyricsSource("LRCLib: $label", synced = true, lines = lines))
+                        continue
+                    }
+                }
+                if (plain != null) {
+                    val lines = parsePlain(plain)
+                    if (lines.isNotEmpty()) {
+                        add(LyricsSource("LRCLib: $label", synced = false, lines = lines))
+                    }
+                }
+            }
+        }
+    }
+
+    fun parseImportedLyrics(raw: String, sourceName: String): LyricsSource? {
+        val lrcLines = parseLrc(raw)
+        if (lrcLines.isNotEmpty()) {
+            return LyricsSource(sourceName, synced = true, lines = lrcLines)
+        }
+        val plainLines = parsePlain(raw)
+        return if (plainLines.isNotEmpty()) {
+            LyricsSource(sourceName, synced = false, lines = plainLines)
+        } else {
+            null
+        }
+    }
+
     private fun parseTtml(raw: String, songMs: Long): List<LyricLine> {
         val out = mutableListOf<LyricLine>()
         runCatching {

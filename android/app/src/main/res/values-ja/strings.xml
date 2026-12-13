@@ -449,4 +449,12 @@
     <string name="search_filter_all">すべて</string>
     <string name="search_top_result">上位の結果</string>
     <string name="search_more_results">アーティスト・アルバム</string>
+    <string name="lyrics_import_lrc">.lrc を読み込む</string>
+    <string name="lyrics_local_source">ローカルファイル</string>
+    <string name="lyrics_search_query_hint">曲名またはアーティスト</string>
+    <string name="playlist_resume">再開</string>
+    <string name="lyrics_search_manual">歌詞を検索</string>
+    <string name="jam_guest_limit_unlimited">無制限</string>
+    <string name="lyrics_search_no_results">歌詞が見つかりませんでした</string>
+    <string name="jam_guest_limit_label">ゲストの上限</string>
 </resources>

@@ -729,6 +729,7 @@ fun YtmApp(
                                 onStartHost = jamClient::startHost,
                                 onJoinRoom = jamClient::joinRoom,
                                 onSetControl = jamClient::setControl,
+                                onSetGuestLimit = jamClient::setGuestWaitingLimit,
                                 onLeaveOrEnd = jamClient::leaveOrEnd,
                                 queue = playerState.queue,
                                 queueIndex = playerState.queueIndex,
@@ -882,6 +883,8 @@ fun YtmApp(
                     onRemoveFromQueue = playerController::removeFromQueue,
                     onClearQueue = playerController::clearQueueExceptCurrent,
                     onSelectLyricsSource = detailViewModel::selectLyricsSource,
+                    onSearchLyrics = detailViewModel::searchLyricsManual,
+                    onImportLyrics = detailViewModel::importLocalLyrics,
                     onLikeClick = {
                         val id = playerState.currentTrack?.id ?: return@NowPlayingScreen
                         if (session == null) {

@@ -452,4 +452,12 @@
     <string name="search_filter_all">Все</string>
     <string name="search_top_result">Лучший результат</string>
     <string name="search_more_results">Исполнители и альбомы</string>
+    <string name="lyrics_import_lrc">Импорт .lrc</string>
+    <string name="lyrics_local_source">Локальный файл</string>
+    <string name="lyrics_search_query_hint">Трек или исполнитель</string>
+    <string name="playlist_resume">Продолжить</string>
+    <string name="lyrics_search_manual">Найти текст</string>
+    <string name="jam_guest_limit_unlimited">Без лимита</string>
+    <string name="lyrics_search_no_results">Текст не найден</string>
+    <string name="jam_guest_limit_label">Лимит для гостя</string>
 </resources>

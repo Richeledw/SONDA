@@ -153,6 +153,8 @@ fun NowPlayingScreen(
     onRemoveFromQueue: (Int) -> Unit,
     onClearQueue: () -> Unit,
     onSelectLyricsSource: (Int) -> Unit,
+    onSearchLyrics: (String, String) -> Unit = { _, _ -> },
+    onImportLyrics: (String, String, String) -> Unit = { _, _, _ -> },
     onLikeClick: () -> Unit = {},
     onDislikeClick: () -> Unit = {},
     onTrackMenu: ((Track) -> Unit)? = null,
@@ -308,19 +310,88 @@ fun NowPlayingScreen(
                     onTrackMenu = onTrackMenu,
                 )
 
-                NowPlayingTab.LYRICS -> LyricsBody(
-                    trackId = track.id,
-                    lyricsState = lyricsState,
-                    positionMs = state.positionMs,
-                    isPlaying = state.isPlaying,
-                    accent = accent,
-                    lyricsScale = lyricsScale,
-                    lyricsOffsetMs = lyricsOffsetMs,
-                    showTranslation = showTranslation,
-                    translationScale = translationScale,
-                    onSelectSource = onSelectLyricsSource,
-                    onSeekTo = onSeekTo,
-                )
+                NowPlayingTab.LYRICS -> {
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    val localSourceLabel = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.lyrics_local_source)
+                    var showLyricsSearchDialog by remember { mutableStateOf(false) }
+                    var lyricsQuery by remember(track.id) { mutableStateOf("${track.title} ${track.artistLine()}".trim()) }
+                    val lrcPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+                        contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+                    ) { uri ->
+                        if (uri != null) {
+                            val text = runCatching {
+                                ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                            }.getOrNull()
+                            if (!text.isNullOrBlank()) {
+                                onImportLyrics(track.id, text, localSourceLabel)
+                            }
+                        }
+                    }
+                    if (showLyricsSearchDialog) {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { showLyricsSearchDialog = false },
+                            containerColor = YtmColors.Menu,
+                            title = {
+                                Text(
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.lyrics_search_manual),
+                                    fontFamily = YtmFonts.Inter,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = YtmColors.Text,
+                                )
+                            },
+                            text = {
+                                androidx.compose.material3.OutlinedTextField(
+                                    value = lyricsQuery,
+                                    onValueChange = { lyricsQuery = it },
+                                    singleLine = true,
+                                    placeholder = {
+                                        Text(
+                                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.lyrics_search_query_hint),
+                                            color = YtmColors.TextDim,
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            },
+                            confirmButton = {
+                                androidx.compose.material3.TextButton(
+                                    onClick = {
+                                        showLyricsSearchDialog = false
+                                        onSearchLyrics(track.id, lyricsQuery)
+                                    },
+                                ) {
+                                    Text(
+                                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.lyrics_search_manual),
+                                        color = accent,
+                                    )
+                                }
+                            },
+                            dismissButton = {
+                                androidx.compose.material3.TextButton(onClick = { showLyricsSearchDialog = false }) {
+                                    Text(
+                                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.action_cancel),
+                                        color = YtmColors.TextDim,
+                                    )
+                                }
+                            },
+                        )
+                    }
+                    LyricsBody(
+                        trackId = track.id,
+                        lyricsState = lyricsState,
+                        positionMs = state.positionMs,
+                        isPlaying = state.isPlaying,
+                        accent = accent,
+                        lyricsScale = lyricsScale,
+                        lyricsOffsetMs = lyricsOffsetMs,
+                        showTranslation = showTranslation,
+                        translationScale = translationScale,
+                        onSelectSource = onSelectLyricsSource,
+                        onSeekTo = onSeekTo,
+                        onOpenSearch = { showLyricsSearchDialog = true },
+                        onImportLrc = { lrcPicker.launch(arrayOf("*/*")) },
+                    )
+                }
             }
         }
     }
@@ -1517,6 +1588,8 @@ private fun LyricsBody(
     translationScale: Float,
     onSelectSource: (Int) -> Unit,
     onSeekTo: (Long) -> Unit,
+    onOpenSearch: (() -> Unit)? = null,
+    onImportLrc: (() -> Unit)? = null,
     isLandscape: Boolean = false,
 ) {
     val sources = lyricsState.result?.sources.orEmpty()
@@ -1585,6 +1658,34 @@ private fun LyricsBody(
                                 )
                             }
                         }
+                    }
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                if (onOpenSearch != null) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .clickable(onClick = onOpenSearch),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        LucideIcon(glyph = Lucide.SEARCH, size = 14.sp, tint = YtmColors.Text)
+                    }
+                }
+                if (onImportLrc != null) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .clickable(onClick = onImportLrc),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        LucideIcon(glyph = Lucide.LIST_MUSIC, size = 14.sp, tint = YtmColors.Text)
                     }
                 }
             }
