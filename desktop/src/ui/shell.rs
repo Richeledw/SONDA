@@ -596,17 +596,18 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
             ui.add_space(8.0);
             ui.multiply_opacity(a);
         }
-        let (r, _) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::hover());
+        let (r, _) = ui.allocate_exact_size(vec2(38.0, 32.0), Sense::hover());
+        let logo_rect = Rect::from_center_size(r.center(), vec2(38.0, 11.6));
         egui::Image::from_bytes("bytes://sonda-logo-white", include_bytes!("../../assets/icon/logo_white.png"))
-            .fit_to_exact_size(vec2(32.0, 32.0))
-            .paint_at(ui, r);
+            .tint(theme::text())
+            .paint_at(ui, logo_rect);
         if cfg!(target_os = "macos") {
             ui.multiply_opacity(a);
         }
         ui.add_space(8.0);
         let logo = app.look().app.top_bar.clone();
         let text_r = if logo.logo_text.is_empty() {
-            ui.label(egui::RichText::new("SONDA").font(theme::bold(22.0)).color(theme::text())).rect
+            ui.label(egui::RichText::new("SONDA").font(theme::bold(20.0)).color(theme::text())).rect
         } else {
             logo_name(ui, &logo, app.accent_color())
         };
