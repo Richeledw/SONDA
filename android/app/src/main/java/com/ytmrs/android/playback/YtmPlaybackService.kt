@@ -1,18 +1,29 @@
 package com.ytmrs.android.playback
 
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.util.LruCache
+import android.view.KeyEvent
 import androidx.annotation.OptIn
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
@@ -28,11 +39,14 @@ import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
+import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
@@ -141,34 +155,180 @@ class YtmPlaybackService : MediaSessionService() {
     }
 
     private var mediaSession: MediaSession? = null
+    private lateinit var notificationProvider: DefaultMediaNotificationProvider
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var isForegroundService = false
+    private var notificationUpdateSeq = 0
+
+    private val notificationActionFactory = object : MediaNotification.ActionFactory {
+        private var customActionReqCode = 100
+
+        private fun toKeyCode(command: Long): Int = when (command.toInt()) {
+            Player.COMMAND_PLAY_PAUSE -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+            Player.COMMAND_STOP -> KeyEvent.KEYCODE_MEDIA_STOP
+            Player.COMMAND_SEEK_TO_PREVIOUS,
+            Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+            Player.COMMAND_SEEK_TO_NEXT,
+            Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> KeyEvent.KEYCODE_MEDIA_NEXT
+            Player.COMMAND_SEEK_BACK -> KeyEvent.KEYCODE_MEDIA_REWIND
+            Player.COMMAND_SEEK_FORWARD -> KeyEvent.KEYCODE_MEDIA_FAST_FORWARD
+            else -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+        }
+
+        override fun createMediaAction(
+            mediaSession: MediaSession,
+            icon: IconCompat,
+            title: CharSequence,
+            command: Int,
+        ): NotificationCompat.Action {
+            return NotificationCompat.Action(
+                icon,
+                title,
+                createMediaActionPendingIntent(mediaSession, command.toLong()),
+            )
+        }
+
+        override fun createCustomAction(
+            mediaSession: MediaSession,
+            icon: IconCompat,
+            title: CharSequence,
+            customAction: String,
+            extras: Bundle,
+        ): NotificationCompat.Action {
+            val intent = Intent(customAction)
+                .setComponent(ComponentName(this@YtmPlaybackService, YtmPlaybackService::class.java))
+                .putExtras(extras)
+            val pi = PendingIntent.getService(
+                this@YtmPlaybackService,
+                customActionReqCode++,
+                intent,
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+            return NotificationCompat.Action(icon, title, pi)
+        }
+
+        override fun createCustomActionFromCustomCommandButton(
+            mediaSession: MediaSession,
+            customCommandButton: CommandButton,
+        ): NotificationCompat.Action {
+            val cmd = customCommandButton.sessionCommand
+            val icon = IconCompat.createWithResource(this@YtmPlaybackService, customCommandButton.iconResId)
+            return createCustomAction(
+                mediaSession,
+                icon,
+                customCommandButton.displayName,
+                cmd?.customAction ?: "",
+                cmd?.customExtras ?: Bundle.EMPTY,
+            )
+        }
+
+        override fun createMediaActionPendingIntent(
+            mediaSession: MediaSession,
+            command: Long,
+        ): PendingIntent {
+            val keyCode = toKeyCode(command)
+            val intent = Intent(Intent.ACTION_MEDIA_BUTTON)
+                .setComponent(ComponentName(this@YtmPlaybackService, YtmPlaybackService::class.java))
+                .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+            return if (command == Player.COMMAND_PLAY_PAUSE.toLong() && !mediaSession.player.playWhenReady) {
+                PendingIntent.getForegroundService(
+                    this@YtmPlaybackService,
+                    keyCode,
+                    intent,
+                    PendingIntent.FLAG_IMMUTABLE,
+                )
+            } else {
+                PendingIntent.getService(
+                    this@YtmPlaybackService,
+                    keyCode,
+                    intent,
+                    PendingIntent.FLAG_IMMUTABLE,
+                )
+            }
+        }
+    }
+
+    private fun computeShouldStayInForeground(
+        session: MediaSession,
+        startInForegroundRequired: Boolean,
+    ): Boolean {
+        val isTransitioning = playJob?.isActive == true ||
+            terminalAdvanceJob?.isActive == true ||
+            (autoplayJob?.isActive == true && PlaybackStateBus._state.value.isBuffering)
+        val player = session.player
+        return startInForegroundRequired ||
+            isTransitioning ||
+            (player.playWhenReady && (
+                player.playbackState == Player.STATE_BUFFERING ||
+                    player.playbackState == Player.STATE_READY ||
+                    player.playbackState == Player.STATE_ENDED
+                ))
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun applyMediaNotification(
+        session: MediaSession,
+        mediaNotification: MediaNotification,
+        stayInForeground: Boolean,
+    ) {
+        mediaNotification.notification.extras.putParcelable("android.mediaSession", session.platformToken)
+        val notificationManager = NotificationManagerCompat.from(this)
+        if (stayInForeground) {
+            if (!isForegroundService) {
+                ContextCompat.startForegroundService(this, Intent(this, YtmPlaybackService::class.java))
+                ServiceCompat.startForeground(
+                    this,
+                    mediaNotification.notificationId,
+                    mediaNotification.notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+                )
+                isForegroundService = true
+            } else {
+                notificationManager.notify(mediaNotification.notificationId, mediaNotification.notification)
+            }
+        } else {
+            notificationManager.notify(mediaNotification.notificationId, mediaNotification.notification)
+            if (isForegroundService) {
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
+                isForegroundService = false
+            }
+        }
+    }
+
+    override fun isPlaybackOngoing(): Boolean = isForegroundService
 
     @OptIn(UnstableApi::class)
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
-        try {
-            super.onUpdateNotification(session, startInForegroundRequired)
-        } catch (e: Exception) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                e is android.app.ForegroundServiceStartNotAllowedException
-            ) {
-                Log.w(TAG, "onUpdateNotification: FGS no permitido en segundo plano; actualizando notificación sin startForegroundService")
-                runCatching { super.onUpdateNotification(session, false) }
-            } else {
-                throw e
+        val seq = ++notificationUpdateSeq
+        val stayInForeground = computeShouldStayInForeground(session, startInForegroundRequired)
+        val mediaNotification = notificationProvider.createNotification(
+            session,
+            ImmutableList.of(),
+            notificationActionFactory,
+        ) { updatedNotification ->
+            mainHandler.post {
+                if (seq == notificationUpdateSeq) {
+                    applyMediaNotification(
+                        session,
+                        updatedNotification,
+                        computeShouldStayInForeground(session, startInForegroundRequired = false),
+                    )
+                }
             }
         }
+        applyMediaNotification(session, mediaNotification, stayInForeground)
     }
 
     override fun onCreate() {
         super.onCreate()
         Log.d(TAG, "YtmPlaybackService onCreate")
         ensureNotificationChannel()
-        setMediaNotificationProvider(
-            DefaultMediaNotificationProvider.Builder(this)
-                .setChannelId(CHANNEL_ID)
-                .build().apply {
-                    setSmallIcon(R.drawable.ic_stat_sonda)
-                }
-        )
+        notificationProvider = DefaultMediaNotificationProvider.Builder(this)
+            .setChannelId(CHANNEL_ID)
+            .build().apply {
+                setSmallIcon(R.drawable.ic_stat_sonda)
+            }
+        setMediaNotificationProvider(notificationProvider)
 
         stateStore = PlaybackStateStore(applicationContext)
         settingsStore = SettingsStore(applicationContext)
@@ -681,11 +841,13 @@ class YtmPlaybackService : MediaSessionService() {
             exoPlayer.clearMediaItems()
             PlaybackStateBus._state.update { it.copy(isPlaying = false, isBuffering = false) }
             stopForeground(STOP_FOREGROUND_REMOVE)
+            isForegroundService = false
             pauseAllPlayersAndStopSelf()
         } else {
             val player = mediaSession?.player
             if (player == null || !player.playWhenReady || player.mediaItemCount == 0) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
+                isForegroundService = false
                 pauseAllPlayersAndStopSelf()
             }
         }
@@ -711,6 +873,7 @@ class YtmPlaybackService : MediaSessionService() {
         hasPreparedMedia = false
         updateWifiLock(false)
         stopForeground(STOP_FOREGROUND_REMOVE)
+        isForegroundService = false
         mediaSession?.run {
             release()
             mediaSession = null
