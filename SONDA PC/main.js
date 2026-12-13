@@ -665,14 +665,28 @@ void main(){
     const saved = JSON.parse(localStorage.getItem("ytmrs-release-seen") || "null");
     if (saved && typeof saved.tag === "string" && fresh(saved.savedAt)) showRelease(saved.tag, saved.at);
   } catch {}
-  cached("sonda-pc-release", `https://api.github.com/repos/${REPO}/releases/tags/desktop-v0.4.0`).then((rel) => {
+  cached("sonda-pc-releases", `https://api.github.com/repos/${REPO}/releases?per_page=20`).then((list) => {
+    const rel = Array.isArray(list)
+      ? list.find((r) => !r.draft && !r.prerelease && typeof r.tag_name === "string" && r.tag_name.startsWith("desktop-v"))
+      : null;
     if (!rel || !rel.tag_name) return;
-    showRelease(rel.tag_name, rel.published_at);
+    const cleanTag = rel.tag_name.replace(/^desktop-/, "");
+    showRelease(cleanTag, rel.published_at);
     const assets = rel.assets || [];
-    const winExe = assets.find((a) => /\.exe$/i.test(a.name));
+    const winExe = assets.find((a) => /\.exe$/i.test(a.name) && !/arm64/i.test(a.name));
     if (winExe) {
       $$(`[data-os="windows"]`).forEach((a) => (a.href = winExe.browser_download_url));
       $$(`[data-size="windows"]`).forEach((el) => (el.textContent = `${(winExe.size / 1048576).toFixed(1)} MB`));
+    }
+    const macDmg = assets.find((a) => /aarch64\.dmg$/i.test(a.name)) || assets.find((a) => /\.dmg$/i.test(a.name));
+    if (macDmg) {
+      $$(`[data-os="mac"]`).forEach((a) => (a.href = macDmg.browser_download_url));
+      $$(`[data-size="mac"]`).forEach((el) => (el.textContent = `${(macDmg.size / 1048576).toFixed(1)} MB`));
+    }
+    const linuxPkg = assets.find((a) => /\.AppImage$/i.test(a.name)) || assets.find((a) => /\.deb$/i.test(a.name));
+    if (linuxPkg) {
+      $$(`[data-os="linux"]`).forEach((a) => (a.href = linuxPkg.browser_download_url));
+      $$(`[data-size="linux"]`).forEach((el) => (el.textContent = `${(linuxPkg.size / 1048576).toFixed(1)} MB`));
     }
   }).catch(() => {});
 })();
