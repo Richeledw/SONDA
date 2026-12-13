@@ -49,6 +49,7 @@ import com.ytmrs.android.theme.YtmRadii
 
 @Composable
 private fun SearchFilter.localizedLabel(): String = when (this) {
+    SearchFilter.ALL -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_all)
     SearchFilter.SONGS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_songs)
     SearchFilter.ALBUMS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_albums)
     SearchFilter.ARTISTS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_artists)
@@ -209,7 +210,7 @@ fun SearchScreen(
                 }
             }
 
-            state.tracks.isEmpty() && state.cards.isEmpty() -> {
+            state.topResult == null && state.tracks.isEmpty() && state.cards.isEmpty() -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         text = StringsEs.NO_RESULTS,
@@ -226,42 +227,108 @@ fun SearchScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 192.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (state.cards.isNotEmpty() && state.tracks.isNotEmpty()) {
-                        item(key = "hdr_shows") {
+                    state.topResult?.let { top ->
+                        item(key = "hdr_top_result") {
                             Text(
-                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_shows),
+                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_top_result),
                                 fontFamily = YtmFonts.Inter,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 color = YtmColors.Text,
                                 modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
                             )
                         }
-                    }
-                    items(state.cards) { card ->
-                        SearchCardRow(card = card, onClick = { onCardClick(card) })
-                    }
-                    if (state.cards.isNotEmpty() && state.tracks.isNotEmpty()) {
-                        item(key = "hdr_episodes") {
-                            Text(
-                                text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_episodes),
-                                fontFamily = YtmFonts.Inter,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = YtmColors.Text,
-                                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                        item(key = "top_result_card") {
+                            TopResultCard(
+                                card = top,
+                                onClick = {
+                                    val t = top.target
+                                    if (t is com.ytmrs.android.model.Target.Song) {
+                                        onTrackClick(t.track, state.tracks.getOrNull(1))
+                                    } else {
+                                        onCardClick(top)
+                                    }
+                                },
                             )
                         }
                     }
-                    itemsIndexed(state.tracks, key = { idx, t -> "${t.id}_$idx" }) { idx, track ->
-                        val nextTrack = state.tracks.getOrNull(idx + 1)
-                        SearchTrackRow(
-                            track = track,
-                            isCurrent = track.id == currentPlayingId,
-                            accent = accent,
-                            onClick = { onTrackClick(track, nextTrack) },
-                            onMenuClick = onTrackMenu?.let { cb -> { cb(track) } },
-                        )
+
+                    if (state.filter == SearchFilter.ALL) {
+                        if (state.tracks.isNotEmpty()) {
+                            item(key = "hdr_all_songs") {
+                                Text(
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_songs),
+                                    fontFamily = YtmFonts.Inter,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = YtmColors.Text,
+                                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                                )
+                            }
+                        }
+                        itemsIndexed(state.tracks, key = { idx, t -> "${t.id}_$idx" }) { idx, track ->
+                            val nextTrack = state.tracks.getOrNull(idx + 1)
+                            SearchTrackRow(
+                                track = track,
+                                isCurrent = track.id == currentPlayingId,
+                                accent = accent,
+                                onClick = { onTrackClick(track, nextTrack) },
+                                onMenuClick = onTrackMenu?.let { cb -> { cb(track) } },
+                            )
+                        }
+                        if (state.cards.isNotEmpty()) {
+                            item(key = "hdr_more_results") {
+                                Text(
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_more_results),
+                                    fontFamily = YtmFonts.Inter,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = YtmColors.Text,
+                                    modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+                                )
+                            }
+                        }
+                        items(state.cards) { card ->
+                            SearchCardRow(card = card, onClick = { onCardClick(card) })
+                        }
+                    } else {
+                        if (state.cards.isNotEmpty() && state.tracks.isNotEmpty()) {
+                            item(key = "hdr_shows") {
+                                Text(
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_shows),
+                                    fontFamily = YtmFonts.Inter,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = YtmColors.Text,
+                                    modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+                                )
+                            }
+                        }
+                        items(state.cards) { card ->
+                            SearchCardRow(card = card, onClick = { onCardClick(card) })
+                        }
+                        if (state.cards.isNotEmpty() && state.tracks.isNotEmpty()) {
+                            item(key = "hdr_episodes") {
+                                Text(
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.search_filter_episodes),
+                                    fontFamily = YtmFonts.Inter,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = YtmColors.Text,
+                                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                                )
+                            }
+                        }
+                        itemsIndexed(state.tracks, key = { idx, t -> "${t.id}_$idx" }) { idx, track ->
+                            val nextTrack = state.tracks.getOrNull(idx + 1)
+                            SearchTrackRow(
+                                track = track,
+                                isCurrent = track.id == currentPlayingId,
+                                accent = accent,
+                                onClick = { onTrackClick(track, nextTrack) },
+                                onMenuClick = onTrackMenu?.let { cb -> { cb(track) } },
+                            )
+                        }
                     }
                 }
             }
@@ -420,6 +487,68 @@ private fun SearchCardRow(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun TopResultCard(
+    card: Card,
+    onClick: () -> Unit,
+) {
+    val thumbUrl = remember(card.thumbs) {
+        Thumb.pick(card.thumbs, 180)?.let { Thumb.sized(it, 360) }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(YtmRadii.Card))
+            .background(Color.White.copy(alpha = 0.08f))
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(68.dp)
+                .clip(if (card.round) CircleShape else RoundedCornerShape(YtmRadii.Thumb))
+                .background(YtmColors.Surface),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (thumbUrl != null) {
+                AsyncImage(
+                    model = thumbUrl,
+                    contentDescription = card.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                LucideIcon(glyph = Lucide.MUSIC, size = 24.sp, tint = YtmColors.TextFaint)
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = card.title,
+                fontFamily = YtmFonts.Inter,
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp,
+                color = YtmColors.Text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (card.subtitle.isNotBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = card.subtitle,
+                    fontFamily = YtmFonts.Inter,
+                    fontSize = 13.sp,
+                    color = YtmColors.TextDim,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        LucideIcon(glyph = Lucide.CHEVRON_RIGHT, size = 18.sp, tint = YtmColors.TextDim)
     }
 }
 

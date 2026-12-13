@@ -447,4 +447,7 @@
     <string name="jam_now_playing">Tocando</string>
     <string name="jam_queue_empty">Nenhuma música na fila ainda. Reproduza ou adicione músicas pelo Início ou Busca.</string>
     <string name="jam_add_songs">Adicionar músicas</string>
+    <string name="search_filter_all">Tudo</string>
+    <string name="search_top_result">Melhor resultado</string>
+    <string name="search_more_results">Artistas e álbuns</string>
 </resources>

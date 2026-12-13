@@ -449,4 +449,7 @@
     <string name="jam_now_playing">Сейчас играет</string>
     <string name="jam_queue_empty">В очереди пока нет треков. Включите или добавьте треки из Главной или Поиска.</string>
     <string name="jam_add_songs">Добавить треки</string>
+    <string name="search_filter_all">Все</string>
+    <string name="search_top_result">Лучший результат</string>
+    <string name="search_more_results">Исполнители и альбомы</string>
 </resources>

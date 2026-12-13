@@ -94,6 +94,7 @@ enum class NavTab {
 }
 
 enum class SearchFilter(val label: String, val params: String) {
+    ALL("Todo", ""),
     SONGS("Canciones", "EgWKAQIIAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
     ALBUMS("Álbumes", "EgWKAQIYAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),
     ARTISTS("Artistas", "EgWKAQIgAWoQEAMQBBAJEAoQBRAREBAQFQ%3D%3D"),

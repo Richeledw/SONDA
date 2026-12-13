@@ -216,13 +216,24 @@ class JamClient(
     }
 
     private fun sendHostState(p: PlayerUiState) {
+        val validAll = p.queue.filter { isVideoId(it.id) }
+        val maxItems = 80
+        val rawIdx = p.queueIndex.coerceAtLeast(0)
+        val curId = p.currentTrack?.id?.takeIf { isVideoId(it) }
+        val curInValid = curId?.let { id -> validAll.indexOfFirst { it.id == id } } ?: -1
+        val anchor = if (curInValid >= 0) curInValid else rawIdx.coerceIn(0, (validAll.size - 1).coerceAtLeast(0))
+        val windowStart = if (validAll.size > maxItems) (anchor - 10).coerceIn(0, validAll.size - maxItems) else 0
+        val window = if (validAll.size > maxItems) validAll.subList(windowStart, windowStart + maxItems) else validAll
+        val safeIdx = (anchor - windowStart).coerceIn(0, (window.size - 1).coerceAtLeast(0))
+        val vid = window.getOrNull(safeIdx)?.id.orEmpty()
+
         val json = JSONObject().apply {
             put("t", "state")
-            put("queue", JSONArray().apply { p.queue.forEach { put(trackToJson(it)) } })
-            put("index", p.queueIndex)
-            put("vid", p.currentTrack?.id.orEmpty())
+            put("queue", JSONArray().apply { window.forEach { put(trackToJson(it)) } })
+            put("index", safeIdx)
+            put("vid", vid)
             put("pos", p.positionMs.coerceAtLeast(0L))
-            put("playing", p.isPlaying)
+            put("playing", p.isPlaying && vid.isNotEmpty())
         }
         ws?.send(json.toString())
     }
@@ -259,7 +270,12 @@ class JamClient(
                     )
                 }
                 if (you == host) {
-                    sendHostState(playerController.state.value)
+                    val p = playerController.state.value
+                    sendHostState(p)
+                    lastSyncedVid = p.currentTrack?.id.orEmpty()
+                    lastSyncedPlaying = p.isPlaying
+                    lastSyncedQueueSize = p.queue.size
+                    lastSyncedIndex = p.queueIndex
                     startHostSync()
                 } else {
                     obj.optJSONObject("state")?.let { applyRemoteState(it) }
@@ -393,6 +409,17 @@ class JamClient(
         }
     }
 
+    private fun isVideoId(id: String): Boolean =
+        id.length == 11 && id.all { it.isLetterOrDigit() || it == '-' || it == '_' }
+
+    private fun isYoutubeImage(url: String): Boolean {
+        if (!url.startsWith("https://")) return false
+        val host = url.removePrefix("https://").substringBefore('/').substringBefore('?').substringBefore('#')
+        return host == "ytimg.com" || host.endsWith(".ytimg.com") ||
+            host == "googleusercontent.com" || host.endsWith(".googleusercontent.com") ||
+            host == "ggpht.com" || host.endsWith(".ggpht.com")
+    }
+
     private fun trackToJson(t: Track): JSONObject = JSONObject().apply {
         put("id", t.id)
         put("title", t.title)
@@ -401,16 +428,16 @@ class JamClient(
                 put(JSONObject().put("name", a.name).apply { a.id?.let { put("id", it) } })
             }
         })
-        t.durationSec?.let { put("duration_sec", it) }
+        t.durationSec?.let { put("duration", it) }
         put("thumbs", JSONArray().apply {
-            t.thumbs.forEach { th ->
+            t.thumbs.filter { isYoutubeImage(it.url) }.forEach { th ->
                 put(JSONObject().put("url", th.url).put("width", th.width).put("height", th.height))
             }
         })
     }
 
     private fun jsonToTrack(o: JSONObject): Track? {
-        val id = o.optString("id").takeIf { it.length == 11 } ?: return null
+        val id = o.optString("id").takeIf(::isVideoId) ?: return null
         val title = o.optString("title").ifBlank { return null }
         val artistsArr = o.optJSONArray("artists")
         val artists = buildList {
@@ -427,13 +454,17 @@ class JamClient(
                 for (i in 0 until thumbsArr.length()) {
                     val th = thumbsArr.optJSONObject(i) ?: continue
                     val u = th.optString("url")
-                    if (u.startsWith("https://")) {
+                    if (isYoutubeImage(u)) {
                         add(Thumb(url = u, width = th.optInt("width", 0), height = th.optInt("height", 0)))
                     }
                 }
             }
         }
-        val dur = if (o.has("duration_sec") && !o.isNull("duration_sec")) o.optInt("duration_sec") else null
+        val dur = when {
+            o.has("duration") && !o.isNull("duration") -> o.optInt("duration")
+            o.has("duration_sec") && !o.isNull("duration_sec") -> o.optInt("duration_sec")
+            else -> null
+        }
         return Track(id = id, title = title, artists = artists, durationSec = dur, thumbs = thumbs)
     }
 

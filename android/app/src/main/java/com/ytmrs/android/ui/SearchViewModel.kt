@@ -19,8 +19,9 @@ import kotlinx.coroutines.launch
 
 data class SearchUiState(
     val query: String = "",
-    val filter: SearchFilter = SearchFilter.SONGS,
+    val filter: SearchFilter = SearchFilter.ALL,
     val suggestions: List<String> = emptyList(),
+    val topResult: Card? = null,
     val tracks: List<Track> = emptyList(),
     val cards: List<Card> = emptyList(),
     val isLoading: Boolean = false,
@@ -87,11 +88,51 @@ class SearchViewModel(
         searchJob = viewModelScope.launch {
             try {
                 when (filter) {
+                    SearchFilter.ALL -> {
+                        val (tracks, artists, albums) = coroutineScope {
+                            val tracksDef = async { runCatching { api.searchTracks(trimmed, SearchFilter.SONGS) }.getOrDefault(emptyList()) }
+                            val artistsDef = async { runCatching { api.searchCards(trimmed, SearchFilter.ARTISTS) }.getOrDefault(emptyList()) }
+                            val albumsDef = async { runCatching { api.searchCards(trimmed, SearchFilter.ALBUMS) }.getOrDefault(emptyList()) }
+                            Triple(tracksDef.await(), artistsDef.await(), albumsDef.await())
+                        }
+                        val normQ = normalizeForMatch(trimmed)
+                        val matchingArtist = artists.firstOrNull {
+                            val a = normalizeForMatch(it.title)
+                            a == normQ || a.contains(normQ) || normQ.contains(a)
+                        }
+                        val topSong = tracks.firstOrNull()
+                        val topResult: Card? = when {
+                            matchingArtist != null -> matchingArtist
+                            topSong != null -> Card(
+                                title = topSong.title,
+                                subtitle = topSong.artistLine(),
+                                thumbs = topSong.thumbs,
+                                target = com.ytmrs.android.model.Target.Song(topSong),
+                                round = false,
+                            )
+                            else -> artists.firstOrNull() ?: albums.firstOrNull()
+                        }
+                        val remainingArtists = if (topResult != null && topResult == artists.firstOrNull()) {
+                            artists.drop(1)
+                        } else {
+                            artists
+                        }
+                        _state.update {
+                            it.copy(
+                                isLoading = false,
+                                topResult = topResult,
+                                tracks = tracks,
+                                cards = (remainingArtists.take(3) + albums.take(4)),
+                                error = null,
+                            )
+                        }
+                    }
                     SearchFilter.SONGS, SearchFilter.VIDEOS -> {
                         val tracks = api.searchTracks(trimmed, filter)
                         _state.update {
                             it.copy(
                                 isLoading = false,
+                                topResult = null,
                                 tracks = tracks,
                                 cards = emptyList(),
                                 error = null,
@@ -103,6 +144,7 @@ class SearchViewModel(
                         _state.update {
                             it.copy(
                                 isLoading = false,
+                                topResult = null,
                                 tracks = emptyList(),
                                 cards = cards,
                                 error = null,
@@ -118,6 +160,7 @@ class SearchViewModel(
                         _state.update {
                             it.copy(
                                 isLoading = false,
+                                topResult = null,
                                 tracks = episodes,
                                 cards = cards,
                                 error = null,
@@ -135,5 +178,10 @@ class SearchViewModel(
                 }
             }
         }
+    }
+
+    private fun normalizeForMatch(s: String): String {
+        val decomposed = java.text.Normalizer.normalize(s.trim().lowercase(), java.text.Normalizer.Form.NFD)
+        return decomposed.replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
     }
 }

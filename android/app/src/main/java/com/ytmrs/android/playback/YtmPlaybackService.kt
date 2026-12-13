@@ -112,6 +112,7 @@ class YtmPlaybackService : MediaSessionService() {
     private var pendingSeekTargetMs = 0L
     private var pendingSeekUntilMs = 0L
     private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
+    private var cpuWakeLock: android.os.PowerManager.WakeLock? = null
     private var userPaused = false
     private var suppressionBlockedPlayback = false
     private var networkCallback: android.net.ConnectivityManager.NetworkCallback? = null
@@ -199,7 +200,10 @@ class YtmPlaybackService : MediaSessionService() {
         exoPlayer.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 PlaybackStateBus._state.update { it.copy(isPlaying = isPlaying) }
-                updateWifiLock(isPlaying)
+                val keepAwake = isPlaying ||
+                    exoPlayer.playWhenReady ||
+                    PlaybackStateBus._state.value.isBuffering
+                updateWifiLock(keepAwake)
                 logPlaybackDiag("onIsPlayingChanged(isPlaying=$isPlaying, suppression=${suppressionName(exoPlayer.playbackSuppressionReason)})")
                 if (!isPlaying) {
                     persistStateAsync()
@@ -241,12 +245,15 @@ class YtmPlaybackService : MediaSessionService() {
                 if (playbackState == Player.STATE_ENDED) {
                     com.ytmrs.android.diag.SondaLogBuffer.i(TAG, "Pista finalizada; avanzando cola (repeat=${playbackQueue.repeat})")
                     if (playbackQueue.advance(manual = false)) {
+                        updateWifiLock(true)
                         startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
                     } else if (autoplayEnabled && playbackQueue.repeat != RepeatMode.ALL && playbackQueue.current() != null) {
                         Log.d(TAG, "Fin de cola con autoplay activo; esperando radio para continuar")
+                        updateWifiLock(true)
                         PlaybackStateBus._state.update { it.copy(isPlaying = false, isBuffering = true) }
                         maybeTopUpAutoplay(advanceOnAppend = true)
                     } else {
+                        updateWifiLock(false)
                         PlaybackStateBus._state.update { it.copy(isPlaying = false, isBuffering = false) }
                         persistStateAsync()
                     }
@@ -780,6 +787,9 @@ class YtmPlaybackService : MediaSessionService() {
             exoPlayer.setPlaybackSpeed(1.0f)
             PlaybackStateBus._state.update { it.copy(playbackSpeed = 1.0f) }
         }
+        if (autoPlay) {
+            updateWifiLock(true)
+        }
         recordRecent(track.id)
         syncQueueState()
         maybeTopUpAutoplay()
@@ -1127,6 +1137,13 @@ class YtmPlaybackService : MediaSessionService() {
     private fun updateWifiLock(acquire: Boolean) {
         try {
             if (acquire) {
+                if (cpuWakeLock == null) {
+                    val pm = applicationContext.getSystemService(android.os.PowerManager::class.java)
+                    cpuWakeLock = pm?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "SONDA:PlaybackCpuWakeLock")?.apply {
+                        setReferenceCounted(false)
+                    }
+                }
+                cpuWakeLock?.acquire(30 * 60 * 1000L)
                 if (wifiLock == null) {
                     val wm = applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
                     @Suppress("DEPRECATION")
@@ -1142,9 +1159,10 @@ class YtmPlaybackService : MediaSessionService() {
                 if (wifiLock?.isHeld == false) wifiLock?.acquire()
             } else {
                 if (wifiLock?.isHeld == true) wifiLock?.release()
+                if (cpuWakeLock?.isHeld == true) cpuWakeLock?.release()
             }
         } catch (e: Exception) {
-            Log.w(TAG, "WifiLock error: ${e.message}")
+            Log.w(TAG, "Wake/WifiLock error: ${e.message}")
         }
     }
 

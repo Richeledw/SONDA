@@ -447,4 +447,7 @@
     <string name="jam_now_playing">En lecture</string>
     <string name="jam_queue_empty">Aucun titre dans la file pour le moment. Lancez ou ajoutez des titres depuis Accueil ou Recherche.</string>
     <string name="jam_add_songs">Ajouter des titres</string>
+    <string name="search_filter_all">Tout</string>
+    <string name="search_top_result">Meilleur résultat</string>
+    <string name="search_more_results">Artistes et albums</string>
 </resources>

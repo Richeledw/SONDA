@@ -447,4 +447,7 @@
     <string name="jam_now_playing">Läuft gerade</string>
     <string name="jam_queue_empty">Noch keine Songs in der Warteschlange. Spiele oder füge Songs über Start oder Suche hinzu.</string>
     <string name="jam_add_songs">Songs hinzufügen</string>
+    <string name="search_filter_all">Alle</string>
+    <string name="search_top_result">Top-Ergebnis</string>
+    <string name="search_more_results">Künstler &amp; Alben</string>
 </resources>

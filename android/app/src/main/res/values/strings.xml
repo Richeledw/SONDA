@@ -447,4 +447,7 @@
     <string name="jam_now_playing">Now playing</string>
     <string name="jam_queue_empty">No songs in the queue yet. Play or add songs from Home or Search.</string>
     <string name="jam_add_songs">Add songs</string>
+    <string name="search_filter_all">All</string>
+    <string name="search_top_result">Top result</string>
+    <string name="search_more_results">Artists &amp; Albums</string>
 </resources>

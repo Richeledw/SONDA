@@ -447,4 +447,7 @@
     <string name="jam_now_playing">Sonando</string>
     <string name="jam_queue_empty">Aún no hay canciones en la cola. Reproduce o añade canciones desde Inicio o Búsqueda.</string>
     <string name="jam_add_songs">Añadir canciones</string>
+    <string name="search_filter_all">Todo</string>
+    <string name="search_top_result">Mejor resultado</string>
+    <string name="search_more_results">Artistas y álbumes</string>
 </resources>

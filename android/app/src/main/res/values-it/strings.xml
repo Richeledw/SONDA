@@ -447,4 +447,7 @@
     <string name="jam_now_playing">In riproduzione</string>
     <string name="jam_queue_empty">Nessun brano in coda. Riproduci o aggiungi brani da Home o Cerca.</string>
     <string name="jam_add_songs">Aggiungi brani</string>
+    <string name="search_filter_all">Tutto</string>
+    <string name="search_top_result">Risultato migliore</string>
+    <string name="search_more_results">Artisti e album</string>
 </resources>

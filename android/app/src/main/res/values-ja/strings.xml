@@ -446,4 +446,7 @@
     <string name="jam_now_playing">再生中</string>
     <string name="jam_queue_empty">キューに曲がまだありません。ホームや検索から曲を再生・追加できます。</string>
     <string name="jam_add_songs">曲を追加</string>
+    <string name="search_filter_all">すべて</string>
+    <string name="search_top_result">上位の結果</string>
+    <string name="search_more_results">アーティスト・アルバム</string>
 </resources>
