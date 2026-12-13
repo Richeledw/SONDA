@@ -36,5 +36,6 @@ iconutil -c icns "$set" -o "$app/Contents/Resources/sonda.icns"
 # Before signing: the signature seals everything in Resources.
 [ "$kind" = portable ] && cp "$here/portable.txt" "$app/Contents/Resources/portable.txt"
 
+codesign --force --sign - "$app/Contents/MacOS/sonda"
 codesign --force --sign - "$app"
 echo "Made $app"

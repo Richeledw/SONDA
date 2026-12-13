@@ -7,9 +7,9 @@
 	<key>CFBundleDisplayName</key>
 	<string>SONDA</string>
 	<key>CFBundleExecutable</key>
-	<string>ytm-rs</string>
+	<string>sonda</string>
 	<key>CFBundleIconFile</key>
-	<string>ytm-rs</string>
+	<string>sonda</string>
 	<key>CFBundleIdentifier</key>
 	<string>io.github.richeledw.sonda</string>
 	<key>CFBundleInfoDictionaryVersion</key>
