@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SONDA Jam — Listen Together</title>
+  <meta name="description" content="Join a SONDA Jam session to listen to music in sync with friends on Android." />
+  <meta name="theme-color" content="#0b0707" />
+  <link rel="icon" type="image/png" href="../assets/img/sonda-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0707;
+      --card: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f5f2f3;
+      --dim: rgba(245, 242, 243, 0.68);
+      --accent: #ff3048;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 520px at 50% -10%, rgba(255, 48, 72, 0.20), transparent 65%),
+        radial-gradient(700px 420px at 85% 95%, rgba(255, 63, 181, 0.12), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 24px;
+      backdrop-filter: blur(22px);
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      margin-bottom: 18px;
+    }
+    .brand img { border-radius: 10px; }
+    h1 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .sub {
+      color: var(--dim);
+      font-size: 14.5px;
+      line-height: 1.5;
+      margin-bottom: 22px;
+    }
+    .code-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .code-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-bottom: 8px;
+    }
+    .code-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      text-align: center;
+      color: var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 34px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 999px;
+      font-size: 14.5px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn--primary {
+      background: var(--text);
+      color: #0b0707;
+    }
+    .btn--secondary {
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .btn--ghost {
+      background: transparent;
+      color: var(--dim);
+      font-weight: 600;
+      font-size: 13.5px;
+      margin-top: 4px;
+    }
+    .hint {
+      margin-top: 16px;
+      font-size: 12.5px;
+      color: var(--dim);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <a href="../" class="brand">
+      <img src="../assets/img/sonda-logo.png" alt="SONDA" width="32" height="32" />
+      <span>SONDA JAM</span>
+    </a>
+
+    <h1 id="t-title">Join this Jam session</h1>
+    <p class="sub" id="t-sub">Listen to music in sync and add songs to the shared queue with your friends.</p>
+
+    <div class="code-box">
+      <div class="code-label" id="t-label">Session code</div>
+      <input
+        id="jam-code"
+        class="code-input"
+        type="text"
+        maxlength="6"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="ABC234"
+        aria-label="Session code"
+      />
+    </div>
+
+    <div class="actions">
+      <a id="btn-open" class="btn btn--primary" href="sonda://jam">Open in SONDA</a>
+      <button id="btn-copy" class="btn btn--secondary" type="button">Copy code</button>
+      <a id="btn-dl" class="btn btn--ghost" href="../#download">Don't have SONDA yet? Download APK</a>
+    </div>
+
+    <p class="hint" id="t-hint">Open SONDA › Jam › Join a session and paste this 6-character code.</p>
+  </main>
+
+  <script>
+    (function () {
+      const I18N = {
+        en: {
+          title: "Join this Jam session",
+          sub: "Listen to music in sync and add songs to the shared queue with your friends.",
+          label: "Session code",
+          open: "Open in SONDA",
+          copy: "Copy code",
+          copied: "Code copied!",
+          dl: "Don't have SONDA yet? Download APK",
+          hint: "Open SONDA › Jam › Join a session and paste this 6-character code."
+        },
+        es: {
+          title: "Únete a esta sesión Jam",
+          sub: "Escucha música en sincronía y añade canciones a la cola compartida con tus amigos.",
+          label: "Código de sesión",
+          open: "Abrir en SONDA",
+          copy: "Copiar código",
+          copied: "¡Código copiado!",
+          dl: "¿Aún no tienes SONDA? Descargar APK",
+          hint: "Abre SONDA › Jam › Unirse a una sesión y pega este código de 6 caracteres."
+        },
+        pt: {
+          title: "Entre nesta sessão Jam",
+          sub: "Ouça música em sincronia e adicione músicas à fila compartilhada com seus amigos.",
+          label: "Código da sessão",
+          open: "Abrir no SONDA",
+          copy: "Copiar código",
+          copied: "Código copiado!",
+          dl: "Ainda não tem o SONDA? Baixar APK",
+          hint: "Abra o SONDA › Jam › Entrar em uma sessão e cole este código de 6 caracteres."
+        },
+        fr: {
+          title: "Rejoindre cette session Jam",
+          sub: "Écoutez de la musique en synchronisation et ajoutez des titres à la file partagée.",
+          label: "Code de session",
+          open: "Ouvrir dans SONDA",
+          copy: "Copier le code",
+          copied: "Code copié !",
+          dl: "Pas encore SONDA ? Télécharger l'APK",
+          hint: "Ouvrez SONDA › Jam › Rejoindre une session et collez ce code à 6 caractères."
+        },
+        de: {
+          title: "Dieser Jam-Session beitreten",
+          sub: "Höre Musik synchron und füge Songs zur gemeinsamen Warteschlange hinzu.",
+          label: "Sitzungscode",
+          open: "In SONDA öffnen",
+          copy: "Code kopieren",
+          copied: "Code kopiert!",
+          dl: "Noch kein SONDA? APK herunterladen",
+          hint: "Öffne SONDA › Jam › Session beitreten und füge diesen 6-stelligen Code ein."
+        },
+        it: {
+          title: "Unisciti a questa sessione Jam",
+          sub: "Ascolta musica in sincronia e aggiungi brani alla coda condivisa con i tuoi amici.",
+          label: "Codice sessione",
+          open: "Apri in SONDA",
+          copy: "Copia codice",
+          copied: "Codice copiato!",
+          dl: "Non hai ancora SONDA? Scarica APK",
+          hint: "Apri SONDA › Jam › Unisciti a una sessione e incolla questo codice di 6 caratteri."
+        },
+        ja: {
+          title: "この Jam セッションに参加",
+          sub: "友達と同期して音楽を聴き、共有キューに曲を追加しましょう。",
+          label: "セッションコード",
+          open: "SONDA で開く",
+          copy: "コードをコピー",
+          copied: "コピーしました！",
+          dl: "SONDA をお持ちでない場合は APK をダウンロード",
+          hint: "SONDA › Jam › セッションに参加 を開き、この6文字のコードを入力してください。"
+        },
+        ru: {
+          title: "Присоединиться к Jam",
+          sub: "Слушайте музыку синхронно и добавляйте треки в общую очередь с друзьями.",
+          label: "Код сессии",
+          open: "Открыть в SONDA",
+          copy: "Копировать код",
+          copied: "Код скопирован!",
+          dl: "Ещё нет SONDA? Скачать APK",
+          hint: "Откройте SONDA › Jam › Присоединиться и введите этот 6-значный код."
+        }
+      };
+
+      const rawLang = (navigator.language || "en").slice(0, 2).toLowerCase();
+      const dict = I18N[rawLang] || I18N.en;
+      document.documentElement.lang = I18N[rawLang] ? rawLang : "en";
+
+      document.getElementById("t-title").textContent = dict.title;
+      document.getElementById("t-sub").textContent = dict.sub;
+      document.getElementById("t-label").textContent = dict.label;
+      document.getElementById("btn-open").textContent = dict.open;
+      document.getElementById("btn-copy").textContent = dict.copy;
+      document.getElementById("btn-dl").textContent = dict.dl;
+      document.getElementById("t-hint").textContent = dict.hint;
+
+      const params = new URLSearchParams(window.location.search);
+      const initialCode = (params.get("c") || params.get("code") || "")
+        .replace(/[^A-Za-z0-9]/g, "")
+        .toUpperCase()
+        .slice(0, 6);
+
+      const input = document.getElementById("jam-code");
+      const openBtn = document.getElementById("btn-open");
+      const copyBtn = document.getElementById("btn-copy");
+
+      function syncCode(val) {
+        const clean = val.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 6);
+        input.value = clean;
+        openBtn.href = clean ? ("sonda://jam?c=" + encodeURIComponent(clean)) : "sonda://jam";
+      }
+
+      syncCode(initialCode);
+      input.addEventListener("input", function () { syncCode(input.value); });
+
+      copyBtn.addEventListener("click", async function () {
+        const code = input.value.trim();
+        if (!code) return;
+        try {
+          await navigator.clipboard.writeText(code);
+          copyBtn.textContent = dict.copied;
+          setTimeout(function () { copyBtn.textContent = dict.copy; }, 2000);
+        } catch (_) {}
+      });
+    })();
+  </script>
+</body>
+</html>
