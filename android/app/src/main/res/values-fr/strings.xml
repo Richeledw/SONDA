@@ -444,4 +444,7 @@
         <item quantity="other">Téléchargement de %1$d titres</item>
     </plurals>
     <string name="notice_added_to_queue">Ajouté à la file d\'attente</string>
+    <string name="jam_now_playing">En lecture</string>
+    <string name="jam_queue_empty">Aucun titre dans la file pour le moment. Lancez ou ajoutez des titres depuis Accueil ou Recherche.</string>
+    <string name="jam_add_songs">Ajouter des titres</string>
 </resources>

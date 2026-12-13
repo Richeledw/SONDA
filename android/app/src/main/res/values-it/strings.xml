@@ -444,4 +444,7 @@
         <item quantity="other">Download di %1$d brani</item>
     </plurals>
     <string name="notice_added_to_queue">Aggiunto alla coda</string>
+    <string name="jam_now_playing">In riproduzione</string>
+    <string name="jam_queue_empty">Nessun brano in coda. Riproduci o aggiungi brani da Home o Cerca.</string>
+    <string name="jam_add_songs">Aggiungi brani</string>
 </resources>

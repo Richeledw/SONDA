@@ -444,4 +444,7 @@
         <item quantity="other">%1$d Songs werden heruntergeladen</item>
     </plurals>
     <string name="notice_added_to_queue">Zur Warteschlange hinzugefügt</string>
+    <string name="jam_now_playing">Läuft gerade</string>
+    <string name="jam_queue_empty">Noch keine Songs in der Warteschlange. Spiele oder füge Songs über Start oder Suche hinzu.</string>
+    <string name="jam_add_songs">Songs hinzufügen</string>
 </resources>

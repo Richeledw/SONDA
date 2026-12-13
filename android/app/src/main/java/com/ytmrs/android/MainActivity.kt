@@ -20,6 +20,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -32,6 +33,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val resetOnboardingCounter = mutableIntStateOf(0)
+    private val pendingJamCode = mutableStateOf<String?>(null)
+
+    private fun extractJamCode(intent: Intent?): String? {
+        val data = intent?.data ?: return null
+        val raw = data.getQueryParameter("c") ?: data.getQueryParameter("code") ?: return null
+        return com.ytmrs.android.jam.JamClient.normalizeCode(raw)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -95,8 +103,13 @@ class MainActivity : AppCompatActivity() {
                 layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
+        extractJamCode(intent)?.let { pendingJamCode.value = it }
         setContent {
-            YtmApp(resetOnboardingTrigger = resetOnboardingCounter.intValue)
+            YtmApp(
+                resetOnboardingTrigger = resetOnboardingCounter.intValue,
+                incomingJamCode = pendingJamCode.value,
+                onConsumeJamCode = { pendingJamCode.value = null },
+            )
         }
     }
 
@@ -106,6 +119,7 @@ class MainActivity : AppCompatActivity() {
         if (intent.getBooleanExtra("reset_onboarding", false)) {
             resetOnboardingCounter.intValue++
         }
+        extractJamCode(intent)?.let { pendingJamCode.value = it }
     }
 
     private fun logHistoricalExitReasons() {

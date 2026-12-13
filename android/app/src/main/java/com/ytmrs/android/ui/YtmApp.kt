@@ -99,6 +99,8 @@ import com.ytmrs.android.theme.YtmTheme
 @Composable
 fun YtmApp(
     resetOnboardingTrigger: Int = 0,
+    incomingJamCode: String? = null,
+    onConsumeJamCode: () -> Unit = {},
     homeViewModel: HomeViewModel = viewModel(),
     exploreViewModel: ExploreViewModel = viewModel(),
     libraryViewModel: LibraryViewModel = viewModel(),
@@ -259,6 +261,14 @@ fun YtmApp(
     val effectiveAnimatedBg = settings.animatedBg && !reduceEffects
 
     var currentTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(NavTab.HOME) }
+    var jamPrefillCode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(incomingJamCode) {
+        if (!incomingJamCode.isNullOrBlank()) {
+            jamPrefillCode = incomingJamCode
+            currentTab = NavTab.JAM
+            onConsumeJamCode()
+        }
+    }
     var settingsReturnTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<NavTab?>(null) }
     var appliedStartTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var settingsSection by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<SettingsSection?>(null) }
@@ -720,6 +730,11 @@ fun YtmApp(
                                 onJoinRoom = jamClient::joinRoom,
                                 onSetControl = jamClient::setControl,
                                 onLeaveOrEnd = jamClient::leaveOrEnd,
+                                queue = playerState.queue,
+                                queueIndex = playerState.queueIndex,
+                                onPlayQueueIndex = playerController::jumpToQueue,
+                                onOpenSearch = { searchOpen = true },
+                                initialJoinCode = jamPrefillCode,
                             )
                             NavTab.SETTINGS -> SettingsScreen(
                                 settings = settings,

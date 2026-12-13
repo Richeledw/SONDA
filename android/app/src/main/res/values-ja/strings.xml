@@ -443,4 +443,7 @@
         <item quantity="other">%1$d曲をダウンロード中</item>
     </plurals>
     <string name="notice_added_to_queue">キューに追加しました</string>
+    <string name="jam_now_playing">再生中</string>
+    <string name="jam_queue_empty">キューに曲がまだありません。ホームや検索から曲を再生・追加できます。</string>
+    <string name="jam_add_songs">曲を追加</string>
 </resources>

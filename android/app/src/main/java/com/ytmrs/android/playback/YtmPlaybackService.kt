@@ -5,10 +5,13 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.util.LruCache
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -17,6 +20,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -95,6 +99,7 @@ class YtmPlaybackService : MediaSessionService() {
     private var playJob: Job? = null
     private var prefetchJob: Job? = null
     private var autoplayJob: Job? = null
+    private var terminalAdvanceJob: Job? = null
     private var positionJob: Job? = null
     private var autoplayEnabled = true
     private var filterUnreliableEnabled = true
@@ -107,6 +112,9 @@ class YtmPlaybackService : MediaSessionService() {
     private var pendingSeekTargetMs = 0L
     private var pendingSeekUntilMs = 0L
     private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
+    private var userPaused = false
+    private var suppressionBlockedPlayback = false
+    private var networkCallback: android.net.ConnectivityManager.NetworkCallback? = null
 
     private val exactExtractorsFactory: DefaultExtractorsFactory by lazy {
         DefaultExtractorsFactory()
@@ -199,7 +207,16 @@ class YtmPlaybackService : MediaSessionService() {
             }
 
             override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
-                logPlaybackDiag("onPlaybackSuppressionReasonChanged(${suppressionName(playbackSuppressionReason)})")
+                val reason = suppressionName(playbackSuppressionReason)
+                logPlaybackDiag("onPlaybackSuppressionReasonChanged($reason)")
+                if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
+                    if (suppressionBlockedPlayback && !userPaused && hasPreparedMedia) {
+                        suppressionBlockedPlayback = false
+                        exoPlayer.play()
+                    }
+                } else {
+                    suppressionBlockedPlayback = true
+                }
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -282,9 +299,26 @@ class YtmPlaybackService : MediaSessionService() {
                             error = error.message ?: com.ytmrs.android.theme.localizedContext(this@YtmPlaybackService).getString(com.ytmrs.android.R.string.playback_error),
                         )
                     }
+                    advanceAfterTerminalError(track?.id)
                 }
             }
         })
+
+        val cm = applicationContext.getSystemService(android.net.ConnectivityManager::class.java)
+        networkCallback = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                scope.launch {
+                    delay(1_000L)
+                    val track = playbackQueue.current() ?: return@launch
+                    val state = PlaybackStateBus._state.value
+                    val needsNetworkRetry = state.error != null || exoPlayer.playbackState == Player.STATE_BUFFERING
+                    if (userPaused || exoPlayer.isPlaying || exoPlayer.playbackState == Player.STATE_READY || !needsNetworkRetry) return@launch
+                    Log.i(TAG, "Red disponible; reintentando pista ${track.id}")
+                    startCurrentTrack(resumeAtMs = exoPlayer.currentPosition.coerceAtLeast(0L), autoPlay = true, isRetry = true)
+                }
+            }
+        }
+        cm?.registerDefaultNetworkCallback(networkCallback!!)
 
         positionJob = scope.launch {
             while (isActive) {
@@ -334,6 +368,8 @@ class YtmPlaybackService : MediaSessionService() {
             }
 
             override fun play() {
+                userPaused = false
+                suppressionBlockedPlayback = false
                 if (!hasPreparedMedia || exoPlayer.playbackState == Player.STATE_IDLE) {
                     val pos = PlaybackStateBus._state.value.positionMs
                     Log.d(TAG, "Reanudando sesión restaurada/inactiva desde ${pos}ms")
@@ -341,6 +377,12 @@ class YtmPlaybackService : MediaSessionService() {
                 } else {
                     super.play()
                 }
+            }
+
+            override fun pause() {
+                userPaused = true
+                suppressionBlockedPlayback = false
+                super.pause()
             }
 
             override fun seekTo(positionMs: Long) {
@@ -563,6 +605,7 @@ class YtmPlaybackService : MediaSessionService() {
 
         mediaSession = MediaSession.Builder(this, forwardingPlayer)
             .setSessionActivity(openAppIntent)
+            .setBitmapLoader(sondaBitmapLoader())
             .setCallback(callback)
             .build()
 
@@ -599,9 +642,12 @@ class YtmPlaybackService : MediaSessionService() {
         Log.d(TAG, "onTaskRemoved(stopOnTaskRemoved=$stopOnTaskRemoved)")
         persistStateSync()
         if (stopOnTaskRemoved) {
+            userPaused = true
             playJob?.cancel()
             prefetchJob?.cancel()
             autoplayJob?.cancel()
+            terminalAdvanceJob?.cancel()
+            terminalAdvanceJob = null
             currentBuffer?.cancel()
             currentBuffer = null
             prefetchedSlot?.second?.cancel()
@@ -628,7 +674,13 @@ class YtmPlaybackService : MediaSessionService() {
         playJob?.cancel()
         prefetchJob?.cancel()
         autoplayJob?.cancel()
+        terminalAdvanceJob?.cancel()
+        terminalAdvanceJob = null
         positionJob?.cancel()
+        networkCallback?.let {
+            applicationContext.getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(it)
+        }
+        networkCallback = null
         currentBuffer?.cancel()
         currentBuffer = null
         prefetchedSlot?.second?.cancel()
@@ -717,6 +769,8 @@ class YtmPlaybackService : MediaSessionService() {
     }
 
     private fun startCurrentTrack(resumeAtMs: Long, autoPlay: Boolean, isRetry: Boolean = false) {
+        terminalAdvanceJob?.cancel()
+        terminalAdvanceJob = null
         val track = playbackQueue.current() ?: return
         if (!isRetry) {
             lastRetriedTrackId = track.id
@@ -764,10 +818,29 @@ class YtmPlaybackService : MediaSessionService() {
                 val msg = "${e.status}: ${e.reason}"
                 Log.e(TAG, "InnerTube rechazó ${track.id}: $msg")
                 PlaybackStateBus._state.update { it.copy(isBuffering = false, isPlaying = false, error = msg) }
+                advanceAfterTerminalError(track.id)
             } catch (e: Exception) {
                 val msg = e.message ?: com.ytmrs.android.theme.localizedContext(this@YtmPlaybackService).getString(com.ytmrs.android.R.string.playback_error)
                 Log.e(TAG, "Error reproduciendo ${track.id}: $msg", e)
                 PlaybackStateBus._state.update { it.copy(isBuffering = false, isPlaying = false, error = msg) }
+                advanceAfterTerminalError(track.id)
+            }
+        }
+    }
+
+    private fun advanceAfterTerminalError(failedTrackId: String?) {
+        terminalAdvanceJob?.cancel()
+        terminalAdvanceJob = scope.launch {
+            delay(1_500L)
+            if (failedTrackId == null || playbackQueue.current()?.id != failedTrackId) return@launch
+            if (playbackQueue.repeat == RepeatMode.ONE) return@launch
+
+            Log.w(TAG, "Error terminal en ${failedTrackId}; avanzando automáticamente")
+            if (playbackQueue.advance(manual = false)) {
+                startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
+            } else if (autoplayEnabled && playbackQueue.repeat != RepeatMode.ALL) {
+                PlaybackStateBus._state.update { it.copy(isBuffering = true) }
+                maybeTopUpAutoplay(advanceOnAppend = true)
             }
         }
     }
@@ -832,18 +905,75 @@ class YtmPlaybackService : MediaSessionService() {
         }
     }
 
+    private val artworkCache = LruCache<String, ByteArray>(16)
+
+    private fun artworkUrlFor(track: Track): String? =
+        Thumb.pick(track.thumbs, 300)?.let { Thumb.sized(it, 600) }
+
+    private fun fetchArtworkBytes(url: String): ByteArray? {
+        artworkCache.get(url)?.let { return it }
+        repeat(2) { attempt ->
+            val bytes = runCatching {
+                val req = okhttp3.Request.Builder().url(url).build()
+                com.ytmrs.android.network.SharedHttpClient.client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use null
+                    resp.body?.bytes()?.takeIf { it.isNotEmpty() }
+                }
+            }.getOrNull()
+            if (bytes != null) {
+                artworkCache.put(url, bytes)
+                return bytes
+            }
+            if (attempt == 0) Thread.sleep(250L)
+        }
+        return null
+    }
+
+    private fun sondaBitmapLoader(): BitmapLoader = object : BitmapLoader {
+        override fun supportsMimeType(mimeType: String): Boolean =
+            mimeType.startsWith("image/", ignoreCase = true)
+
+        override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> {
+            val future = SettableFuture.create<Bitmap>()
+            scope.launch(Dispatchers.IO) {
+                val bmp = runCatching { BitmapFactory.decodeByteArray(data, 0, data.size) }.getOrNull()
+                if (bmp != null) future.set(bmp) else future.setException(IllegalArgumentException("Invalid image bytes"))
+            }
+            return future
+        }
+
+        override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> {
+            val future = SettableFuture.create<Bitmap>()
+            scope.launch(Dispatchers.IO) {
+                val scheme = uri.scheme?.lowercase()
+                val bytes = if (scheme == "http" || scheme == "https") {
+                    fetchArtworkBytes(uri.toString())
+                } else {
+                    runCatching { contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+                }
+                val bmp = bytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() }
+                if (bmp != null) future.set(bmp) else future.setException(IllegalStateException("Could not load artwork: $uri"))
+            }
+            return future
+        }
+    }
+
     private fun buildMediaItem(track: Track, uri: Uri): MediaItem {
-        val artUri = Thumb.pick(track.thumbs, 300)?.let { Uri.parse(Thumb.sized(it, 600)) }
-        val metadata = MediaMetadata.Builder()
+        val artUrl = artworkUrlFor(track)
+        val artUri = artUrl?.let { Uri.parse(it) }
+        val cachedBytes = artUrl?.let { artworkCache.get(it) }
+        val metaBuilder = MediaMetadata.Builder()
             .setTitle(track.title)
             .setArtist(track.artistLine())
             .setAlbumTitle(track.album?.name)
             .setArtworkUri(artUri)
-            .build()
+        if (cachedBytes != null) {
+            metaBuilder.setArtworkData(cachedBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+        }
         return MediaItem.Builder()
             .setMediaId(track.id)
             .setUri(uri)
-            .setMediaMetadata(metadata)
+            .setMediaMetadata(metaBuilder.build())
             .build()
     }
 
@@ -955,6 +1085,11 @@ class YtmPlaybackService : MediaSessionService() {
     }
 
     private fun prefetchNext(track: Track) {
+        artworkUrlFor(track)?.let { artUrl ->
+            if (artworkCache.get(artUrl) == null) {
+                scope.launch(Dispatchers.IO) { fetchArtworkBytes(artUrl) }
+            }
+        }
         if (visionosHlsSession.get()) return
         if (prefetchedSlot?.first == track.id && prefetchedSlot?.second?.isUsable() == true) return
 

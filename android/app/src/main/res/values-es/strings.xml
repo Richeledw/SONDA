@@ -444,4 +444,7 @@
         <item quantity="other">Descargando %1$d canciones</item>
     </plurals>
     <string name="notice_added_to_queue">Añadida a la cola</string>
+    <string name="jam_now_playing">Sonando</string>
+    <string name="jam_queue_empty">Aún no hay canciones en la cola. Reproduce o añade canciones desde Inicio o Búsqueda.</string>
+    <string name="jam_add_songs">Añadir canciones</string>
 </resources>

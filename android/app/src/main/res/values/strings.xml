@@ -444,4 +444,7 @@
         <item quantity="other">Downloading %1$d songs</item>
     </plurals>
     <string name="notice_added_to_queue">Added to queue</string>
+    <string name="jam_now_playing">Now playing</string>
+    <string name="jam_queue_empty">No songs in the queue yet. Play or add songs from Home or Search.</string>
+    <string name="jam_add_songs">Add songs</string>
 </resources>

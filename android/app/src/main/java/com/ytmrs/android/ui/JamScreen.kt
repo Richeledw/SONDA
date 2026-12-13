@@ -36,13 +36,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.ytmrs.android.jam.JamClient
 import com.ytmrs.android.jam.JamUiState
+import com.ytmrs.android.model.Thumb
+import com.ytmrs.android.model.Track
 import com.ytmrs.android.theme.LocalYtmAccent
 import com.ytmrs.android.theme.Lucide
 import com.ytmrs.android.theme.LucideIcon
@@ -59,12 +64,17 @@ fun JamScreen(
     onJoinRoom: (String, String) -> Unit,
     onSetControl: (Boolean, Boolean) -> Unit,
     onLeaveOrEnd: () -> Unit,
+    queue: List<Track> = emptyList(),
+    queueIndex: Int = 0,
+    onPlayQueueIndex: (Int) -> Unit = {},
+    onOpenSearch: () -> Unit = {},
+    initialJoinCode: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val accent = LocalYtmAccent.current
     val context = LocalContext.current
     var displayName by remember(defaultName) { mutableStateOf(defaultName) }
-    var joinCode by remember { mutableStateOf("") }
+    var joinCode by remember(initialJoinCode) { mutableStateOf(initialJoinCode.orEmpty()) }
     var copied by remember { mutableStateOf(false) }
 
     LazyColumn(
@@ -376,6 +386,117 @@ fun JamScreen(
                                     fontSize = 12.sp,
                                     color = accent,
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                JamCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.player_queue_count, queue.size),
+                            fontFamily = YtmFonts.Inter,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.5.sp,
+                            color = YtmColors.Text,
+                        )
+                        if (state.isHost || state.allowQueue) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color.White.copy(alpha = 0.12f))
+                                    .clickable(onClick = onOpenSearch)
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                            ) {
+                                Text(
+                                    text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_add_songs),
+                                    fontFamily = YtmFonts.Inter,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    color = YtmColors.Text,
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    if (queue.isEmpty()) {
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_queue_empty),
+                            fontFamily = YtmFonts.Inter,
+                            fontSize = 12.5.sp,
+                            color = YtmColors.TextDim,
+                        )
+                    } else {
+                        val canControl = state.isHost || state.allowControl
+                        queue.forEachIndexed { idx, track ->
+                            val isCurrent = idx == queueIndex
+                            val thumb = Thumb.pick(track.thumbs, 100)?.let { Thumb.sized(it, 140) }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (isCurrent) accent.copy(alpha = 0.14f) else Color.Transparent)
+                                    .clickable(enabled = canControl) { onPlayQueueIndex(idx) }
+                                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(Color.White.copy(alpha = 0.08f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (thumb != null) {
+                                        AsyncImage(
+                                            model = thumb,
+                                            contentDescription = track.title,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    } else {
+                                        LucideIcon(glyph = Lucide.MUSIC, size = 16.sp, tint = YtmColors.TextDim)
+                                    }
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = track.title,
+                                        fontFamily = YtmFonts.Inter,
+                                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
+                                        fontSize = 13.5.sp,
+                                        color = if (isCurrent) accent else YtmColors.Text,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    val artists = track.artistLine()
+                                    if (artists.isNotBlank()) {
+                                        Text(
+                                            text = artists,
+                                            fontFamily = YtmFonts.Inter,
+                                            fontSize = 12.sp,
+                                            color = YtmColors.TextDim,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                if (isCurrent) {
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.jam_now_playing),
+                                        fontFamily = YtmFonts.Inter,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.sp,
+                                        color = accent,
+                                    )
+                                }
                             }
                         }
                     }

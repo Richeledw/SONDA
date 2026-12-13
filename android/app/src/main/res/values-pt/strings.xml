@@ -444,4 +444,7 @@
         <item quantity="other">Baixando %1$d músicas</item>
     </plurals>
     <string name="notice_added_to_queue">Adicionada à fila</string>
+    <string name="jam_now_playing">Tocando</string>
+    <string name="jam_queue_empty">Nenhuma música na fila ainda. Reproduza ou adicione músicas pelo Início ou Busca.</string>
+    <string name="jam_add_songs">Adicionar músicas</string>
 </resources>

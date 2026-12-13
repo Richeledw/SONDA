@@ -76,7 +76,7 @@ class JamClient(
             return clean.takeIf { it.length == CODE_LEN && it.all { ch -> ch in ALPHABET } }
         }
 
-        fun shareLink(code: String): String = "https://grapedjuice.github.io/ytm-rs/jam/?c=$code"
+        fun shareLink(code: String): String = "https://richeledw.github.io/SONDA/jam/?c=$code"
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
