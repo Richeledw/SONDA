@@ -61,8 +61,18 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use sha2::{Digest, Sha256};
 
 const ALL_RELEASES: &str = "https://api.github.com/repos/Richeledw/SONDA/releases";
-const BY_TAG: &str = "https://api.github.com/repos/Richeledw/SONDA/releases/tags/v";
+const BY_TAG: &str = "https://api.github.com/repos/Richeledw/SONDA/releases/tags/desktop-v";
 pub const RELEASES: &str = "https://github.com/Richeledw/SONDA/releases";
+
+fn strip_tag(tag: &str) -> &str {
+    tag.strip_prefix("desktop-v")
+        .or_else(|| tag.strip_prefix('v'))
+        .unwrap_or(tag)
+}
+
+fn is_desktop_tag(tag: &str) -> bool {
+    tag.starts_with("desktop-v")
+}
 
 /// The first argument of the staged helper (see [`apply_main`]).
 const APPLY_FLAG: &str = "--apply-update";
@@ -504,7 +514,7 @@ pub fn newer(a: &str, b: &str) -> bool {
         n => n.to_vec(),
     };
     let parse = |v: &str| {
-        let v = v.trim_start_matches('v');
+        let v = strip_tag(v);
         match v.split_once(NIGHTLY) {
             Some((b, build)) => (base(b), Some(nums(build))),
             None => (base(v), None),
@@ -530,8 +540,10 @@ pub fn newer(a: &str, b: &str) -> bool {
 fn pick_release(feed: serde_json::Value, nightly: bool) -> Option<serde_json::Value> {
     let serde_json::Value::Array(list) = feed else { return Some(feed) };
     let tag = |r: &serde_json::Value| r["tag_name"].as_str().unwrap_or_default().to_owned();
+    let has_desktop = list.iter().any(|r| is_desktop_tag(&tag(r)));
     list.into_iter()
         .filter(|r| !r["draft"].as_bool().unwrap_or(false))
+        .filter(|r| !has_desktop || is_desktop_tag(&tag(r)))
         .filter(|r| if r["prerelease"].as_bool().unwrap_or(false) { nightly && is_nightly(&tag(r)) } else { true })
         .reduce(|best, r| if newer(&tag(&r), &tag(&best)) { r } else { best })
 }
@@ -539,7 +551,7 @@ fn pick_release(feed: serde_json::Value, nightly: bool) -> Option<serde_json::Va
 /// Whether `tag` is the one to install over `current`: newer, or on the stable channel,
 /// the stable release in place of a nightly build.
 fn wanted(tag: &str, current: &str, nightly: bool) -> bool {
-    newer(tag, current) || (!nightly && is_nightly(current) && !is_nightly(tag) && !tag.is_empty() && tag.trim_start_matches('v') != current)
+    newer(tag, current) || (!nightly && is_nightly(current) && !is_nightly(tag) && !tag.is_empty() && strip_tag(tag) != current)
 }
 
 impl Updater {
@@ -588,7 +600,7 @@ impl Updater {
     /// Release notes (Markdown) for `version`, fetched in the background the first time
     /// they're asked for; `None` until they arrive, or if the release has none.
     pub fn notes(&self, version: &str) -> Option<String> {
-        let version = version.trim_start_matches('v').to_owned();
+        let version = strip_tag(version).to_owned();
         {
             let mut notes = self.notes.lock().unwrap();
             if let Some(n) = notes.get(&version) {
@@ -701,14 +713,14 @@ impl Updater {
         let release = pick_release(feed, nightly).ok_or_else(|| anyhow::anyhow!("no releases found"))?;
         let tag = release["tag_name"].as_str().unwrap_or_default();
         if let Some(body) = release["body"].as_str() {
-            self.notes.lock().unwrap().insert(tag.trim_start_matches('v').to_owned(), Some(body.to_owned()));
+            self.notes.lock().unwrap().insert(strip_tag(tag).to_owned(), Some(body.to_owned()));
         }
         let current = current_version();
         if !wanted(tag, &current, nightly) {
             log::info!("update: {current} is current (latest {tag}, {} channel)", if nightly { "nightly" } else { "stable" });
             return Ok(State::UpToDate);
         }
-        let version = tag.trim_start_matches('v').to_owned();
+        let version = strip_tag(tag).to_owned();
         // A Flatpak downloads nothing, so it doesn't wait for an asset (and there's none
         // for every architecture it may run on): the link is to the release's page.
         if flatpak() {
@@ -1248,6 +1260,17 @@ name=io.github.richeledw.sonda
             release("v0.3.4", false),
         ]);
         serde_json::Value::Array(list)
+    }
+
+    #[test]
+    fn desktop_tags_ignore_android_releases() {
+        let mixed = serde_json::Value::Array(vec![
+            release("v1.0.2", false),
+            release("desktop-v0.4.2", false),
+            release("desktop-v0.4.0", false),
+        ]);
+        assert_eq!(update(&mixed, "0.4.0", false).as_deref(), Some("desktop-v0.4.2"));
+        assert_eq!(update(&mixed, "0.4.2", false), None);
     }
 
     /// The release a copy on `current` would install from `feed`, if any.

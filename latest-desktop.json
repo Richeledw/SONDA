@@ -1,29 +1,31 @@
 {
-  "tagName": "desktop-v0.4.0",
-  "versionName": "0.4.0",
+  "tagName": "desktop-v0.4.2",
+  "versionName": "0.4.2",
   "platforms": {
     "windows-x64": {
-      "asset": "sonda-setup-0.4.0.exe",
-      "url": "https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.0/sonda-setup-0.4.0.exe",
-      "size": 14612491,
-      "sha256": "4a11b1937ef05933130443e5ab116faaa289dcd8ccc446ee8021374f15c259d2",
-      "portableAsset": "sonda-portable-0.4.0.zip",
-      "portableUrl": "https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.0/sonda-portable-0.4.0.zip",
-      "portableSize": 18030559,
-      "portableSha256": "8acd84ed4798b2e466b535a6f4d115efe91ce451e0ab1223065f3a2795939f6b"
+      "asset": "sonda-setup-0.4.2.exe",
+      "url": "https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.2/sonda-setup-0.4.2.exe",
+      "portableAsset": "sonda-portable-0.4.2.zip",
+      "portableUrl": "https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.2/sonda-portable-0.4.2.zip"
     },
     "windows-arm64": {
-      "asset": "sonda-setup-0.4.0-arm64.exe",
-      "url": "https://github.com/Richeledw/SONDA/releases"
+      "asset": "sonda-setup-0.4.2-arm64.exe",
+      "url": "https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.2/sonda-setup-0.4.2-arm64.exe"
     },
     "linux-x64": {
-      "asset": "sonda-0.4.0-linux-x86_64.AppImage",
-      "url": "https://github.com/Richeledw/SONDA/releases"
+      "asset": "sonda-0.4.2-linux-x86_64.AppImage",
+      "url": "https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.2/sonda-0.4.2-linux-x86_64.AppImage",
+      "debAsset": "sonda_0.4.2_amd64.deb",
+      "debUrl": "https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.2/sonda_0.4.2_amd64.deb"
     },
-    "macos": {
-      "asset": "sonda-0.4.0-macos.dmg",
-      "url": "https://github.com/Richeledw/SONDA/releases"
+    "macos-arm64": {
+      "asset": "sonda-setup-0.4.2-macos-aarch64.dmg",
+      "url": "https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.2/sonda-setup-0.4.2-macos-aarch64.dmg"
+    },
+    "macos-x64": {
+      "asset": "sonda-setup-0.4.2-macos-x86_64.dmg",
+      "url": "https://github.com/Richeledw/SONDA/releases/download/desktop-v0.4.2/sonda-setup-0.4.2-macos-x86_64.dmg"
     }
   },
-  "notes": "SONDA Desktop v0.4.0 — Windows x64 installer (sonda-setup-0.4.0.exe) and portable archive (sonda-portable-0.4.0.zip)."
+  "notes": "SONDA Desktop v0.4.2 (basado en ytm-rs v0.4.2) para Windows, Linux y macOS."
 }
