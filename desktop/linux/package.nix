@@ -11,6 +11,7 @@
   fontconfig,
   glib-networking,
   gsettings-desktop-schemas,
+  gst_all_1,
   gtk3,
   libayatana-appindicator,
   libGL,
@@ -32,7 +33,7 @@ let
   inherit (stdenv.hostPlatform) isx86_64;
 in
 rustPlatform.buildRustPackage {
-  pname = "ytm-rs";
+  pname = "sonda";
   inherit version;
   src = ./..;
   cargoLock.lockFile = ../Cargo.lock;
@@ -51,6 +52,10 @@ rustPlatform.buildRustPackage {
     fontconfig
     glib-networking
     gsettings-desktop-schemas
+    # WebKitGTK plays sound through GStreamer; wrapGAppsHook3 puts these plugins on its
+    # path. Without the good ones, sign-in freezes at Google's captcha (#625).
+    gst_all_1.gst-plugins-base
+    gst_all_1.gst-plugins-good
     gtk3
     libayatana-appindicator
     libGL
@@ -91,16 +96,16 @@ rustPlatform.buildRustPackage {
   env.OPENSSL_NO_VENDOR = "1";
 
   postInstall = ''
-    install -Dm644 linux/ytm-rs.desktop $out/share/applications/ytm-rs.desktop
-    install -Dm644 assets/icon/icon.png $out/share/icons/hicolor/256x256/apps/ytm-rs.png
-    install -Dm644 LICENSE $out/share/licenses/ytm-rs/LICENSE
+    install -Dm644 linux/sonda.desktop $out/share/applications/sonda.desktop
+    install -Dm644 assets/icon/icon.png $out/share/icons/hicolor/256x256/apps/sonda.png
+    install -Dm644 LICENSE $out/share/licenses/sonda/LICENSE
   '';
 
   meta = {
     description = "Native YouTube Music client";
-    homepage = "https://github.com/grapedjuice/ytm-rs";
+    homepage = "https://github.com/Richeledw/SONDA";
     license = lib.licenses.gpl3Only;
-    mainProgram = "ytm-rs";
+    mainProgram = "sonda";
     platforms = lib.platforms.linux;
   };
 }

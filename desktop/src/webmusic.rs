@@ -188,6 +188,11 @@ impl Session {
         self.cookie.split(';').find_map(|kv| kv.trim().strip_prefix(name)?.strip_prefix('='))
     }
 
+    /// Whether the cookie header carries a first-party SAPISID cookie needed by music.youtube.com.
+    pub fn has_auth_cookie(&self) -> bool {
+        ["SAPISID", "__Secure-1PAPISID"].iter().any(|name| self.get(name).is_some_and(|v| !v.trim().is_empty()))
+    }
+
     /// `SAPISIDHASH` authorization, as the web clients send it.
     fn authorization(&self, origin: &str) -> anyhow::Result<String> {
         let ts = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
@@ -501,7 +506,7 @@ fn pick_format(formats: &[Value], want: Want) -> Option<&Value> {
         Want::Aac => &[141, 140, 139],
         Want::Opus => &[774, 251, 141, 140, 139],
     };
-    itags.iter().find_map(|itag| formats.iter().find(|f| f["itag"] == *itag))
+    itags.iter().find_map(|itag| crate::innertube::audio_format(formats, *itag))
 }
 
 /// Opus in WebM, the format the Opus decoder reads.
@@ -518,6 +523,16 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_session_needs_a_sapisid_with_a_value() {
+        let has = |cookie: &str| Session::new(cookie.into(), 0, None).has_auth_cookie();
+        assert!(has("SID=x; SAPISID=abc"));
+        assert!(has("__Secure-1PAPISID=abc"));
+        assert!(!has("SID=x; SAPISID="));
+        assert!(!has("SAPISID= ; __Secure-1PAPISID="));
+        assert!(!has("__Secure-3PAPISID=abc"));
+    }
 
     #[test]
     fn an_rss_episode_is_its_feeds_file() {
@@ -602,7 +617,7 @@ mod tests {
 
     #[test]
     fn carries_over_and_forgets_an_older_versions_session() {
-        let dir = std::env::temp_dir().join(format!("ytm-rs-session-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sonda-session-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let legacy = json!({
             "clients": {"desktop_music": {"data": {"version": "1.0"}}},

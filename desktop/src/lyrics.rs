@@ -10,8 +10,10 @@
 //! - LRCLib directly, by the song's bare title, when the stream brought nothing from it.
 //! - The original's LRCLib lyrics, retimed for a speed edit with no synced lyrics.
 //!
-//! The API needs a JWT, obtained by exchanging a Cloudflare Turnstile token (see
-//! turnstile.rs). JWTs last 24 h and are cached on disk.
+//! Better Lyrics is asked through the maintainer's caching proxy, which needs no token. Only
+//! with `YTM_LYRICS_DIRECT=1` is the API itself the fallback: it needs a JWT, obtained by
+//! exchanging a Cloudflare Turnstile token (see turnstile.rs). JWTs last 24 h and are cached
+//! on disk.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -23,6 +25,10 @@ use serde_json::Value;
 use unicode_normalization::UnicodeNormalization;
 
 const API: &str = "https://lyrics.api.dacubeking.com/";
+/// The maintainer's caching proxy in front of `API`, asked first for the Better Lyrics
+/// stream. `YTM_LYRICS_SERVER` overrides it (e.g. `http://127.0.0.1:8787/` for `wrangler
+/// dev`); empty or `off` skips it, so `API` is used only with `YTM_LYRICS_DIRECT`.
+const LYRICS_PROXY: &str = "https://sonda-lyrics.grapedjuice.workers.dev/";
 const UNISON_API: &str = "https://unison.betterlyrics.org/lyrics";
 const LRCLIB_SEARCH: &str = "https://lrclib.net/api/search";
 const NETEASE: &str = "https://music.163.com";
@@ -363,6 +369,24 @@ pub fn plain_words(l: &Lyrics) -> String {
     l.lines.iter().filter(|l| !l.instrumental).map(|l| l.text.trim()).collect::<Vec<_>>().join("\n").trim().to_owned()
 }
 
+/// A line's words as shown: its timed words joined, then the background vocals sung under
+/// it. Lines without timed words are their text. Line breaks and indents between timed
+/// words (formatted TTML) show as one space, and copy as one.
+pub fn line_words(l: &Line) -> String {
+    let joined = |bg: bool| l.parts.iter().filter(|p| p.bg == bg).map(|p| p.text.as_str()).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ");
+    let main = joined(false);
+    if main.is_empty() {
+        return l.text.trim().to_owned();
+    }
+    let bg = joined(true);
+    if bg.is_empty() { main } else { format!("{main} {bg}") }
+}
+
+/// The lyrics to copy: a line each as shown, without times or the breaks nobody sings over.
+pub fn copy_text(l: &Lyrics) -> String {
+    l.lines.iter().filter(|l| !l.instrumental).map(line_words).collect::<Vec<_>>().join("\n").trim().to_owned()
+}
+
 // ------------------------------------------------------------------- API client
 
 pub struct Client {
@@ -373,12 +397,25 @@ pub struct Client {
     /// When the Turnstile challenge last failed; it isn't retried for a while, so
     /// every new song doesn't start another WebView2.
     challenge_failed: std::sync::Mutex<Option<std::time::Instant>>,
+    /// When the lyrics proxy last failed; it isn't asked again for a while, so a dead one
+    /// doesn't add its wait to every song.
+    proxy_down: std::sync::Mutex<Option<std::time::Instant>>,
     /// The last few songs' lyrics, for replays and going back.
     recent: std::sync::Mutex<std::collections::VecDeque<(String, bool, LyricsSet)>>,
+    /// What's kept between runs, behind `recent`.
+    disk: std::sync::Arc<crate::lyrics_cache::DiskCache>,
 }
 
 const CHALLENGE_RETRY: Duration = Duration::from_secs(15 * 60);
+/// How long a proxy that failed (unreachable, 5xx, 404) isn't asked again: while the API is
+/// the fallback (`YTM_LYRICS_DIRECT`) songs go there meanwhile, so it can be long; without
+/// it they just have no Better Lyrics, so the proxy is tried again soon.
+const PROXY_RETRY_DIRECT: Duration = Duration::from_secs(5 * 60);
+const PROXY_RETRY_ALONE: Duration = Duration::from_secs(60);
 const RECENT: usize = 8;
+/// How long lyrics kept on disk are believed, and a confirmed "no lyrics" (seconds).
+const CACHE_TTL: u64 = 14 * 24 * 3600;
+const CACHE_TTL_NONE: u64 = 3 * 24 * 3600;
 
 pub struct Query<'a> {
     pub video_id: &'a str,
@@ -395,13 +432,17 @@ impl Client {
     pub fn new(http: reqwest::Client, data_dir: &Path) -> Self {
         let jwt_file = data_dir.join("lyrics_jwt");
         let cached = std::fs::read_to_string(&jwt_file).ok().filter(|t| jwt_seconds_left(t) > 3600);
+        let disk = std::sync::Arc::new(crate::lyrics_cache::DiskCache::new(data_dir.join("lyrics_cache"), CACHE_TTL, CACHE_TTL_NONE));
+        disk.sweep_in_background();
         Self {
             http,
             jwt_file,
             webview_profile: data_dir.join("webview-lyrics"),
             jwt: tokio::sync::Mutex::new(cached),
             challenge_failed: Default::default(),
+            proxy_down: Default::default(),
             recent: Default::default(),
+            disk,
         }
     }
 
@@ -413,79 +454,185 @@ impl Client {
         if let Some((_, _, l)) = self.recent.lock().unwrap().iter().find(|(id, on, _)| id == q.video_id && *on == netease_on) {
             return Ok(l.clone());
         }
+        let kept = tokio::task::spawn_blocking({
+            let (disk, id) = (self.disk.clone(), q.video_id.to_owned());
+            move || disk.load(&id, netease_on, crate::unix_secs())
+        })
+        .await
+        .ok()
+        .flatten();
+        if let Some(set) = kept {
+            log::info!("lyrics cache: hit for {} ({} sources)", q.video_id, set.sources.len());
+            if !set.sources.is_empty() {
+                self.remember(q.video_id, netease_on, &set);
+            }
+            return Ok(set);
+        }
+        log::info!("lyrics cache: miss for {}", q.video_id);
         let netease = async {
             if netease_on { self.fetch_netease(q).await } else { Ok(vec![]) }
         };
         let (stream, unison, youtube, netease) = tokio::join!(self.fetch_stream(q), self.fetch_unison(q), youtube, netease);
         let mut sources = Vec::new();
+        // Whether every source answered, a "no lyrics" included: what's kept on disk is
+        // only what nothing failed to add to.
+        let mut all_ok = true;
         match stream {
-            Ok(s) => sources.extend(s),
-            Err(e) => log::warn!("better lyrics failed: {e:#}"),
+            Ok((s, clean)) => {
+                all_ok &= clean;
+                sources.extend(s);
+            }
+            Err(e) => {
+                all_ok = false;
+                log::warn!("better lyrics failed: {e:#}");
+            }
         }
         match unison {
             Ok(s) => sources.extend(s),
-            Err(e) => log::info!("unison: {e:#}"),
+            Err(e) => {
+                all_ok = false;
+                log::info!("unison: {e:#}");
+            }
         }
         match youtube {
             Ok(text) => sources.extend(text.and_then(|t| Lyrics::new(Provider::YoutubePlain, parse_plain(&t), None, vec![]))),
-            Err(e) => log::info!("youtube lyrics: {e:#}"),
+            Err(e) => {
+                all_ok = false;
+                log::info!("youtube lyrics: {e:#}");
+            }
         }
         match netease {
             Ok(source) => sources.extend(source),
-            Err(err) => log::info!("NetEase lyrics: {err:#}"),
+            Err(err) => {
+                all_ok = false;
+                log::info!("NetEase lyrics: {err:#}");
+            }
         }
         // The stream asks LRCLib by YouTube's own title, which misses "Song (Official
         // Video)" and "Artist - Song"; and when the stream fails, LRCLib still answers.
         if !sources.iter().any(|l| matches!(l.provider, Provider::LrclibSynced | Provider::LrclibPlain)) {
             match self.fetch_lrclib(q).await {
                 Ok(s) => sources.extend(s),
-                Err(e) => log::info!("lrclib: {e:#}"),
+                Err(e) => {
+                    all_ok = false;
+                    log::info!("lrclib: {e:#}");
+                }
             }
         }
         if let Some((title, edit, duration)) = original_lookup(q, &sources) {
             match self.search_lrclib(&title, q.main_artist).await {
                 Ok(hits) => sources.extend(from_lrclib_original(&hits, &title, q.main_artist, edit, duration)),
-                Err(e) => log::info!("lrclib original: {e:#}"),
+                Err(e) => {
+                    all_ok = false;
+                    log::info!("lrclib original: {e:#}");
+                }
             }
-        }
-        if sources.is_empty() {
-            return Ok(LyricsSet::default());
         }
         sources.sort_by_key(|l| Provider::ALL.iter().position(|p| *p == l.provider));
         let set = LyricsSet { sources };
+        if crate::lyrics_cache::cacheable(all_ok, q.duration) {
+            let (disk, id, keep) = (self.disk.clone(), q.video_id.to_owned(), set.clone());
+            tokio::task::spawn_blocking(move || disk.store(&id, netease_on, &keep, crate::unix_secs()));
+        } else {
+            log::info!("lyrics cache: not kept for {}, a lyrics source failed or the song's length is unknown", q.video_id);
+        }
+        if !set.sources.is_empty() {
+            self.remember(q.video_id, netease_on, &set);
+        }
+        Ok(set)
+    }
+
+    fn remember(&self, video_id: &str, netease_on: bool, set: &LyricsSet) {
         let mut recent = self.recent.lock().unwrap();
         if recent.len() == RECENT {
             recent.pop_front();
         }
-        recent.push_back((q.video_id.to_owned(), netease_on, set.clone()));
-        Ok(set)
+        recent.push_back((video_id.to_owned(), netease_on, set.clone()));
     }
 
-    async fn fetch_stream(&self, q: &Query<'_>) -> anyhow::Result<Vec<Lyrics>> {
+    /// The stream's lyrics, and whether it was a clean answer (see `stream_clean`): from the
+    /// lyrics proxy, and only with `YTM_LYRICS_DIRECT` set, straight from the API when the
+    /// proxy can't answer. Without lyrics (and not clean, so not kept on disk) when the
+    /// proxy can't answer and there's no direct fallback, or Better Lyrics is switched off.
+    async fn fetch_stream(&self, q: &Query<'_>) -> anyhow::Result<(Vec<Lyrics>, bool)> {
+        let route = lyrics_route(std::env::var("YTM_LYRICS_SERVER").ok().as_deref(), std::env::var("YTM_LYRICS_DIRECT").ok().as_deref());
+        if route.proxy.is_none() && !route.direct {
+            static NOTE: std::sync::Once = std::sync::Once::new();
+            NOTE.call_once(|| log::info!("better lyrics: off (YTM_LYRICS_SERVER is off and YTM_LYRICS_DIRECT isn't set)"));
+            return Ok((vec![], false));
+        }
+        let form = stream_form(q);
+        let proxied = match &route.proxy {
+            Some(base) => self.fetch_stream_proxy(base, route.direct, &form).await?,
+            None => None,
+        };
+        let body = match proxied {
+            Some(body) => body,
+            None if route.direct => self.fetch_stream_direct(&form).await?,
+            None => return Ok((vec![], false)),
+        };
+        let clean = stream_clean(&body);
+        if !clean {
+            log::info!("better lyrics: unclean answer: {}", body.chars().take(200).collect::<String>().replace('\n', " "));
+        }
+        Ok((from_stream(&body, q), clean))
+    }
+
+    /// The stream from the lyrics proxy at `base`, which needs no token. `None` when the
+    /// proxy is down or couldn't answer (and, with `direct`, the API should be asked); an
+    /// error when it refused the request itself (400), which the API would refuse too.
+    async fn fetch_stream_proxy(&self, base: &str, direct: bool, form: &[(&str, String)]) -> anyhow::Result<Option<String>> {
+        if self.proxy_down.lock().unwrap().is_some_and(|at| at.elapsed() < proxy_retry(direct)) {
+            return Ok(None);
+        }
+        let next = if direct { "asking the API directly" } else { "no direct fallback" };
+        let sent = self.http.post(format!("{base}v2/lyrics")).header(reqwest::header::USER_AGENT, USER_AGENT).form(form).timeout(Duration::from_secs(20)).send().await;
+        let resp = match sent {
+            Ok(r) => r,
+            Err(e) => {
+                log::info!("lyrics proxy: unreachable, {next}: {e}");
+                *self.proxy_down.lock().unwrap() = Some(std::time::Instant::now());
+                return Ok(None);
+            }
+        };
+        let status = resp.status();
+        let cache = resp.headers().get("x-cache").and_then(|v| v.to_str().ok()).unwrap_or("-").to_owned();
+        match proxy_answer(status) {
+            ProxyAnswer::Use => match resp.text().await {
+                Ok(body) => {
+                    log::debug!("lyrics: via the proxy (x-cache: {cache})");
+                    Ok(Some(body))
+                }
+                Err(e) => {
+                    log::info!("lyrics proxy: answer cut off, {next}: {e}");
+                    Ok(None)
+                }
+            },
+            ProxyAnswer::Refused => anyhow::bail!("lyrics proxy refused the request ({status})"),
+            ProxyAnswer::Fallback => {
+                log::info!("lyrics proxy: {status} (x-cache: {cache}), {next}");
+                if proxy_down_for(status) {
+                    *self.proxy_down.lock().unwrap() = Some(std::time::Instant::now());
+                }
+                Ok(None)
+            }
+        }
+    }
+
+    /// The stream from the API itself, with a token from the Turnstile challenge.
+    async fn fetch_stream_direct(&self, form: &[(&str, String)]) -> anyhow::Result<String> {
         let mut jwt = self.token(false).await?;
         for attempt in 0..2 {
-            let mut form = vec![("videoId", q.video_id.to_owned())];
-            if !q.song.is_empty() {
-                form.push(("song", q.song.to_owned()));
-            }
-            if !q.artist.is_empty() {
-                form.push(("artist", q.artist.to_owned()));
-            }
-            if let Some(d) = q.duration.filter(|d| *d > 0) {
-                form.push(("duration", d.to_string()));
-            }
-            if let Some(a) = q.album {
-                form.push(("album", a.to_owned()));
-            }
-            form.push(("alwaysFetchMetadata", "false".to_owned()));
+            let mut form = form.to_vec();
             form.push(("token", jwt.clone()));
-            let resp = self.http.post(format!("{API}v2/lyrics")).header(reqwest::header::USER_AGENT, concat!("sonda/", env!("CARGO_PKG_VERSION"), " (+https://github.com/Richeledw/SONDA)")).form(&form).timeout(Duration::from_secs(20)).send().await?;
+            let resp = self.http.post(format!("{API}v2/lyrics")).header(reqwest::header::USER_AGENT, USER_AGENT).form(&form).timeout(Duration::from_secs(20)).send().await?;
             if resp.status() == reqwest::StatusCode::FORBIDDEN && attempt == 0 {
                 jwt = self.token(true).await?;
                 continue;
             }
             let body = resp.error_for_status()?.text().await?;
-            return Ok(from_stream(&body, q));
+            log::debug!("lyrics: from the API directly");
+            return Ok(body);
         }
         unreachable!()
     }
@@ -562,7 +709,7 @@ impl Client {
             .get(LRCLIB_SEARCH)
             .query(&[("track_name", title), ("artist_name", artist)])
             // LRCLib asks clients to say who they are.
-            .header(reqwest::header::USER_AGENT, concat!("sonda/", env!("CARGO_PKG_VERSION"), " (https://github.com/Richeledw/SONDA)"))
+            .header(reqwest::header::USER_AGENT, concat!("ytm-rs/", env!("CARGO_PKG_VERSION"), " (https://github.com/Richeledw/SONDA)"))
             .timeout(Duration::from_secs(10))
             .send()
             .await?
@@ -612,6 +759,83 @@ impl Client {
     }
 }
 
+const USER_AGENT: &str = concat!("ytm-rs/", env!("CARGO_PKG_VERSION"), " (+https://github.com/Richeledw/SONDA)");
+
+/// The stream request's form, without its token.
+fn stream_form<'a>(q: &Query) -> Vec<(&'a str, String)> {
+    let mut form = vec![("videoId", q.video_id.to_owned())];
+    if !q.song.is_empty() {
+        form.push(("song", q.song.to_owned()));
+    }
+    if !q.artist.is_empty() {
+        form.push(("artist", q.artist.to_owned()));
+    }
+    if let Some(d) = q.duration.filter(|d| *d > 0) {
+        form.push(("duration", d.to_string()));
+    }
+    if let Some(a) = q.album {
+        form.push(("album", a.to_owned()));
+    }
+    form.push(("alwaysFetchMetadata", "false".to_owned()));
+    form
+}
+
+/// Where Better Lyrics is asked: the proxy (its base URL, if any) and whether the API itself
+/// is the fallback, or the only source with no proxy.
+#[derive(Debug, PartialEq, Eq)]
+struct LyricsRoute {
+    proxy: Option<String>,
+    direct: bool,
+}
+
+/// The route from `YTM_LYRICS_SERVER` and `YTM_LYRICS_DIRECT` (`1`, `true` or `on`).
+fn lyrics_route(server: Option<&str>, direct: Option<&str>) -> LyricsRoute {
+    let direct = direct.map(str::trim).is_some_and(|v| ["1", "true", "on"].iter().any(|on| v.eq_ignore_ascii_case(on)));
+    LyricsRoute { proxy: lyrics_proxy(server), direct }
+}
+
+fn proxy_retry(direct: bool) -> Duration {
+    if direct { PROXY_RETRY_DIRECT } else { PROXY_RETRY_ALONE }
+}
+
+/// The lyrics proxy's base URL (ending in `/`), given `YTM_LYRICS_SERVER`'s value: the
+/// built-in one when unset, none when empty or `off`.
+fn lyrics_proxy(var: Option<&str>) -> Option<String> {
+    let url = match var.map(str::trim) {
+        None => LYRICS_PROXY,
+        Some(v) if v.is_empty() || v.eq_ignore_ascii_case("off") => return None,
+        Some(v) => v,
+    };
+    Some(if url.ends_with('/') { url.to_owned() } else { format!("{url}/") })
+}
+
+/// What to do with the lyrics proxy's answer.
+#[derive(Debug, PartialEq, Eq)]
+enum ProxyAnswer {
+    /// The stream.
+    Use,
+    /// The request itself is bad (400): the API wouldn't take it either.
+    Refused,
+    /// The proxy couldn't give lyrics (404, 429, 5xx, anything else): ask the API if allowed.
+    Fallback,
+}
+
+fn proxy_answer(status: reqwest::StatusCode) -> ProxyAnswer {
+    if status == reqwest::StatusCode::OK {
+        ProxyAnswer::Use
+    } else if status == reqwest::StatusCode::BAD_REQUEST {
+        ProxyAnswer::Refused
+    } else {
+        ProxyAnswer::Fallback
+    }
+}
+
+/// Whether a proxy that answered `status` is left alone for a while: it's not there (404) or
+/// broken (5xx). A 429 only limits that one request, so the next song asks again.
+fn proxy_down_for(status: reqwest::StatusCode) -> bool {
+    status == reqwest::StatusCode::NOT_FOUND || status.is_server_error()
+}
+
 fn jwt_seconds_left(jwt: &str) -> i64 {
     use base64::Engine;
     let Some(payload) = jwt.split('.').nth(1) else { return 0 };
@@ -624,6 +848,22 @@ fn jwt_seconds_left(jwt: &str) -> i64 {
 }
 
 // ------------------------------------------------------------------- provider results
+
+/// Whether a stream is a clean Better Lyrics answer: one with its `metadata` or `done`
+/// event, and no `error` event. An error or rate-limit payload also comes back as a 200,
+/// and would read as "no lyrics". Only the lyrics cache goes by this; what the stream
+/// holds is shown either way.
+fn stream_clean(body: &str) -> bool {
+    let (mut answered, mut error) = (false, false);
+    for line in body.lines() {
+        match line.strip_prefix("event:").map(str::trim) {
+            Some("metadata" | "done") => answered = true,
+            Some("error") => error = true,
+            _ => {}
+        }
+    }
+    answered && !error
+}
 
 /// Every provider's lyrics out of a complete SSE response (`processStreamData`).
 pub fn from_stream(body: &str, q: &Query) -> Vec<Lyrics> {
@@ -2123,6 +2363,93 @@ mod netease_tests {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_stream_is_clean_with_its_events_and_no_error() {
+        assert!(stream_clean("event: metadata\ndata: {\"song\":\"a\"}\n\nevent: done\ndata: {}\n\n"));
+        assert!(stream_clean("event: done\ndata: {}\n\n"));
+        assert!(!stream_clean("event: error\ndata: {\"message\":\"rate limited\"}\n\n"));
+        assert!(!stream_clean("event: metadata\ndata: {}\n\nevent: error\ndata: {}\n\n"));
+        assert!(!stream_clean(""));
+        assert!(!stream_clean("<html>busy</html>"));
+    }
+
+    #[test]
+    fn the_lyrics_proxy_comes_from_the_environment() {
+        assert_eq!(lyrics_proxy(None).as_deref(), Some(LYRICS_PROXY));
+        assert_eq!(lyrics_proxy(Some("http://127.0.0.1:8787")).as_deref(), Some("http://127.0.0.1:8787/"));
+        assert_eq!(lyrics_proxy(Some(" http://127.0.0.1:8787/ ")).as_deref(), Some("http://127.0.0.1:8787/"));
+        for off in ["", "  ", "off", "OFF", " Off "] {
+            assert_eq!(lyrics_proxy(Some(off)), None, "{off:?}");
+        }
+    }
+
+    #[test]
+    fn the_api_is_asked_directly_only_when_switched_on() {
+        let built_in = Some(LYRICS_PROXY.to_owned());
+        assert_eq!(lyrics_route(None, None), LyricsRoute { proxy: built_in.clone(), direct: false });
+        for on in ["1", "true", "TRUE", "on", " On "] {
+            assert_eq!(lyrics_route(None, Some(on)), LyricsRoute { proxy: built_in.clone(), direct: true }, "{on:?}");
+        }
+        for not in ["", "0", "false", "off", "yes"] {
+            assert!(!lyrics_route(None, Some(not)).direct, "{not:?}");
+        }
+        // No proxy and no switch: Better Lyrics is skipped. With the switch: the API alone.
+        assert_eq!(lyrics_route(Some("off"), None), LyricsRoute { proxy: None, direct: false });
+        assert_eq!(lyrics_route(Some("off"), Some("1")), LyricsRoute { proxy: None, direct: true });
+        assert_eq!(lyrics_route(Some("http://127.0.0.1:9"), Some("1")), LyricsRoute { proxy: Some("http://127.0.0.1:9/".to_owned()), direct: true });
+    }
+
+    #[test]
+    fn a_down_proxy_is_skipped_for_less_time_without_the_api_to_go_to() {
+        assert_eq!(proxy_retry(true), Duration::from_secs(300));
+        assert_eq!(proxy_retry(false), Duration::from_secs(60));
+        use reqwest::StatusCode as S;
+        // A bad request or a limited one doesn't mark the proxy down, with or without the API.
+        for s in [S::BAD_REQUEST, S::TOO_MANY_REQUESTS, S::FORBIDDEN] {
+            assert!(!proxy_down_for(s), "{s}");
+        }
+        assert_eq!(proxy_answer(S::BAD_REQUEST), ProxyAnswer::Refused);
+    }
+
+    #[test]
+    fn only_a_proxy_stream_is_used_and_a_bad_request_is_not_retried() {
+        use reqwest::StatusCode as S;
+        assert_eq!(proxy_answer(S::OK), ProxyAnswer::Use);
+        assert_eq!(proxy_answer(S::BAD_REQUEST), ProxyAnswer::Refused);
+        for s in [S::NOT_FOUND, S::TOO_MANY_REQUESTS, S::BAD_GATEWAY, S::SERVICE_UNAVAILABLE, S::INTERNAL_SERVER_ERROR, S::FORBIDDEN, S::LENGTH_REQUIRED, S::PAYLOAD_TOO_LARGE] {
+            assert_eq!(proxy_answer(s), ProxyAnswer::Fallback, "{s}");
+        }
+        assert!(proxy_down_for(S::NOT_FOUND) && proxy_down_for(S::BAD_GATEWAY) && proxy_down_for(S::SERVICE_UNAVAILABLE));
+        assert!(!proxy_down_for(S::TOO_MANY_REQUESTS) && !proxy_down_for(S::OK));
+    }
+
+    #[test]
+    fn the_stream_form_has_no_token() {
+        let q = Query { video_id: "v", song: "s", artist: "", album: Some("al"), duration: Some(200), bare_song: "s", main_artist: "a" };
+        let form = stream_form(&q);
+        let keys: Vec<_> = form.iter().map(|(k, _)| *k).collect();
+        assert_eq!(keys, ["videoId", "song", "duration", "album", "alwaysFetchMetadata"]);
+    }
+
+    /// The disk cache keeps what `from_stream` parsed, and the API's `spicy` events (lyrics
+    /// that may only be kept 30 days from their `fetchedAt`) aren't parsed, so none is ever
+    /// kept. If Spicy lyrics are ever read, the disk cache must expire a set holding them at
+    /// `fetchedAt + 30 days` (1 day when `fetchedAt` is missing) before this is changed.
+    #[test]
+    fn spicy_lyrics_are_never_taken_from_the_stream() {
+        let q = Query { video_id: "v", song: "s", artist: "a", album: None, duration: Some(200), bare_song: "s", main_artist: "a" };
+        let body = "event: provider\ndata: {\"provider\":\"spicy\",\"results\":{\"lyrics\":\"{}\",\"timingType\":\"line\",\"fetchedAt\":1700000000}}\n\nevent: done\ndata: {}\n\n";
+        assert!(from_stream(body, &q).is_empty());
+    }
+
+    #[test]
+    fn an_unclean_stream_still_shows_its_lyrics() {
+        let q = Query { video_id: "v", song: "s", artist: "a", album: None, duration: Some(200), bare_song: "s", main_artist: "a" };
+        let body = "event: metadata\ndata: {\"song\":\"s\"}\n\nevent: error\ndata: {\"message\":\"kugou failed\"}\n\nevent: provider\ndata: {\"provider\":\"lrclib\",\"results\":{\"plain\":\"one\\ntwo\"}}\n\n";
+        assert!(!stream_clean(body));
+        assert!(from_stream(body, &q).iter().any(|l| l.provider == Provider::LrclibPlain));
+    }
+
     fn timed(lines: &[(i32, i32, &str, bool)], sync: Sync) -> Lyrics {
         let lines = lines.iter().map(|&(start, dur, text, instrumental)| Line { start, dur, text: text.into(), instrumental, ..Default::default() }).collect();
         Lyrics { lines, sync, provider: Provider::LrclibSynced, language: None, songwriters: vec![], unison: None }
@@ -2237,6 +2564,28 @@ Two");
         assert_eq!(t.lines[2].agent.as_deref(), Some("v2"));
         assert!(t.lines[2].parts.is_empty());
         assert!(t.lines.last().unwrap().instrumental);
+        // Copied, the timed words are joined with the background vocals after them, and
+        // the translation, romanization, times and breaks stay out.
+        assert_eq!(line_words(l), "こんに ちは (yeah)");
+        let lyrics = Lyrics::new(Provider::UnisonRich, t.lines, None, vec![]).unwrap();
+        assert_eq!(copy_text(&lyrics), "こんに ちは (yeah)\nLine two");
+    }
+
+    #[test]
+    fn copied_lines_are_their_text_without_timed_words() {
+        let line = |text: &str| Line { start: 1000, dur: 500, text: text.into(), ..Default::default() };
+        assert_eq!(line_words(&line("  Hello there ")), "Hello there");
+        // Timed words that carry no text (LRC stamps) leave the line's own text.
+        let stamped = Line { parts: vec![Part { start: 1000, dur: 0, text: String::new(), bg: false }], ..line("Stamped") };
+        assert_eq!(line_words(&stamped), "Stamped");
+        // Formatted TTML: the break and indent between two spans is one space, not a new line.
+        let part = |text: &str| Part { start: 1000, dur: 100, text: text.into(), bg: false };
+        let formatted = Line { parts: vec![part("Hello"), part("\n      "), part("world ")], ..line("Hello world") };
+        assert_eq!(line_words(&formatted), "Hello world");
+        let break_ = Line { instrumental: true, ..Default::default() };
+        let lyrics = Lyrics::new(Provider::LrclibSynced, vec![line("One"), break_, line(""), line("Two")], None, vec![]).unwrap();
+        // A blank line between verses stays, as it's shown.
+        assert_eq!(copy_text(&lyrics), "One\n\nTwo");
     }
 
     #[test]

@@ -12,6 +12,7 @@
 //! The menu shows the song and has play/pause, next and previous, which do what the
 //! media keys do, and Recognize song.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, Once};
 
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
@@ -32,6 +33,7 @@ pub enum Cmd {
 }
 
 static PENDING: Mutex<Vec<Cmd>> = Mutex::new(Vec::new());
+static INTERACTING: AtomicBool = AtomicBool::new(false);
 
 /// How soon a second click makes a double-click: the system's on Windows, macOS's default there.
 pub fn double_click_time() -> std::time::Duration {
@@ -90,8 +92,12 @@ impl Tray {
         HANDLERS.call_once(|| {
             let w = wake.clone();
             TrayIconEvent::set_event_handler(Some(move |e: TrayIconEvent| {
-                if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
-                    push(Cmd::Click, &w);
+                match e {
+                    TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } => {
+                        push(Cmd::Click, &w);
+                    }
+                    TrayIconEvent::Click { .. } | TrayIconEvent::DoubleClick { .. } => interact(&w),
+                    _ => {}
                 }
             }));
             MenuEvent::set_event_handler(Some(move |e: MenuEvent| match e.id.as_ref() {
@@ -158,11 +164,11 @@ impl Icon {
     }
 }
 
-/// "YT Music", with the song under it. Windows cuts a tooltip off at 127 characters
+/// "SONDA", with the song under it. Windows cuts a tooltip off at 127 characters
 /// (UTF-16 ones), so a long one ends in "…" there instead.
 fn tooltip(song: Option<&str>) -> String {
     let Some(song) = song else { return "SONDA".to_owned() };
-    cut(&format!("SONDA\n{song}"), 127, |g| g.encode_utf16().count())
+    cut(&format!("YT Music\n{song}"), 127, |g| g.encode_utf16().count())
 }
 
 /// The song line at the top of the menu. The menu is as wide as its widest item, so a
@@ -366,13 +372,29 @@ mod gtk_thread {
 }
 
 fn push(cmd: Cmd, wake: &impl Fn()) {
+    INTERACTING.store(true, Ordering::Relaxed);
     PENDING.lock().unwrap().push(cmd);
+    wake();
+}
+
+fn interact(wake: &impl Fn()) {
+    INTERACTING.store(true, Ordering::Relaxed);
     wake();
 }
 
 /// Clicks since the last call.
 pub fn take() -> Vec<Cmd> {
     std::mem::take(&mut *PENDING.lock().unwrap())
+}
+
+/// The UI may be losing focus because a tray icon or menu is being used.
+pub fn interacting() -> bool {
+    INTERACTING.load(Ordering::Relaxed)
+}
+
+/// The frame that saw the tray interaction has now handled focus and tray commands.
+pub fn finish_interaction() {
+    INTERACTING.store(false, Ordering::Relaxed);
 }
 
 #[cfg(test)]
@@ -382,8 +404,8 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn a_flatpak_keeps_its_icon_in_its_own_runtime_folder() {
-        let dir = flatpak_icon_dir(Some("/run/user/1000".into()), Some("io.github.grapedjuice.ytm-rs".into()));
-        assert_eq!(dir.as_deref(), Some(std::path::Path::new("/run/user/1000/app/io.github.grapedjuice.ytm-rs/tray-icon")));
+        let dir = flatpak_icon_dir(Some("/run/user/1000".into()), Some("io.github.richeledw.sonda".into()));
+        assert_eq!(dir.as_deref(), Some(std::path::Path::new("/run/user/1000/app/io.github.richeledw.sonda/tray-icon")));
         // Without either, the library's own default.
         assert!(flatpak_icon_dir(None, Some("x".into())).is_none());
         assert!(flatpak_icon_dir(Some("/run/user/1000".into()), Some("".into())).is_none());
@@ -391,7 +413,7 @@ mod tests {
 
     #[test]
     fn tooltip_fits_windows() {
-        assert_eq!(tooltip(None), "YT Music");
+        assert_eq!(tooltip(None), "SONDA");
         assert_eq!(tooltip(Some("Song — Artist")), "YT Music\nSong — Artist");
         // Just fits: left as it is.
         let fits = "a".repeat(127 - 9);

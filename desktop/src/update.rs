@@ -9,9 +9,10 @@
 //! tarball and renames the new binary over itself as it closes. On macOS, the copy
 //! installed from the disk image downloads the new one and puts the app from it in
 //! place of its own as it closes. A copy from the Linux .deb (a `deb.txt` beside the
-//! binary, in /usr/lib/ytm-rs) can't replace itself: it only says a new version is out
+//! binary, in /usr/lib/sonda) can't replace itself: it only says a new version is out
 //! ([`State::Available`]), and the new .deb installs over it. The Arch package (a
-//! `pacman.txt` there instead) does the same with the new package. The AppImage (an
+//! `pacman.txt` there instead) and the .rpm (an `rpm.txt`) do the same with the new
+//! package. The AppImage (an
 //! `appimage.txt` beside the binary inside it) downloads the new AppImage and puts it in
 //! place of the file it was started from (`$APPIMAGE`) as it closes. A Flatpak (which
 //! always has `/.flatpak-info`) only says so too, and is updated through Flatpak. Every platform has a portable build too (a
@@ -81,10 +82,10 @@ pub enum State {
     Checking,
     UpToDate,
     Downloading { version: String, percent: u8 },
-    /// `installer` is the setup exe, or for the portable build the new ytm-rs.exe.
+    /// `installer` is the setup exe, or for the portable build the new sonda.exe.
     Ready { version: String, installer: PathBuf },
     /// A newer version is out, for a copy that can't install it itself (the .deb, the
-    /// Arch package, a Flatpak): `url` is its package (for a Flatpak, the release's page,
+    /// Arch package, the .rpm, a Flatpak): `url` is its package (for a Flatpak, the release's page,
     /// unused).
     Available { version: String, url: String },
     /// GitHub's API turned the check down for its rate limit, until then.
@@ -123,6 +124,24 @@ pub fn is_nightly(version: &str) -> bool {
     version.contains(NIGHTLY)
 }
 
+/// Which update channel to use at launch: the saved one, unless this is a nightly build
+/// launched right after a stable one (replacing a stable package with a nightly leaves
+/// `update_channel` as `"stable"` from the old copy, which would offer a downgrade).
+/// In a Flatpak, Flatpak picks the version, so it's whichever this build is.
+pub fn launch_nightly(saved: Option<&str>, last_version: Option<&str>, current_version: &str, flatpak: bool) -> bool {
+    let current_nightly = is_nightly(current_version);
+    if flatpak {
+        return current_nightly;
+    }
+    let Some(saved_nightly) = saved.map(|v| v == "nightly") else {
+        return current_nightly;
+    };
+    if current_nightly && !saved_nightly && last_version.is_some_and(|v| !is_nightly(v)) {
+        return true;
+    }
+    saved_nightly
+}
+
 /// Whether this copy was installed by the installer (which leaves its uninstaller
 /// beside the exe, or on Linux `install.sh` its `install.txt`), or on macOS runs from
 /// an app bundle that isn't the portable one, so it's safe to update in place.
@@ -154,6 +173,13 @@ pub fn deb() -> bool {
 pub fn pacman() -> bool {
     static PACMAN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *PACMAN.get_or_init(|| cfg!(target_os = "linux") && std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("pacman.txt").exists())).unwrap_or(false))
+}
+
+/// Whether this copy was installed from the .rpm, which marks it with `rpm.txt` beside
+/// the binary. Dnf or zypper owns it, so like the .deb it never replaces itself.
+pub fn rpm() -> bool {
+    static RPM: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *RPM.get_or_init(|| cfg!(target_os = "linux") && std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("rpm.txt").exists())).unwrap_or(false))
 }
 
 /// Whether this copy runs from the AppImage, which marks it with `appimage.txt` beside
@@ -208,10 +234,10 @@ fn in_flatpak(info: &Path, pretend: bool) -> bool {
     pretend || info.is_file()
 }
 
-/// Whether a package manager owns this copy (the .deb, the Arch package or a Flatpak),
-/// or it's an AppImage with no file to replace: it only says a new version is out.
+/// Whether a package manager owns this copy (the .deb, the Arch package, the .rpm or a
+/// Flatpak), or it's an AppImage with no file to replace: it only says a new version is out.
 pub fn packaged() -> bool {
-    flatpak() || deb() || pacman() || (appimage() && appimage_file().is_none())
+    flatpak() || deb() || pacman() || rpm() || (appimage() && appimage_file().is_none())
 }
 
 /// What to do with the new version, for a copy a package manager owns. A Flatpak
@@ -221,6 +247,8 @@ pub fn package_step() -> &'static str {
         crate::tr!("window-package-flatpak")
     } else if pacman() {
         crate::tr!("window-package-instructions")
+    } else if rpm() {
+        crate::tr!("window-package-rpm")
     } else if appimage() {
         crate::tr!("window-package-appimage")
     } else {
@@ -229,7 +257,7 @@ pub fn package_step() -> &'static str {
 }
 
 /// On Linux, another copy installed the other way (one from install.sh beside the
-/// .deb's or the Arch package's, or the other way round), which would otherwise be left
+/// .deb's, the Arch package's or the .rpm's, or the other way round), which would otherwise be left
 /// behind: the menu and the `ytm-rs` command open the install.sh one. What it's from,
 /// and the command that removes it.
 pub fn other_copy() -> Option<(&'static str, &'static str)> {
@@ -242,10 +270,12 @@ pub fn other_copy() -> Option<(&'static str, &'static str)> {
         home.join(".local/lib/ytm-rs/install.txt").exists().then_some(("install.sh", "~/.local/lib/ytm-rs/install.sh --uninstall"))
     } else if !installed() {
         None
-    } else if Path::new("/usr/lib/ytm-rs/deb.txt").exists() {
+    } else if Path::new("/usr/lib/sonda/deb.txt").exists() {
         Some((crate::tr!("settings-another-copy-deb"), "sudo apt remove ytm-rs"))
+    } else if Path::new("/usr/lib/sonda/pacman.txt").exists() {
+        Some((crate::tr!("settings-another-copy-arch"), "sudo pacman -R ytm-rs"))
     } else {
-        Path::new("/usr/lib/ytm-rs/pacman.txt").exists().then(|| (crate::tr!("settings-another-copy-arch"), "sudo pacman -R ytm-rs"))
+        Path::new("/usr/lib/sonda/rpm.txt").exists().then(|| (crate::tr!("settings-another-copy-rpm"), "sudo rpm -e ytm-rs"))
     }
 }
 
@@ -260,10 +290,17 @@ pub fn deb_version(version: &str) -> String {
 /// (`0.4.1-nightly.20261126`) as `0.4.1.nightly.20261126`, the name copies before 0.4.1
 /// look for. Inside, its pkgver is `0.4.1nightly.20261126`, which pacman puts before 0.4.1.
 fn pacman_package(version: &str, arch: &str) -> String {
-    format!("ytm-rs-{}-1-{arch}.pkg.tar.zst", version.replace('-', "."))
+    format!("sonda-{}-1-{arch}.pkg.tar.zst", version.replace('-', "."))
 }
 
-/// The `.app` bundle a binary is in (`X.app/Contents/MacOS/ytm-rs`).
+/// The .rpm's file, as linux/rpm.sh names it: a nightly (`0.4.1-nightly.20261126`) as
+/// `0.4.1.nightly.20261126`, as the Arch package's. Inside, its version is
+/// `0.4.1~nightly.20261126`, which rpm puts before 0.4.1.
+fn rpm_package(version: &str, arch: &str) -> String {
+    format!("sonda-{}-1.{arch}.rpm", version.replace('-', "."))
+}
+
+/// The `.app` bundle a binary is in (`X.app/Contents/MacOS/sonda`).
 pub(crate) fn bundle_of(exe: &Path) -> Option<&Path> {
     exe.ancestors().nth(3).filter(|a| a.extension().is_some_and(|x| x == "app"))
 }
@@ -275,16 +312,19 @@ fn asset_name(version: &str) -> String {
     if cfg!(target_os = "linux") && pacman() {
         return pacman_package(version, arch);
     }
+    if cfg!(target_os = "linux") && rpm() {
+        return rpm_package(version, arch);
+    }
     if cfg!(target_os = "linux") && appimage() {
-        return format!("ytm-rs-{version}-linux-{arch}.AppImage");
+        return format!("sonda-{version}-linux-{arch}.AppImage");
     }
     if cfg!(target_os = "linux") && deb() {
         let arch = if arch == "x86_64" { "amd64" } else if arch == "aarch64" { "arm64" } else { arch };
-        return format!("ytm-rs_{}_{arch}.deb", deb_version(version));
+        return format!("sonda_{}_{arch}.deb", deb_version(version));
     }
     if cfg!(target_os = "linux") {
         let kind = if portable { "portable-" } else { "" };
-        return format!("ytm-rs-{kind}{version}-linux-{arch}.tar.gz");
+        return format!("sonda-{kind}{version}-linux-{arch}.tar.gz");
     }
     // ARM64 Windows builds have their own assets; x64 keeps the original names.
     let (suffix, setup) = if cfg!(target_os = "macos") {
@@ -582,7 +622,36 @@ impl Updater {
     /// count added up (installers, plus the copies the updater fetched). Fetched in the
     /// background the first time it's asked for; `None` until it arrives.
     pub fn downloads(&self) -> Option<u64> {
-        // Disabled in SONDA Phase 1 (do not query upstream grapedjuice/ytm-rs).
+        {
+            let mut d = self.downloads.lock().unwrap();
+            if let Some(n) = *d {
+                return n;
+            }
+            *d = Some(None);
+        }
+        let this = self.clone();
+        std::thread::spawn(move || {
+            let fetch = async {
+                let http = client()?;
+                let mut total = 0;
+                for page in 1.. {
+                    let releases: Vec<serde_json::Value> = github_api(&http, &format!("{ALL_RELEASES}?per_page=100&page={page}")).await?.json().await?;
+                    total += releases.iter().flat_map(|r| r["assets"].as_array().into_iter().flatten()).filter_map(|a| a["download_count"].as_u64()).sum::<u64>();
+                    if releases.len() < 100 {
+                        break;
+                    }
+                }
+                anyhow::Ok(total)
+            };
+            let total = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(anyhow::Error::from).and_then(|rt| rt.block_on(fetch));
+            match total {
+                Ok(n) => {
+                    *this.downloads.lock().unwrap() = Some(Some(n));
+                    (this.wake)();
+                }
+                Err(e) => log::warn!("update: download count: {e:#}"),
+            }
+        });
         None
     }
 
@@ -786,7 +855,7 @@ fn all_users(dir: &Path) -> bool {
     let read = unsafe {
         RegGetValueW(
             HKEY_LOCAL_MACHINE,
-            w!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{A7D3E812-4F9B-4C21-B8E4-9D0F3A61C518}_is1"),
+            w!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E0B7C4A-2D1F-4C8E-9B3A-7F5D1E2A9C40}_is1"),
             w!("InstallLocation"),
             RRF_RT_REG_SZ,
             None,
@@ -867,7 +936,7 @@ fn replace_binary(new: &Path, exe: &Path, relaunch: bool) -> bool {
 #[cfg(target_os = "macos")]
 fn replace_bundle(new: &Path, app: &Path, relaunch: bool) -> bool {
     let parent = app.parent().unwrap_or(Path::new("/"));
-    let (tmp, old) = (parent.join(".ytm-rs.app.new"), parent.join(".ytm-rs.app.old"));
+    let (tmp, old) = (parent.join(".SONDA.app.new"), parent.join(".SONDA.app.old"));
     if std::env::var_os("YTM_UPDATE_DRYRUN").is_some() {
         log::info!("update (dry run): {} in place of {}", new.display(), app.display());
         return true;
@@ -895,7 +964,7 @@ fn replace_bundle(new: &Path, app: &Path, relaunch: bool) -> bool {
     let _ = std::fs::remove_dir_all(&old);
     log::info!("update: replaced {}", app.display());
     if relaunch {
-        start_after_exit(&app.join("Contents/MacOS/ytm-rs"));
+        start_after_exit(&app.join("Contents/MacOS/sonda"));
     }
     true
 }
@@ -907,9 +976,9 @@ fn open_dmg(dmg: &Path, dir: &Path) -> anyhow::Result<PathBuf> {
     std::fs::create_dir_all(&mnt)?;
     let attached = std::process::Command::new("hdiutil").args(["attach", "-nobrowse", "-readonly", "-noautoopen", "-quiet", "-mountpoint"]).arg(&mnt).arg(dmg).status()?;
     anyhow::ensure!(attached.success(), "couldn't open {}", dmg.display());
-    let copied = std::process::Command::new("ditto").arg(mnt.join("ytm-rs.app")).arg(dir.join("ytm-rs.app")).status();
+    let copied = std::process::Command::new("ditto").arg(mnt.join("SONDA.app")).arg(dir.join("SONDA.app")).status();
     let _ = std::process::Command::new("hdiutil").args(["detach", "-quiet"]).arg(&mnt).status();
-    let exe = dir.join("ytm-rs.app/Contents/MacOS/ytm-rs");
+    let exe = dir.join("SONDA.app/Contents/MacOS/sonda");
     anyhow::ensure!(copied.is_ok_and(|s| s.success()) && exe.exists(), "couldn't copy the app out of {}", dmg.display());
     Ok(exe)
 }
@@ -935,14 +1004,14 @@ fn unzip_exe(zip: &Path, dir: &Path) -> anyhow::Result<PathBuf> {
     }
     let status = cmd.status()?;
     #[cfg(windows)]
-    let exe = dir.join("ytm-rs.exe");
+    let exe = dir.join("sonda.exe");
     // Everything is in one top-level folder: the binary, or on macOS the app bundle.
     #[cfg(not(windows))]
     let exe = std::fs::read_dir(dir)?
         .flatten()
-        .flat_map(|e| [e.path().join("ytm-rs"), e.path().join("ytm-rs.app/Contents/MacOS/ytm-rs")])
+        .flat_map(|e| [e.path().join("sonda"), e.path().join("SONDA.app/Contents/MacOS/sonda")])
         .find(|p| p.is_file())
-        .unwrap_or_else(|| dir.join("ytm-rs"));
+        .unwrap_or_else(|| dir.join("sonda"));
     anyhow::ensure!(status.success() && exe.exists(), "couldn't unpack {}", zip.display());
     Ok(exe)
 }
@@ -1021,12 +1090,12 @@ fn rate_limit_wait(status: reqwest::StatusCode, headers: &reqwest::header::Heade
 }
 
 fn client() -> anyhow::Result<reqwest::Client> {
-    Ok(crate::proxy::apply(reqwest::Client::builder()).user_agent(concat!("sonda/", env!("CARGO_PKG_VERSION"))).connect_timeout(std::time::Duration::from_secs(10)).read_timeout(std::time::Duration::from_secs(30)).build()?)
+    Ok(crate::proxy::apply(reqwest::Client::builder()).user_agent(concat!("ytm-rs/", env!("CARGO_PKG_VERSION"))).connect_timeout(std::time::Duration::from_secs(10)).read_timeout(std::time::Duration::from_secs(30)).build()?)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{asset_sha256, deb_version, file_sha256, in_flatpak, newer, pacman_package, pick_release, rate_limit_wait, wanted};
+    use super::{asset_sha256, deb_version, file_sha256, in_flatpak, launch_nightly, newer, pacman_package, pick_release, rate_limit_wait, rpm_package, wanted};
     use reqwest::{StatusCode, header::HeaderMap};
     use serde_json::json;
     use std::time::{Duration, UNIX_EPOCH};
@@ -1070,7 +1139,7 @@ mod tests {
         assert!(!in_flatpak(&info, false));
         assert!(in_flatpak(&info, true));
         std::fs::write(&info, "[Application]
-name=io.github.grapedjuice.ytm-rs
+name=io.github.richeledw.sonda
 ").unwrap();
         assert!(in_flatpak(&info, false));
         // A folder by that name isn't the file.
@@ -1093,9 +1162,18 @@ name=io.github.grapedjuice.ytm-rs
     /// copies before 0.4.1 (the pkgver in it, `0.4.1nightly.*`, is arch.sh's).
     #[test]
     fn pacman_packages() {
-        assert_eq!(pacman_package("0.4.1", "x86_64"), "ytm-rs-0.4.1-1-x86_64.pkg.tar.zst");
-        assert_eq!(pacman_package("0.4.1-nightly.20261126", "x86_64"), "ytm-rs-0.4.1.nightly.20261126-1-x86_64.pkg.tar.zst");
-        assert_eq!(pacman_package("0.4.1-nightly.20261126.2", "x86_64"), "ytm-rs-0.4.1.nightly.20261126.2-1-x86_64.pkg.tar.zst");
+        assert_eq!(pacman_package("0.4.1", "x86_64"), "sonda-0.4.1-1-x86_64.pkg.tar.zst");
+        assert_eq!(pacman_package("0.4.1-nightly.20261126", "x86_64"), "sonda-0.4.1.nightly.20261126-1-x86_64.pkg.tar.zst");
+        assert_eq!(pacman_package("0.4.1-nightly.20261126.2", "x86_64"), "sonda-0.4.1.nightly.20261126.2-1-x86_64.pkg.tar.zst");
+    }
+
+    /// The names linux/rpm.sh gives the .rpm, which the rpm copy looks for (the version
+    /// in it, `0.4.1~nightly.*`, is rpm.sh's).
+    #[test]
+    fn rpm_packages() {
+        assert_eq!(rpm_package("0.4.1", "x86_64"), "sonda-0.4.1-1.x86_64.rpm");
+        assert_eq!(rpm_package("0.4.1-nightly.20261126", "x86_64"), "sonda-0.4.1.nightly.20261126-1.x86_64.rpm");
+        assert_eq!(rpm_package("0.4.1-nightly.20261126.2", "x86_64"), "sonda-0.4.1.nightly.20261126.2-1.x86_64.rpm");
     }
 
     #[test]
@@ -1239,6 +1317,29 @@ name=io.github.grapedjuice.ytm-rs
         let released = feed(&[release("v0.4.1", false), release("v0.4.1-nightly.20261127", true)]);
         assert_eq!(update(&released, "0.4.1-nightly.20261127", false).as_deref(), Some("v0.4.1"));
         assert_eq!(update(&released, "0.4.1", false), None);
+    }
+
+    #[test]
+    fn launch_channel_after_manual_nightly_install() {
+        // Fresh installs follow the build's own channel.
+        assert!(!launch_nightly(None, None, "0.4.1", false));
+        assert!(launch_nightly(None, None, "0.4.2-nightly.20261209", false));
+
+        // Replacing a stable package with a nightly: the old copy saved "stable", so stay on nightly.
+        assert!(launch_nightly(Some("stable"), Some("0.4.1"), "0.4.2-nightly.20261209", false));
+
+        // Explicitly switching from nightly back to stable in Settings stays stable across relaunch.
+        assert!(!launch_nightly(Some("stable"), Some("0.4.2-nightly.20261209"), "0.4.2-nightly.20261209", false));
+
+        // Explicitly switching from stable to nightly in Settings stays nightly across relaunch.
+        assert!(launch_nightly(Some("nightly"), Some("0.4.1"), "0.4.1", false));
+
+        // A nightly user updated to a stable release stays on nightly for the next nightly.
+        assert!(launch_nightly(Some("nightly"), Some("0.4.1-nightly.20261128"), "0.4.1", false));
+
+        // Flatpak always follows the installed build.
+        assert!(!launch_nightly(Some("nightly"), Some("0.4.1"), "0.4.1", true));
+        assert!(launch_nightly(Some("stable"), Some("0.4.2-nightly.20261209"), "0.4.2-nightly.20261209", true));
     }
 
     /// The updater as copies up to now have it (the order before nightlies were named

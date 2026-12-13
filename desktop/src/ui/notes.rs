@@ -245,7 +245,7 @@ pub(super) fn surface() -> egui::Frame {
     egui::Frame::new()
         .fill(if theme::light() { theme::surface_fill() } else { dark })
         .stroke(if look.dialog_bottom_line { Stroke::NONE } else { Stroke::new(1.0, rule_color()) })
-        .corner_radius(look.menu_radius.unwrap_or(16.0).clamp(0.0, 32.0) as u8)
+        .corner_radius(theme::menu_radius())
         .shadow(egui::epaint::Shadow { offset: [0, 24], blur: 70, spread: 0, color: theme::shade(0.55) })
 }
 
@@ -263,49 +263,6 @@ pub fn github_link(ui: &mut Ui) {
 pub struct NotesDialog {
     pub version: String,
     pub ready: bool,
-}
-
-pub fn welcome_dialog(app: &mut App, ctx: &egui::Context) {
-    if !app.welcome_open {
-        return;
-    }
-    let mut close = false;
-    widgets::modal_extras(ctx, egui::Id::unique("sonda-welcome"));
-    let modal = egui::Modal::new(egui::Id::unique("sonda-welcome")).frame(surface()).backdrop_color(theme::shade(0.55)).show(ctx, |ui| {
-        let w = 480.0_f32.min(ctx.content_rect().width() - 48.0);
-        ui.set_width(w);
-        ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-        egui::Frame::new().inner_margin(Margin { left: 28, right: 28, top: 28, bottom: 22 }).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                let (r, _) = ui.allocate_exact_size(vec2(48.0, 48.0), egui::Sense::hover());
-                widgets::app_icon_at(ui, crate::appicon::get(crate::appicon::CLASSIC), r);
-                ui.add_space(16.0);
-                ui.vertical(|ui| {
-                    ui.label(egui::RichText::new("Bienvenido a SONDA").font(theme::bold(24.0)).color(theme::text()));
-                    ui.add_space(2.0);
-                    ui.label(egui::RichText::new(format!("v{}", crate::update::build_version())).font(theme::regular(13.0)).color(theme::text_dim()));
-                });
-            });
-            ui.add_space(16.0);
-            ui.add(
-                egui::Label::new(
-                    egui::RichText::new("Cliente de escritorio nativo para YouTube Music con reproducción directa Opus/AAC, ecualizador de 10 bandas, letras karaoke palabra por palabra y fondo animado.")
-                        .font(theme::regular(14.0))
-                        .color(theme::text()),
-                )
-                .wrap(),
-            );
-            ui.add_space(20.0);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if widgets::pill(ui, "Comenzar", None, true).clicked() {
-                    close = true;
-                }
-            });
-        });
-    });
-    if close || modal.should_close() {
-        app.welcome_open = false;
-    }
 }
 
 pub fn dialog(app: &mut App, ctx: &egui::Context) {
@@ -338,7 +295,7 @@ pub fn dialog(app: &mut App, ctx: &egui::Context) {
                 ui.label(j);
             });
             ui.add_space(8.0);
-            ui.label(egui::RichText::new(format!("SONDA {}", d.version)).font(theme::bold(26.0)).color(theme::text()));
+            ui.label(egui::RichText::new(format!("ytm-rs {}", d.version)).font(theme::bold(26.0)).color(theme::text()));
             ui.add_space(6.0);
             let sub = if available.is_some() {
                 crate::tr!("window-notes-status", version = crate::update::current_version(), step = crate::update::package_step())
@@ -421,8 +378,7 @@ pub fn card(app: &mut App, ctx: &egui::Context) {
         .fixed_pos(at + vec2(0.0, 16.0 * (1.0 - t)))
         .show(ctx, |ui| {
             ui.multiply_opacity(t);
-            let radius = crate::preset::active().app.menu_radius.unwrap_or(14.0).clamp(0.0, 32.0) as u8;
-            surface().corner_radius(radius).inner_margin(Margin { left: 18, right: 12, top: 14, bottom: 16 }).show(ui, |ui| {
+            surface().inner_margin(Margin { left: 18, right: 12, top: 14, bottom: 16 }).show(ui, |ui| {
                 ui.set_width(330.0);
                 ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
                 ui.horizontal_top(|ui| {
