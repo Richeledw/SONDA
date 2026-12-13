@@ -1,9 +1,9 @@
 {
-  "tagName": "v1.0.2",
-  "versionName": "1.0.2",
-  "versionCode": 6,
-  "apkUrl": "https://github.com/Richeledw/SONDA/releases/download/v1.0.2/SONDA-1.0.2.apk",
-  "size": 5801485,
-  "sha256": "d60d70ccf83aeb26120ed63813519d7c92c0e915813c7ed79db8ef5e6fc776be",
-  "notes": "SONDA v1.0.2 — Estabilidad en segundo plano, Jam y búsqueda mejorada\n\n• Corrección del ciclo de vida del servicio de reproducción (Media3) para evitar cierres por ForegroundServiceStartNotAllowedException al cambiar de pista con la pantalla apagada.\n• Mejoras en sesiones Jam (lista de canciones/cola y corrección de estado) y búsqueda mejorada por artista.\n• Conserva la localización completa en 8 idiomas con detección automática."
+  "tagName": "v1.0.3",
+  "versionName": "1.0.3",
+  "versionCode": 7,
+  "apkUrl": "https://github.com/Richeledw/SONDA/releases/download/v1.0.3/SONDA-1.0.3.apk",
+  "size": 5823381,
+  "sha256": "ca195438e2ac483123f5c725a667659294b634f81ac89fc234d93fbbdda3ca3d",
+  "notes": "SONDA v1.0.3 — Reanudar playlists, Jam con límite por invitado y letras manuales/.lrc\n\n• Playlists: omite automáticamente canciones no disponibles/en gris y añade el botón Reanudar desde la última pista reproducida.\n• Jam: el anfitrión puede elegir el límite de canciones en espera por invitado (5, 10, 20 o Sin límite).\n• Letras: búsqueda manual en LRCLib e importación de archivos locales (.lrc / texto) desde el reproductor.\n• Conserva las mejoras de estabilidad en segundo plano y localización en 8 idiomas."
 }
