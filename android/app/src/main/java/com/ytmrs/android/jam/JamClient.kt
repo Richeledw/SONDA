@@ -193,11 +193,13 @@ class JamClient(
             var tickCounter = 0
             while (_state.value.active && _state.value.isHost) {
                 val p = playerController.state.value
-                val vid = p.currentTrack?.id.orEmpty()
-                val changed = vid != lastSyncedVid ||
-                    p.isPlaying != lastSyncedPlaying ||
-                    p.queue.size != lastSyncedQueueSize ||
-                    p.queueIndex != lastSyncedIndex
+                val vid = p.currentTrack?.id?.takeIf(::isVideoId).orEmpty()
+                val changed = vid.isNotEmpty() && (
+                    vid != lastSyncedVid ||
+                        p.isPlaying != lastSyncedPlaying ||
+                        p.queue.size != lastSyncedQueueSize ||
+                        p.queueIndex != lastSyncedIndex
+                    )
                 if (changed) {
                     sendHostState(p)
                     lastSyncedVid = vid
@@ -227,13 +229,17 @@ class JamClient(
         val safeIdx = (anchor - windowStart).coerceIn(0, (window.size - 1).coerceAtLeast(0))
         val vid = window.getOrNull(safeIdx)?.id.orEmpty()
 
+        if (window.isEmpty() || vid.isEmpty()) return
+
         val json = JSONObject().apply {
             put("t", "state")
             put("queue", JSONArray().apply { window.forEach { put(trackToJson(it)) } })
             put("index", safeIdx)
+            put("by", JSONObject())
+            put("owner", JSONObject())
             put("vid", vid)
             put("pos", p.positionMs.coerceAtLeast(0L))
-            put("playing", p.isPlaying && vid.isNotEmpty())
+            put("playing", p.isPlaying)
         }
         ws?.send(json.toString())
     }
@@ -271,11 +277,19 @@ class JamClient(
                 }
                 if (you == host) {
                     val p = playerController.state.value
-                    sendHostState(p)
-                    lastSyncedVid = p.currentTrack?.id.orEmpty()
-                    lastSyncedPlaying = p.isPlaying
-                    lastSyncedQueueSize = p.queue.size
-                    lastSyncedIndex = p.queueIndex
+                    val curVid = p.currentTrack?.id?.takeIf(::isVideoId).orEmpty()
+                    if (curVid.isNotEmpty()) {
+                        sendHostState(p)
+                        lastSyncedVid = curVid
+                        lastSyncedPlaying = p.isPlaying
+                        lastSyncedQueueSize = p.queue.size
+                        lastSyncedIndex = p.queueIndex
+                    } else {
+                        lastSyncedVid = ""
+                        lastSyncedPlaying = null
+                        lastSyncedQueueSize = -1
+                        lastSyncedIndex = -1
+                    }
                     startHostSync()
                 } else {
                     obj.optJSONObject("state")?.let { applyRemoteState(it) }
