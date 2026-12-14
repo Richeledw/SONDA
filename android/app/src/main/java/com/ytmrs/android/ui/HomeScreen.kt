@@ -342,7 +342,7 @@ internal fun ShelfSection(
 }
 
 @Composable
-private fun ShelfCardItem(
+internal fun ShelfCardItem(
     card: Card,
     onClick: () -> Unit,
 ) {

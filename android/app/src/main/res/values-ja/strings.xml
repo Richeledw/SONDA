@@ -457,4 +457,8 @@
     <string name="jam_guest_limit_unlimited">無制限</string>
     <string name="lyrics_search_no_results">歌詞が見つかりませんでした</string>
     <string name="jam_guest_limit_label">ゲストの上限</string>
+    <string name="radio_title">ラジオとミックス</string>
+    <string name="radio_jam_card_desc">友達とリアルタイムで一緒に聴く</string>
+    <string name="radio_stations_title">ステーションとムード</string>
+    <string name="nav_radio">ラジオ</string>
 </resources>

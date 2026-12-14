@@ -92,7 +92,7 @@ import kotlin.math.sqrt
  * Constantes centralizadas para la barra de navegación y mini reproductor de vidrio.
  */
 object GlassNavDefaults {
-    val BarCornerRadius = 22.dp
+    val BarCornerRadius = 34.dp
     val BarHorizontalMargin = 16.dp
     val BarBottomMargin = 12.dp
     val BarHeight = 68.dp
@@ -100,7 +100,7 @@ object GlassNavDefaults {
     val MiniPlayerGap = 8.dp
     val MiniPlayerCornerRadius = 20.dp
 
-    val IndicatorCornerRadius = 14.dp
+    val IndicatorCornerRadius = 28.dp
     val IndicatorMargin = 6.dp
 
     val BlurRadius = 30.dp
@@ -266,7 +266,7 @@ fun GlassBottomNavBar(
     modifier: Modifier = Modifier,
 ) {
     val tabs = remember {
-        listOf(NavTab.HOME, NavTab.EXPLORE, NavTab.LIBRARY, NavTab.JAM)
+        listOf(NavTab.HOME, NavTab.EXPLORE, NavTab.RADIO, NavTab.LIBRARY)
     }
     val selectedIndex = tabs.indexOf(currentTab).coerceAtLeast(0)
     val context = LocalContext.current
@@ -378,6 +378,7 @@ fun GlassBottomNavBar(
                 val (fullLabel, glyph) = when (tab) {
                     NavTab.HOME -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_home) to Lucide.HOUSE
                     NavTab.EXPLORE -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_explore) to Lucide.COMPASS
+                    NavTab.RADIO -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_radio) to Lucide.RADIO
                     NavTab.LIBRARY -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_library) to Lucide.LIBRARY
                     NavTab.JAM -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_jam) to Lucide.USERS
                     NavTab.SETTINGS -> androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.settings_title) to Lucide.SETTINGS

@@ -458,4 +458,8 @@
     <string name="jam_guest_limit_unlimited">Illimitato</string>
     <string name="lyrics_search_no_results">Nessun testo trovato</string>
     <string name="jam_guest_limit_label">Limite per ospite</string>
+    <string name="radio_title">Radio e Mix</string>
+    <string name="radio_jam_card_desc">Ascolta insieme in tempo reale con gli amici</string>
+    <string name="radio_stations_title">Stazioni e generi</string>
+    <string name="nav_radio">Radio</string>
 </resources>

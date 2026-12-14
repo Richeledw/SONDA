@@ -487,7 +487,14 @@ fun YtmApp(
                             statusNotice = null
                         },
                         onCloseSearch = { searchOpen = false },
-                        onOpenProfileDrawer = { profileDrawerOpen = true },
+                        onOpenProfileDrawer = {
+                            currentTab = NavTab.SETTINGS
+                            settingsSection = SettingsSection.ACCOUNT
+                            libraryDetailOpen = false
+                            searchOpen = false
+                            detailViewModel.clearAll()
+                            statusNotice = null
+                        },
                     )
                 },
             ) { innerPadding ->
@@ -501,6 +508,7 @@ fun YtmApp(
                         detailState.current != null -> detailState.collection == null && detailState.artist == null && detailState.mood == null
                         currentTab == NavTab.HOME -> homeState.page == null || homeState.error != null
                         currentTab == NavTab.EXPLORE -> exploreState.page == null || exploreState.error != null
+                        currentTab == NavTab.RADIO -> (homeState.page == null && exploreState.page == null)
                         currentTab == NavTab.JAM -> !jamState.active
                         currentTab == NavTab.LIBRARY -> libraryState.selectedTab != com.ytmrs.android.model.LibraryTab.DOWNLOADS &&
                             (libraryState.error != null || (libraryState.cards.isEmpty() && libraryState.tracks.isEmpty()))
@@ -597,7 +605,7 @@ fun YtmApp(
                             },
                         )
                     } else {
-                        val tabsOrder = remember { listOf(NavTab.HOME, NavTab.EXPLORE, NavTab.LIBRARY, NavTab.JAM) }
+                        val tabsOrder = remember { listOf(NavTab.HOME, NavTab.EXPLORE, NavTab.RADIO, NavTab.LIBRARY) }
                         AnimatedContent(
                             targetState = currentTab,
                             transitionSpec = {
@@ -671,6 +679,19 @@ fun YtmApp(
                                     detailViewModel.open(DetailRoute.Mood(mood.params))
                                 },
                                 onTrackMenu = { menuTrack = it },
+                            )
+                            NavTab.RADIO -> RadioScreen(
+                                homePage = homeState.page,
+                                explorePage = exploreState.page,
+                                onCardClick = ::openCard,
+                                onMoodClick = { mood -> detailViewModel.open(DetailRoute.Mood(mood.params)) },
+                                onOpenJam = {
+                                    currentTab = NavTab.JAM
+                                    libraryDetailOpen = false
+                                    searchOpen = false
+                                    detailViewModel.clearAll()
+                                    statusNotice = null
+                                },
                             )
                             NavTab.LIBRARY -> LibraryScreen(
                                 isSignedIn = session != null,
@@ -1615,8 +1636,8 @@ internal fun BottomNavBar(
     val items = listOf(
         Triple(NavTab.HOME, Lucide.HOUSE, StringsEs.NAV_HOME),
         Triple(NavTab.EXPLORE, Lucide.COMPASS, StringsEs.NAV_EXPLORE),
+        Triple(NavTab.RADIO, Lucide.RADIO, androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.nav_radio)),
         Triple(NavTab.LIBRARY, Lucide.LIBRARY, StringsEs.NAV_LIBRARY),
-        Triple(NavTab.JAM, Lucide.USERS, StringsEs.NAV_LISTEN_TOGETHER),
     )
 
     Row(

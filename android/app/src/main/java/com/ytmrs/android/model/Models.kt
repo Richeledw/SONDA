@@ -88,6 +88,7 @@ data class HomePage(
 enum class NavTab {
     HOME,
     EXPLORE,
+    RADIO,
     LIBRARY,
     JAM,
     SETTINGS,

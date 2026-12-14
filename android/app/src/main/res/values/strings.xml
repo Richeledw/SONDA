@@ -458,4 +458,8 @@
     <string name="jam_guest_limit_unlimited">Unlimited</string>
     <string name="lyrics_search_no_results">No lyrics found for this search</string>
     <string name="jam_guest_limit_label">Guest queue limit</string>
+    <string name="radio_title">Radio &amp; Mixes</string>
+    <string name="radio_jam_card_desc">Listen together in real time with friends</string>
+    <string name="radio_stations_title">Stations &amp; Moods</string>
+    <string name="nav_radio">Radio</string>
 </resources>
