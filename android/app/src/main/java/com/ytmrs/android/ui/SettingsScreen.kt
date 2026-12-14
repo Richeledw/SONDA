@@ -91,6 +91,8 @@ fun SettingsScreen(
     onSignInClick: () -> Unit,
     onSignOutClick: () -> Unit,
     onShowWelcome: () -> Unit = {},
+    onBack: () -> Unit = {},
+    onOpenJam: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var query by remember { mutableStateOf("") }
@@ -107,19 +109,19 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (activeSection != null) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .clickable { onSelectSection(null) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    LucideIcon(glyph = Lucide.CHEVRON_LEFT, size = 18.sp, tint = YtmColors.Text)
-                }
-                Spacer(Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .clickable {
+                        if (activeSection != null) onSelectSection(null) else onBack()
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                LucideIcon(glyph = Lucide.CHEVRON_LEFT, size = 20.sp, tint = YtmColors.Text)
             }
+            Spacer(Modifier.width(12.dp))
             Text(
                 text = activeSection?.localizedTitle() ?: androidx.compose.ui.res.stringResource(R.string.settings_title),
                 fontFamily = YtmFonts.Inter,
@@ -210,33 +212,113 @@ fun SettingsScreen(
                     contentPadding = PaddingValues(bottom = 192.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    items(groups.size) { gIdx ->
-                        val group = groups[gIdx]
+                    if (q.isEmpty()) {
+                        item {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(Color.White.copy(alpha = 0.06f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(20.dp)),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onSelectSection(SettingsSection.ACCOUNT) }
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    LucideIcon(glyph = Lucide.CIRCLE_USER, size = 20.sp, tint = YtmColors.Text)
+                                    Spacer(Modifier.width(16.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = SettingsSection.ACCOUNT.localizedTitle(),
+                                            fontFamily = YtmFonts.Inter,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 15.sp,
+                                            color = YtmColors.Text,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = displayName?.takeIf { it.isNotBlank() }
+                                                ?: androidx.compose.ui.res.stringResource(R.string.status_signed_out),
+                                            fontFamily = YtmFonts.Inter,
+                                            fontSize = 13.sp,
+                                            color = YtmColors.TextDim,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    LucideIcon(glyph = Lucide.CHEVRON_RIGHT, size = 18.sp, tint = YtmColors.TextFaint)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 52.dp)
+                                        .height(0.5.dp)
+                                        .background(Color.White.copy(alpha = 0.08f)),
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(onClick = onOpenJam)
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    LucideIcon(glyph = Lucide.USERS, size = 20.sp, tint = YtmColors.Text)
+                                    Spacer(Modifier.width(16.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = androidx.compose.ui.res.stringResource(R.string.nav_jam),
+                                            fontFamily = YtmFonts.Inter,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 15.sp,
+                                            color = YtmColors.Text,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = androidx.compose.ui.res.stringResource(R.string.radio_jam_card_desc),
+                                            fontFamily = YtmFonts.Inter,
+                                            fontSize = 13.sp,
+                                            color = YtmColors.TextDim,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    LucideIcon(glyph = Lucide.CHEVRON_RIGHT, size = 18.sp, tint = YtmColors.TextFaint)
+                                }
+                            }
+                        }
+                    }
+                    val renderedGroups = if (q.isEmpty()) {
+                        listOf(
+                            listOf(SettingsSection.APPEARANCE, SettingsSection.PLAYBACK, SettingsSection.LYRICS),
+                            listOf(SettingsSection.CONNECTIONS, SettingsSection.GENERAL, SettingsSection.ABOUT),
+                        )
+                    } else {
+                        groups
+                    }
+                    items(renderedGroups.size) { gIdx ->
+                        val group = renderedGroups[gIdx]
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(18.dp))
+                                .clip(RoundedCornerShape(20.dp))
                                 .background(Color.White.copy(alpha = 0.06f))
-                                .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(18.dp)),
+                                .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(20.dp)),
                         ) {
                             group.forEachIndexed { idx, section ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { onSelectSection(section) }
-                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        .padding(horizontal = 16.dp, vertical = 16.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(30.dp)
-                                            .clip(CircleShape)
-                                            .background(Color.White.copy(alpha = 0.08f)),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        LucideIcon(glyph = section.glyph, size = 15.sp, tint = YtmColors.Text)
-                                    }
-                                    Spacer(Modifier.width(14.dp))
+                                    LucideIcon(glyph = section.glyph, size = 20.sp, tint = YtmColors.Text)
+                                    Spacer(Modifier.width(16.dp))
                                     Text(
                                         text = section.localizedTitle(),
                                         fontFamily = YtmFonts.Inter,
@@ -247,7 +329,7 @@ fun SettingsScreen(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f),
                                     )
-                                    LucideIcon(glyph = Lucide.CHEVRON_RIGHT, size = 16.sp, tint = YtmColors.TextFaint)
+                                    LucideIcon(glyph = Lucide.CHEVRON_RIGHT, size = 18.sp, tint = YtmColors.TextFaint)
                                 }
                                 if (idx < group.lastIndex) {
                                     Box(

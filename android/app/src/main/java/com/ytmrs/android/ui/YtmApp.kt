@@ -489,7 +489,7 @@ fun YtmApp(
                         onCloseSearch = { searchOpen = false },
                         onOpenProfileDrawer = {
                             currentTab = NavTab.SETTINGS
-                            settingsSection = SettingsSection.ACCOUNT
+                            settingsSection = null
                             libraryDetailOpen = false
                             searchOpen = false
                             detailViewModel.clearAll()
@@ -774,6 +774,8 @@ fun YtmApp(
                                     sessionStore.clear()
                                     statusNotice = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_signed_out)
                                 },
+                                onBack = { currentTab = NavTab.HOME },
+                                onOpenJam = { currentTab = NavTab.JAM },
                                 onShowWelcome = { welcomeOpen = true },
                             )
                         }

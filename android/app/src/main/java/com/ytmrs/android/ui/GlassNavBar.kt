@@ -98,7 +98,7 @@ object GlassNavDefaults {
     val BarHeight = 68.dp
 
     val MiniPlayerGap = 8.dp
-    val MiniPlayerCornerRadius = 20.dp
+    val MiniPlayerCornerRadius = 32.dp
 
     val IndicatorCornerRadius = 28.dp
     val IndicatorMargin = 6.dp
