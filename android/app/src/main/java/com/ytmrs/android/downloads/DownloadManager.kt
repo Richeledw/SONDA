@@ -91,9 +91,18 @@ class DownloadManager private constructor(context: Context) {
     }
 
     suspend fun localAudioFile(videoId: String): File? = withContext(Dispatchers.IO) {
-        val entity = dao.getById(videoId) ?: return@withContext null
-        val f = File(entity.audioPath)
-        if (f.exists() && f.length() > 0L) f else null
+        val entity = dao.getById(videoId)
+        if (entity != null) {
+            val f = File(entity.audioPath)
+            if (f.exists() && f.length() > 0L) return@withContext f
+        }
+        // Respaldo persistente por si cambió la ruta absoluta tras una actualización
+        val audioDir = File(appContext.filesDir, "downloads/audio")
+        for (ext in arrayOf("webm", "m4a")) {
+            val fallback = File(audioDir, "$videoId.$ext")
+            if (fallback.exists() && fallback.length() > 0L) return@withContext fallback
+        }
+        null
     }
 
     suspend fun deleteTrack(videoId: String) = withContext(Dispatchers.IO) {

@@ -3,10 +3,13 @@ package com.ytmrs.android.downloads
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
@@ -146,6 +149,7 @@ class DownloadWorker(
                 downloadedAtMs = System.currentTimeMillis(),
             )
             DownloadDatabase.getInstance(applicationContext).downloadDao().upsert(entity)
+            runCatching { exportToPublicMusicFolder(finalFile, title, artists, albumTitle, ext) }
             Log.d(TAG, "Descarga completada: $title ($videoId, ${totalBytes / 1024} KB)")
             Result.success()
         } catch (e: Exception) {
@@ -217,5 +221,62 @@ class DownloadWorker(
             .addAction(0, lctx.getString(R.string.action_retry), pendingRetry)
             .build()
         nm.notify(notifId, notif)
+    }
+
+    private fun exportToPublicMusicFolder(
+        sourceFile: File,
+        title: String,
+        artists: String,
+        albumTitle: String?,
+        ext: String,
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !sourceFile.exists() || sourceFile.length() <= 0L) {
+            return
+        }
+        val resolver = applicationContext.contentResolver
+        val baseName = listOf(title, artists)
+            .filter { it.isNotBlank() }
+            .joinToString(" - ")
+            .replace(Regex("""[\\/:*?"<>|]"""), "_")
+            .take(100)
+            .ifBlank { sourceFile.nameWithoutExtension }
+        val displayName = "$baseName.$ext"
+        val relativePath = "${Environment.DIRECTORY_MUSIC}/SONDA/"
+        val mimeType = if (ext == "webm") "audio/webm" else "audio/mp4"
+
+        // Evitar duplicados si ya existe en Music/SONDA/
+        val projection = arrayOf(MediaStore.Audio.Media._ID)
+        val selection = "${MediaStore.Audio.Media.DISPLAY_NAME}=? AND ${MediaStore.Audio.Media.RELATIVE_PATH}=?"
+        resolver.query(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            projection,
+            selection,
+            arrayOf(displayName, relativePath),
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) return
+        }
+
+        val values = ContentValues().apply {
+            put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
+            put(MediaStore.Audio.Media.TITLE, title)
+            if (artists.isNotBlank()) put(MediaStore.Audio.Media.ARTIST, artists)
+            if (!albumTitle.isNullOrBlank()) put(MediaStore.Audio.Media.ALBUM, albumTitle)
+            put(MediaStore.Audio.Media.MIME_TYPE, mimeType)
+            put(MediaStore.Audio.Media.RELATIVE_PATH, relativePath)
+            put(MediaStore.Audio.Media.IS_MUSIC, 1)
+            put(MediaStore.Audio.Media.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values) ?: return
+        try {
+            resolver.openOutputStream(uri)?.use { out ->
+                sourceFile.inputStream().use { inp -> inp.copyTo(out) }
+            }
+            val done = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
+            resolver.update(uri, done, null, null)
+        } catch (e: Exception) {
+            runCatching { resolver.delete(uri, null, null) }
+            throw e
+        }
     }
 }

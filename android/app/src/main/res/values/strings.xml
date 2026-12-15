@@ -464,4 +464,7 @@
     <string name="nav_radio">Radio</string>
     <string name="settings_animated_covers_title">Animated covers</string>
     <string name="settings_animated_covers_desc">Play looping motion artwork when available</string>
+    <string name="settings_crossfade_title">Crossfade</string>
+    <string name="settings_crossfade_desc">Smooth volume transition between tracks</string>
+    <string name="settings_crossfade_off">Off</string>
 </resources>

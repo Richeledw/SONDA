@@ -486,6 +486,22 @@ fun SettingsScreen(
                                     onCheckedChange = { v -> onUpdateSettings { it.copy(autoplay = v) } },
                                 )
                                 SettingDivider()
+                                SettingStepperRow(
+                                    title = androidx.compose.ui.res.stringResource(R.string.settings_crossfade_title),
+                                    desc = androidx.compose.ui.res.stringResource(R.string.settings_crossfade_desc),
+                                    valueText = if (settings.crossfadeSec <= 0) {
+                                        androidx.compose.ui.res.stringResource(R.string.settings_crossfade_off)
+                                    } else {
+                                        "${settings.crossfadeSec}s"
+                                    },
+                                    onMinus = {
+                                        onUpdateSettings { it.copy(crossfadeSec = (it.crossfadeSec - 1).coerceAtLeast(0)) }
+                                    },
+                                    onPlus = {
+                                        onUpdateSettings { it.copy(crossfadeSec = (it.crossfadeSec + 1).coerceAtMost(12)) }
+                                    },
+                                )
+                                SettingDivider()
                                 SettingToggleRow(
                                     title = androidx.compose.ui.res.stringResource(R.string.settings_filter_title),
                                     desc = androidx.compose.ui.res.stringResource(R.string.settings_filter_desc),

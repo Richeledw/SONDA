@@ -250,12 +250,19 @@ fun Modifier.sondaGlass(
                 colors = listOf(
                     Color.White.copy(alpha = GlassNavDefaults.GlassTopHighlightAlpha),
                     Color.Transparent,
+                    Color.Black.copy(alpha = 0.08f),
                 ),
             ),
         )
         .border(
             width = 1.dp,
-            color = Color.White.copy(alpha = borderAlpha),
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = (borderAlpha + 0.08f).coerceAtMost(0.40f)),
+                    Color.White.copy(alpha = borderAlpha * 0.35f),
+                    Color.White.copy(alpha = borderAlpha * 0.65f),
+                ),
+            ),
             shape = shape,
         )
 }
@@ -368,8 +375,24 @@ fun GlassBottomNavBar(
                 .width(with(density) { stretchedWidthPx.toDp() })
                 .height(with(density) { pillHeightPx.toDp() })
                 .clip(indicatorShape)
-                .background(resolvedAccent.indicatorFill)
-                .border(1.dp, resolvedAccent.indicatorBorder, indicatorShape),
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            resolvedAccent.indicatorFill.copy(alpha = (resolvedAccent.indicatorFill.alpha + 0.08f).coerceAtMost(0.6f)),
+                            resolvedAccent.indicatorFill,
+                        ),
+                    ),
+                )
+                .border(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            resolvedAccent.indicatorBorder,
+                            resolvedAccent.indicatorBorder.copy(alpha = 0.28f),
+                        ),
+                    ),
+                    shape = indicatorShape,
+                ),
         )
 
         val tabWidthDp = with(density) { tabWidthPx.toDp() }

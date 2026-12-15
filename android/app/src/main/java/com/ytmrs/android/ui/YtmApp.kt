@@ -5,7 +5,17 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -449,17 +459,16 @@ fun YtmApp(
         val bgModifier = if (settings.flatBg) {
             Modifier.background(YtmColors.Bg)
         } else {
-            val topAlpha = (0.22f * settings.bgBrightness).coerceIn(0.05f, 0.55f)
+            val topAlpha = (0.28f * settings.bgBrightness).coerceIn(0.06f, 0.52f)
             Modifier
                 .background(YtmColors.Bg)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            accent.copy(alpha = topAlpha),
-                            YtmColors.Bg.copy(alpha = 0.94f),
-                            YtmColors.Bg,
-                        )
-                    )
+                        0.0f to accent.copy(alpha = topAlpha),
+                        0.28f to accent.copy(alpha = topAlpha * 0.42f),
+                        0.58f to YtmColors.Bg.copy(alpha = 0.94f),
+                        1.0f to YtmColors.Bg,
+                    ),
                 )
         }
 
@@ -1517,11 +1526,46 @@ internal fun PlayerBar(
     val fraction = (state.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     val playBg = if (accentControls) accent else YtmColors.Text
     val barShape = RoundedCornerShape(GlassNavDefaults.MiniPlayerCornerRadius)
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+    val swipeThresholdPx = with(density) { 68.dp.toPx() }
+    var dragOffsetX by remember(track?.id) { mutableFloatStateOf(0f) }
+    val animatedDragX by animateFloatAsState(
+        targetValue = dragOffsetX,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+    )
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp, max = 96.dp)
+            .graphicsLayer {
+                translationX = animatedDragX * 0.42f
+                alpha = (1f - (kotlin.math.abs(animatedDragX) / (swipeThresholdPx * 3.2f))).coerceIn(0.65f, 1f)
+            }
+            .pointerInput(track?.id, swipeThresholdPx) {
+                if (track == null) return@pointerInput
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        when {
+                            dragOffsetX <= -swipeThresholdPx -> {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onNext()
+                            }
+                            dragOffsetX >= swipeThresholdPx -> {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onPrevious()
+                            }
+                        }
+                        dragOffsetX = 0f
+                    },
+                    onDragCancel = { dragOffsetX = 0f },
+                    onHorizontalDrag = { change, dragAmount ->
+                        change.consume()
+                        dragOffsetX = (dragOffsetX + dragAmount).coerceIn(-swipeThresholdPx * 1.6f, swipeThresholdPx * 1.6f)
+                    },
+                )
+            }
             .sondaGlass(shape = barShape, hazeState = hazeState, blurEnabled = frostedGlass)
             .clickable(enabled = track != null, onClick = onOpenNowPlaying),
     ) {

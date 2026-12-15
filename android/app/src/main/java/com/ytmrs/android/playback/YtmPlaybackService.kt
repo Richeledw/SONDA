@@ -115,6 +115,10 @@ class YtmPlaybackService : MediaSessionService() {
     private var autoplayJob: Job? = null
     private var terminalAdvanceJob: Job? = null
     private var positionJob: Job? = null
+    private var fadeInJob: Job? = null
+    private var crossfadeSec = 3
+    private var pendingFadeInOnReady = false
+    private var crossfadeAdvancing = false
     private var autoplayEnabled = true
     private var filterUnreliableEnabled = true
     private var stopOnTaskRemoved = true
@@ -339,6 +343,15 @@ class YtmPlaybackService : MediaSessionService() {
                 autoplayEnabled = s.autoplay
                 filterUnreliableEnabled = s.filterUnreliable
                 stopOnTaskRemoved = s.stopOnTaskRemoved
+                crossfadeSec = s.crossfadeSec.coerceIn(0, 12)
+                if (crossfadeSec == 0) {
+                    fadeInJob?.cancel()
+                    pendingFadeInOnReady = false
+                    crossfadeAdvancing = false
+                    if (::exoPlayer.isInitialized && exoPlayer.volume < 0.99f) {
+                        exoPlayer.volume = 1f
+                    }
+                }
                 EqualizerEngine.update(s.eqEnabled, s.eqNoClip, s.eqBands)
                 if (turnedOn) {
                     maybeTopUpAutoplay()
@@ -418,6 +431,23 @@ class YtmPlaybackService : MediaSessionService() {
                 }
                 logPlaybackDiag("onPlaybackStateChanged($stateName)")
 
+                if (playbackState == Player.STATE_READY && pendingFadeInOnReady) {
+                    pendingFadeInOnReady = false
+                    crossfadeAdvancing = false
+                    val fadeMs = (crossfadeSec * 500L).coerceIn(400L, 3500L)
+                    fadeInJob?.cancel()
+                    fadeInJob = scope.launch {
+                        val steps = 16
+                        val stepDelay = (fadeMs / steps).coerceAtLeast(16L)
+                        for (i in 1..steps) {
+                            if (!isActive) break
+                            exoPlayer.volume = (0.08f + 0.92f * (i.toFloat() / steps)).coerceIn(0.08f, 1f)
+                            delay(stepDelay)
+                        }
+                        exoPlayer.volume = 1f
+                    }
+                }
+
                 if (playbackState == Player.STATE_ENDED) {
                     com.ytmrs.android.diag.SondaLogBuffer.i(TAG, "Pista finalizada; avanzando cola (repeat=${playbackQueue.repeat})")
                     if (playbackQueue.advance(manual = false)) {
@@ -447,6 +477,10 @@ class YtmPlaybackService : MediaSessionService() {
                     val newPos = newPosition.positionMs.coerceAtLeast(0L)
                     val dur = realDurationMs()
                     pendingSeekUntilMs = 0L
+                    fadeInJob?.cancel()
+                    pendingFadeInOnReady = false
+                    crossfadeAdvancing = false
+                    exoPlayer.volume = 1f
                     PlaybackStateBus._state.update { it.copy(positionMs = newPos, durationMs = dur) }
                     com.ytmrs.android.diag.SondaLogBuffer.i(
                         TAG,
@@ -521,6 +555,36 @@ class YtmPlaybackService : MediaSessionService() {
                         if (now - lastSavedAtMs >= 5_000L) {
                             lastSavedAtMs = now
                             persistStateAsync()
+                        }
+                        val cfMs = crossfadeSec * 1000L
+                        val canCrossfade = cfMs > 0L &&
+                            !seekPending &&
+                            dur > cfMs + 2500L &&
+                            playbackQueue.repeat != RepeatMode.ONE &&
+                            playbackQueue.upcoming() != null
+                        if (canCrossfade) {
+                            val remaining = dur - pos
+                            if (remaining in 1L..cfMs) {
+                                fadeInJob?.cancel()
+                                val ratio = (remaining.toFloat() / cfMs.toFloat()).coerceIn(0.08f, 1f)
+                                exoPlayer.volume = ratio
+                                if (remaining <= 350L && !crossfadeAdvancing) {
+                                    crossfadeAdvancing = true
+                                    pendingFadeInOnReady = true
+                                    if (playbackQueue.advance(manual = false)) {
+                                        updateWifiLock(true)
+                                        syncQueueState()
+                                        startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
+                                    } else {
+                                        crossfadeAdvancing = false
+                                        pendingFadeInOnReady = false
+                                    }
+                                }
+                            } else if (fadeInJob?.isActive != true && exoPlayer.volume < 0.99f) {
+                                exoPlayer.volume = 1f
+                            }
+                        } else if (fadeInJob?.isActive != true && exoPlayer.volume < 0.99f) {
+                            exoPlayer.volume = 1f
                         }
                     } else if (dur != PlaybackStateBus._state.value.durationMs) {
                         PlaybackStateBus._state.update { it.copy(durationMs = dur) }
@@ -905,6 +969,10 @@ class YtmPlaybackService : MediaSessionService() {
     }
 
     private fun nextTrack() {
+        fadeInJob?.cancel()
+        pendingFadeInOnReady = false
+        crossfadeAdvancing = false
+        exoPlayer.volume = 1f
         val prevIdx = playbackQueue.index
         val ok = playbackQueue.advance(manual = true)
         Log.d(
@@ -919,6 +987,10 @@ class YtmPlaybackService : MediaSessionService() {
     }
 
     private fun previousTrack() {
+        fadeInJob?.cancel()
+        pendingFadeInOnReady = false
+        crossfadeAdvancing = false
+        exoPlayer.volume = 1f
         val pos = if (hasPreparedMedia) exoPlayer.currentPosition else PlaybackStateBus._state.value.positionMs
         val prevIdx = playbackQueue.index
         if (pos > 3_000L) {

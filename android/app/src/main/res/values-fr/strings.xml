@@ -464,4 +464,7 @@
     <string name="nav_radio">Radio</string>
     <string name="settings_animated_covers_title">Pochettes animées</string>
     <string name="settings_animated_covers_desc">Lire les pochettes animées lorsqu’elles sont disponibles</string>
+    <string name="settings_crossfade_title">Fondu enchaîné</string>
+    <string name="settings_crossfade_desc">Transition progressive du volume entre les titres</string>
+    <string name="settings_crossfade_off">Désactivé</string>
 </resources>

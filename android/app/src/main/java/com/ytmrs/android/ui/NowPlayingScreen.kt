@@ -1013,9 +1013,44 @@ private fun ArtworkPlayerBody(
             contentAlignment = Alignment.Center,
         ) {
             val side = minOf(maxWidth, maxHeight)
+            val density = LocalDensity.current
+            val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+            val swipeThresholdPx = with(density) { 80.dp.toPx() }
+            var coverDragX by remember(track.id) { mutableFloatStateOf(0f) }
+            val animatedCoverDragX by animateFloatAsState(
+                targetValue = coverDragX,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+            )
             Box(
                 modifier = Modifier
                     .size(side)
+                    .graphicsLayer {
+                        translationX = animatedCoverDragX * 0.55f
+                        rotationZ = (animatedCoverDragX / 48f).coerceIn(-5f, 5f)
+                        alpha = (1f - (kotlin.math.abs(animatedCoverDragX) / (swipeThresholdPx * 3.5f))).coerceIn(0.65f, 1f)
+                    }
+                    .pointerInput(track.id, swipeThresholdPx) {
+                        detectHorizontalDragGestures(
+                            onDragEnd = {
+                                when {
+                                    coverDragX <= -swipeThresholdPx -> {
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                        onNext()
+                                    }
+                                    coverDragX >= swipeThresholdPx -> {
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                        onPrevious()
+                                    }
+                                }
+                                coverDragX = 0f
+                            },
+                            onDragCancel = { coverDragX = 0f },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                coverDragX = (coverDragX + dragAmount).coerceIn(-swipeThresholdPx * 1.6f, swipeThresholdPx * 1.6f)
+                            },
+                        )
+                    }
                     .shadow(20.dp, RoundedCornerShape(YtmRadii.Cover), clip = false)
                     .clip(RoundedCornerShape(YtmRadii.Cover))
                     .background(YtmColors.Surface),

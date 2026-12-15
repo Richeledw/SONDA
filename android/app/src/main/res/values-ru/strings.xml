@@ -466,4 +466,7 @@
     <string name="nav_radio">Радио</string>
     <string name="settings_animated_covers_title">Анимированные обложки</string>
     <string name="settings_animated_covers_desc">Воспроизводить живые обложки, если они доступны</string>
+    <string name="settings_crossfade_title">Кроссфейд</string>
+    <string name="settings_crossfade_desc">Плавный переход громкости между треками</string>
+    <string name="settings_crossfade_off">Выкл</string>
 </resources>

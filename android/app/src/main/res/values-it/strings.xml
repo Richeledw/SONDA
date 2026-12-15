@@ -464,4 +464,7 @@
     <string name="nav_radio">Radio</string>
     <string name="settings_animated_covers_title">Copertine animate</string>
     <string name="settings_animated_covers_desc">Riproduci copertine in movimento quando disponibili</string>
+    <string name="settings_crossfade_title">Crossfade</string>
+    <string name="settings_crossfade_desc">Transizione graduale del volume tra i brani</string>
+    <string name="settings_crossfade_off">Disattivato</string>
 </resources>

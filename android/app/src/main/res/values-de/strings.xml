@@ -464,4 +464,7 @@
     <string name="nav_radio">Radio</string>
     <string name="settings_animated_covers_title">Animierte Cover</string>
     <string name="settings_animated_covers_desc">Bewegte Albumcover abspielen, wenn verfügbar</string>
+    <string name="settings_crossfade_title">Crossfade</string>
+    <string name="settings_crossfade_desc">Sanfter Lautstärkeübergang zwischen Titeln</string>
+    <string name="settings_crossfade_off">Aus</string>
 </resources>
