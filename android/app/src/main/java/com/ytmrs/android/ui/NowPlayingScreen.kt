@@ -140,6 +140,8 @@ fun NowPlayingScreen(
     translationScale: Float = 0.85f,
     animatedBg: Boolean = true,
     bgSpeed: Float = 1.0f,
+    bgBrightness: Float = 1.0f,
+    flatBg: Boolean = false,
     rating: SongRating? = null,
     initialTab: NowPlayingTab = NowPlayingTab.ART,
     onClose: () -> Unit,
@@ -163,55 +165,30 @@ fun NowPlayingScreen(
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    val bgTransition = rememberInfiniteTransition(label = "nowPlayingBg")
-    val driftPhase by bgTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * kotlin.math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = (18_000f / bgSpeed.coerceAtLeast(0.25f)).toInt().coerceAtLeast(4_000),
-                easing = LinearEasing,
-            ),
-            repeatMode = AnimRepeatMode.Restart,
-        ),
-        label = "bgDrift",
-    )
-
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(YtmColors.Bg)
-            .drawWithContent {
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            accent.copy(alpha = 0.42f),
-                            YtmColors.Bg.copy(alpha = 0.90f),
-                            YtmColors.Bg,
-                        )
-                    )
-                )
-                if (animatedBg) {
-                    val cx = size.width * (0.5f + 0.25f * kotlin.math.cos(driftPhase))
-                    val cy = size.height * (0.28f + 0.16f * kotlin.math.sin(driftPhase))
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(accent.copy(alpha = 0.26f), Color.Transparent),
-                            center = Offset(cx, cy),
-                            radius = size.maxDimension * 0.72f,
-                        )
-                    )
-                }
-                drawContent()
-            }
-            .then(
-                if (isLandscape) {
-                    Modifier
-                } else {
-                    Modifier.statusBarsPadding().navigationBarsPadding()
-                },
-            ),
+            .background(YtmColors.Bg),
     ) {
+        AnimatedArtworkBackdrop(
+            artworkUrl = Thumb.pick(track.thumbs, 200)?.let { Thumb.sized(it, 240) },
+            accent = accent,
+            animatedBg = animatedBg,
+            bgSpeed = bgSpeed,
+            bgBrightness = bgBrightness,
+            flatBg = flatBg,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (isLandscape) {
+                        Modifier
+                    } else {
+                        Modifier.statusBarsPadding().navigationBarsPadding()
+                    },
+                ),
+        ) {
         if (isLandscape) {
             LandscapeNowPlayingBody(
                 track = track,
@@ -393,6 +370,7 @@ fun NowPlayingScreen(
                     )
                 }
             }
+        }
         }
     }
 }

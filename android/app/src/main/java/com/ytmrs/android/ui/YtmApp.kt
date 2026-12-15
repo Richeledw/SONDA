@@ -258,7 +258,7 @@ fun YtmApp(
             android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S
     }
     val effectiveFrostedGlass = settings.frostedGlass && !reduceEffects
-    val effectiveAnimatedBg = settings.animatedBg && !reduceEffects
+    val effectiveAnimatedBg = settings.animatedBg && !settings.flatBg && !reduceEffects
 
     var currentTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(NavTab.HOME) }
     var jamPrefillCode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
@@ -893,6 +893,8 @@ fun YtmApp(
                     translationScale = settings.translationScale,
                     animatedBg = effectiveAnimatedBg,
                     bgSpeed = settings.bgSpeed,
+                    bgBrightness = settings.bgBrightness,
+                    flatBg = settings.flatBg,
                     rating = ratingState,
                     initialTab = nowPlayingInitialTab,
                     onClose = { nowPlayingOpen = false },
