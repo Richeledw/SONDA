@@ -1364,35 +1364,49 @@ private fun TopSearchBar(
         if (searchOpen) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f))
                     .clickable {
                         keyboard?.hide()
                         onCloseSearch()
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                LucideIcon(glyph = Lucide.CHEVRON_LEFT, size = 18.sp, tint = YtmColors.Text)
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.08f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LucideIcon(glyph = Lucide.CHEVRON_LEFT, size = 20.sp, tint = YtmColors.Text)
+                }
             }
         } else {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f))
                     .clickable(onClick = onOpenProfileDrawer),
                 contentAlignment = Alignment.Center,
             ) {
-                if (photoModel != null) {
-                    AsyncImage(
-                        model = photoModel,
-                        contentDescription = displayName ?: StringsEs.SIGNED_IN_AS,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    LucideIcon(glyph = Lucide.CIRCLE_USER, size = 20.sp, tint = YtmColors.TextDim)
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.08f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (photoModel != null) {
+                        AsyncImage(
+                            model = photoModel,
+                            contentDescription = displayName ?: StringsEs.SIGNED_IN_AS,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        LucideIcon(glyph = Lucide.CIRCLE_USER, size = 20.sp, tint = YtmColors.TextDim)
+                    }
                 }
             }
         }
@@ -1408,7 +1422,7 @@ private fun TopSearchBar(
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LucideIcon(glyph = Lucide.SEARCH, size = 17.sp, tint = YtmColors.TextDim)
+            LucideIcon(glyph = Lucide.SEARCH, size = 20.sp, tint = YtmColors.TextDim)
             Spacer(Modifier.width(10.dp))
             if (searchOpen) {
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -1576,53 +1590,60 @@ internal fun PlayerBar(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .clickable(enabled = track != null, onClick = onPrevious),
                     contentAlignment = Alignment.Center,
                 ) {
                     LucideIcon(
                         glyph = Lucide.SKIP_BACK,
-                        size = 18.sp,
+                        size = 20.sp,
                         tint = if (track != null) YtmColors.Text else YtmColors.TextFaint,
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(playBg)
                         .clickable(enabled = track != null, onClick = onPlayPause),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (state.isBuffering && track != null) {
-                        CircularProgressIndicator(
-                            color = YtmColors.OnText,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    } else {
-                        PlayPauseVectorIcon(
-                            isPlaying = state.isPlaying,
-                            size = 18.dp,
-                            tint = YtmColors.OnText,
-                        )
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(playBg),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (state.isBuffering && track != null) {
+                            CircularProgressIndicator(
+                                color = YtmColors.OnText,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        } else {
+                            PlayPauseVectorIcon(
+                                isPlaying = state.isPlaying,
+                                size = 20.dp,
+                                tint = YtmColors.OnText,
+                            )
+                        }
                     }
                 }
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .clickable(enabled = track != null, onClick = onNext),
                     contentAlignment = Alignment.Center,
                 ) {
                     LucideIcon(
                         glyph = Lucide.SKIP_FORWARD,
-                        size = 18.sp,
+                        size = 20.sp,
                         tint = if (track != null) YtmColors.Text else YtmColors.TextFaint,
                     )
                 }

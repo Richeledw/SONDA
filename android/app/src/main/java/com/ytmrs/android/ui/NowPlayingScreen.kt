@@ -246,7 +246,7 @@ fun NowPlayingScreen(
                         .clickable(onClick = onClose),
                     contentAlignment = Alignment.Center,
                 ) {
-                    LucideIcon(glyph = Lucide.CHEVRON_DOWN, size = 22.sp, tint = YtmColors.Text)
+                    LucideIcon(glyph = Lucide.CHEVRON_DOWN, size = 24.sp, tint = YtmColors.Text)
                 }
 
                 Box(
@@ -817,23 +817,23 @@ private fun LandscapeNowPlayingBody(
                         ) {
                             LucideIcon(
                                 glyph = Lucide.SHUFFLE,
-                                size = 17.sp,
+                                size = 20.sp,
                                 tint = if (state.shuffled) accent else Color.White.copy(alpha = 0.85f),
                             )
                         }
                     }
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onPrevious),
                         contentAlignment = Alignment.Center,
                     ) {
-                        LucideIcon(glyph = Lucide.SKIP_BACK, size = 19.sp, tint = Color.White)
+                        LucideIcon(glyph = Lucide.SKIP_BACK, size = 20.sp, tint = Color.White)
                     }
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onPlayPause),
                         contentAlignment = Alignment.Center,
@@ -849,7 +849,7 @@ private fun LandscapeNowPlayingBody(
                                 CircularProgressIndicator(
                                     color = YtmColors.OnText,
                                     strokeWidth = 2.dp,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             } else {
                                 PlayPauseVectorIcon(
@@ -862,12 +862,12 @@ private fun LandscapeNowPlayingBody(
                     }
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onNext),
                         contentAlignment = Alignment.Center,
                     ) {
-                        LucideIcon(glyph = Lucide.SKIP_FORWARD, size = 19.sp, tint = Color.White)
+                        LucideIcon(glyph = Lucide.SKIP_FORWARD, size = 20.sp, tint = Color.White)
                     }
                     if (isEpisode) {
                         Box(

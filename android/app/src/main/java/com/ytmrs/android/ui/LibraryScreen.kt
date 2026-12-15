@@ -408,13 +408,13 @@ fun LibraryScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.08f))
                     .clickable(onClick = onBackFromSection),
                 contentAlignment = Alignment.Center,
             ) {
-                LucideIcon(glyph = Lucide.CHEVRON_LEFT, size = 18.sp, tint = YtmColors.Text)
+                LucideIcon(glyph = Lucide.CHEVRON_LEFT, size = 20.sp, tint = YtmColors.Text)
             }
             Spacer(Modifier.width(12.dp))
             Text(
