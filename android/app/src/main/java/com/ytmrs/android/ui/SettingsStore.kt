@@ -63,6 +63,7 @@ data class AppSettings(
     val accentControls: Boolean = false,
     val alwaysShowSeek: Boolean = true,
     val animatedBg: Boolean = true,
+    val animatedCovers: Boolean = true,
     val bgSpeed: Float = 1.0f,
     val bgBrightness: Float = 1.0f,
     val flatBg: Boolean = false,
@@ -109,6 +110,7 @@ class SettingsStore(private val context: Context) {
         private val KEY_ACCENT_CONTROLS = booleanPreferencesKey("accent_controls")
         private val KEY_ALWAYS_SEEK = booleanPreferencesKey("always_seek")
         private val KEY_ANIMATED_BG = booleanPreferencesKey("animated_bg")
+        private val KEY_ANIMATED_COVERS = booleanPreferencesKey("animated_covers")
         private val KEY_BG_SPEED = floatPreferencesKey("bg_speed")
         private val KEY_BG_BRIGHTNESS = floatPreferencesKey("bg_brightness")
         private val KEY_FLAT_BG = booleanPreferencesKey("flat_bg")
@@ -147,6 +149,7 @@ class SettingsStore(private val context: Context) {
             accentControls = p[KEY_ACCENT_CONTROLS] ?: false,
             alwaysShowSeek = p[KEY_ALWAYS_SEEK] ?: true,
             animatedBg = p[KEY_ANIMATED_BG] ?: true,
+            animatedCovers = p[KEY_ANIMATED_COVERS] ?: true,
             bgSpeed = p[KEY_BG_SPEED] ?: 1.0f,
             bgBrightness = p[KEY_BG_BRIGHTNESS] ?: 1.0f,
             flatBg = p[KEY_FLAT_BG] ?: false,
@@ -186,6 +189,7 @@ class SettingsStore(private val context: Context) {
                 accentControls = p[KEY_ACCENT_CONTROLS] ?: false,
                 alwaysShowSeek = p[KEY_ALWAYS_SEEK] ?: true,
                 animatedBg = p[KEY_ANIMATED_BG] ?: true,
+                animatedCovers = p[KEY_ANIMATED_COVERS] ?: true,
                 bgSpeed = p[KEY_BG_SPEED] ?: 1.0f,
                 bgBrightness = p[KEY_BG_BRIGHTNESS] ?: 1.0f,
                 flatBg = p[KEY_FLAT_BG] ?: false,
@@ -221,6 +225,7 @@ class SettingsStore(private val context: Context) {
             p[KEY_ACCENT_CONTROLS] = next.accentControls
             p[KEY_ALWAYS_SEEK] = next.alwaysShowSeek
             p[KEY_ANIMATED_BG] = next.animatedBg
+            p[KEY_ANIMATED_COVERS] = next.animatedCovers
             p[KEY_BG_SPEED] = next.bgSpeed
             p[KEY_BG_BRIGHTNESS] = next.bgBrightness
             p[KEY_FLAT_BG] = next.flatBg

@@ -167,7 +167,7 @@ fun AnimatedArtworkBackdrop(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     KawarpAgslLayer(
                         bitmap = current.bitmap,
-                        time = animTime,
+                        timeProvider = { animTime },
                         intensity = if (animatedBg) 0.90f else 0f,
                         saturation = 1.50f,
                         dim = kawarpDim,
@@ -294,7 +294,7 @@ half4 main(float2 fragCoord) {
 @Composable
 private fun KawarpAgslLayer(
     bitmap: ImageBitmap,
-    time: Float,
+    timeProvider: () -> Float,
     intensity: Float,
     saturation: Float,
     dim: Float,
@@ -316,7 +316,7 @@ private fun KawarpAgslLayer(
         shader.setInputShader("u_a", bitmapShader)
         shader.setFloatUniform("u_resolution", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
         shader.setFloatUniform("u_imgSize", androidBitmap.width.toFloat(), androidBitmap.height.toFloat())
-        shader.setFloatUniform("u_time", time)
+        shader.setFloatUniform("u_time", timeProvider())
         shader.setFloatUniform("u_intensity", intensity)
         shader.setFloatUniform("u_scale", scale)
         shader.setFloatUniform("u_saturation", saturation)

@@ -462,4 +462,6 @@
     <string name="radio_jam_card_desc">Ouça música em tempo real com amigos</string>
     <string name="radio_stations_title">Estações e estilos</string>
     <string name="nav_radio">Rádio</string>
+    <string name="settings_animated_covers_title">Capas animadas</string>
+    <string name="settings_animated_covers_desc">Reproduzir capas em movimento quando disponíveis</string>
 </resources>

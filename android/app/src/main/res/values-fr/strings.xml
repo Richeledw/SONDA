@@ -462,4 +462,6 @@
     <string name="radio_jam_card_desc">Écoutez ensemble en temps réel avec des amis</string>
     <string name="radio_stations_title">Stations et ambiances</string>
     <string name="nav_radio">Radio</string>
+    <string name="settings_animated_covers_title">Pochettes animées</string>
+    <string name="settings_animated_covers_desc">Lire les pochettes animées lorsqu’elles sont disponibles</string>
 </resources>

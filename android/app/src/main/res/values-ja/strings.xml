@@ -461,4 +461,6 @@
     <string name="radio_jam_card_desc">友達とリアルタイムで一緒に聴く</string>
     <string name="radio_stations_title">ステーションとムード</string>
     <string name="nav_radio">ラジオ</string>
+    <string name="settings_animated_covers_title">アニメーションカバー</string>
+    <string name="settings_animated_covers_desc">利用可能な場合に動くジャケットを再生します</string>
 </resources>

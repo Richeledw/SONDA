@@ -462,4 +462,6 @@
     <string name="radio_jam_card_desc">Listen together in real time with friends</string>
     <string name="radio_stations_title">Stations &amp; Moods</string>
     <string name="nav_radio">Radio</string>
+    <string name="settings_animated_covers_title">Animated covers</string>
+    <string name="settings_animated_covers_desc">Play looping motion artwork when available</string>
 </resources>

@@ -139,6 +139,7 @@ fun NowPlayingScreen(
     showTranslation: Boolean = true,
     translationScale: Float = 0.85f,
     animatedBg: Boolean = true,
+    animatedCovers: Boolean = true,
     bgSpeed: Float = 1.0f,
     bgBrightness: Float = 1.0f,
     flatBg: Boolean = false,
@@ -164,6 +165,15 @@ fun NowPlayingScreen(
     val track = state.currentTrack ?: return
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val coverCtx = androidx.compose.ui.platform.LocalContext.current
+    var animatedCoverUrl by remember(track.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(track.id, animatedCovers) {
+        animatedCoverUrl = if (animatedCovers) {
+            AnimatedCoverResolver.resolveClipUrl(coverCtx, track)
+        } else {
+            null
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -192,6 +202,7 @@ fun NowPlayingScreen(
         if (isLandscape) {
             LandscapeNowPlayingBody(
                 track = track,
+                animatedCoverUrl = animatedCoverUrl,
                 state = state,
                 lyricsState = lyricsState,
                 accent = accent,
@@ -262,6 +273,8 @@ fun NowPlayingScreen(
             when (activeTab) {
                 NowPlayingTab.ART -> ArtworkPlayerBody(
                     track = track,
+                    animatedCoverUrl = animatedCoverUrl,
+                    isTabVisible = activeTab == NowPlayingTab.ART,
                     state = state,
                     accent = accent,
                     rating = rating,
@@ -449,6 +462,7 @@ private fun formatMsLocal(ms: Long): String {
 @Composable
 private fun LandscapeNowPlayingBody(
     track: Track,
+    animatedCoverUrl: String?,
     state: PlayerUiState,
     lyricsState: LyricsUiState,
     accent: Color,
@@ -625,6 +639,13 @@ private fun LandscapeNowPlayingBody(
                             )
                         } else {
                             LucideIcon(glyph = Lucide.MUSIC, size = 40.sp, tint = YtmColors.TextFaint)
+                        }
+                        if (animatedCoverUrl != null) {
+                            AnimatedCoverVideo(
+                                clipUrl = animatedCoverUrl,
+                                isVisible = true,
+                                modifier = Modifier.fillMaxSize(),
+                            )
                         }
                     }
                 }
@@ -927,6 +948,8 @@ private fun LandscapeNowPlayingBody(
 @Composable
 private fun ArtworkPlayerBody(
     track: Track,
+    animatedCoverUrl: String?,
+    isTabVisible: Boolean,
     state: PlayerUiState,
     accent: Color,
     rating: SongRating?,
@@ -982,6 +1005,13 @@ private fun ArtworkPlayerBody(
                     )
                 } else {
                     LucideIcon(glyph = Lucide.MUSIC, size = 48.sp, tint = YtmColors.TextFaint)
+                }
+                if (animatedCoverUrl != null) {
+                    AnimatedCoverVideo(
+                        clipUrl = animatedCoverUrl,
+                        isVisible = isTabVisible,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
             }
         }

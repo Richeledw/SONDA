@@ -636,6 +636,14 @@ fun SettingsScreen(
                                 onCheckedChange = { v -> onUpdateSettings { it.copy(animatedBg = v) } },
                             )
                             SettingDivider()
+                            SettingToggleRow(
+                                title = androidx.compose.ui.res.stringResource(R.string.settings_animated_covers_title),
+                                desc = androidx.compose.ui.res.stringResource(R.string.settings_animated_covers_desc),
+                                checked = settings.animatedCovers,
+                                accent = accent,
+                                onCheckedChange = { v -> onUpdateSettings { it.copy(animatedCovers = v) } },
+                            )
+                            SettingDivider()
                             SettingStepperRow(
                                 title = androidx.compose.ui.res.stringResource(R.string.settings_bg_speed_title),
                                 desc = androidx.compose.ui.res.stringResource(R.string.settings_bg_speed_desc),

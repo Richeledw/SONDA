@@ -462,4 +462,6 @@
     <string name="radio_jam_card_desc">Gemeinsam in Echtzeit mit Freunden hören</string>
     <string name="radio_stations_title">Sender &amp; Stimmungen</string>
     <string name="nav_radio">Radio</string>
+    <string name="settings_animated_covers_title">Animierte Cover</string>
+    <string name="settings_animated_covers_desc">Bewegte Albumcover abspielen, wenn verfügbar</string>
 </resources>

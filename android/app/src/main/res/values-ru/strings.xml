@@ -464,4 +464,6 @@
     <string name="radio_jam_card_desc">Слушайте музыку вместе с друзьями в реальном времени</string>
     <string name="radio_stations_title">Станции и настроения</string>
     <string name="nav_radio">Радио</string>
+    <string name="settings_animated_covers_title">Анимированные обложки</string>
+    <string name="settings_animated_covers_desc">Воспроизводить живые обложки, если они доступны</string>
 </resources>
