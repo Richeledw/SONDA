@@ -13,11 +13,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -144,74 +140,69 @@ fun LucideIcon(
     modifier: Modifier = Modifier,
     size: TextUnit = 20.sp,
     tint: Color = YtmColors.Text,
+    filled: Boolean = false,
 ) {
-    Text(
-        text = glyph,
-        fontFamily = YtmFonts.Lucide,
-        fontSize = size,
-        lineHeight = size,
-        textAlign = TextAlign.Center,
-        style = TextStyle(
-            platformStyle = PlatformTextStyle(includeFontPadding = false),
-            lineHeightStyle = LineHeightStyle(
-                alignment = LineHeightStyle.Alignment.Center,
-                trim = LineHeightStyle.Trim.Both,
+    val iconRes = when (glyph) {
+        Lucide.HOUSE -> if (filled) R.drawable.ms_home_filled else R.drawable.ms_home
+        Lucide.COMPASS -> if (filled) R.drawable.ms_explore_filled else R.drawable.ms_explore
+        Lucide.RADIO -> if (filled) R.drawable.ms_radio_filled else R.drawable.ms_radio
+        Lucide.LIBRARY -> if (filled) R.drawable.ms_library_music_filled else R.drawable.ms_library_music
+        Lucide.SEARCH -> R.drawable.ms_search
+        Lucide.CHEVRON_LEFT -> R.drawable.ms_chevron_left
+        Lucide.CHEVRON_RIGHT -> R.drawable.ms_chevron_right
+        Lucide.CHEVRON_UP -> R.drawable.ms_chevron_up
+        Lucide.CHEVRON_DOWN -> R.drawable.ms_chevron_down
+        Lucide.PLAY -> R.drawable.ms_play_arrow_filled
+        Lucide.PAUSE -> R.drawable.ms_pause_filled
+        Lucide.SKIP_BACK -> R.drawable.ms_skip_previous_filled
+        Lucide.SKIP_FORWARD -> R.drawable.ms_skip_next_filled
+        Lucide.SHUFFLE -> R.drawable.ms_shuffle
+        Lucide.REPEAT -> R.drawable.ms_repeat
+        Lucide.REPEAT_1 -> R.drawable.ms_repeat_one
+        Lucide.HEART -> if (filled) R.drawable.ms_favorite_filled else R.drawable.ms_favorite
+        Lucide.THUMBS_DOWN -> if (filled) R.drawable.ms_thumb_down_filled else R.drawable.ms_thumb_down
+        Lucide.LIST_MUSIC -> R.drawable.ms_queue_music
+        Lucide.MIC_VOCAL -> R.drawable.ms_lyrics
+        Lucide.X -> R.drawable.ms_close
+        Lucide.ELLIPSIS_VERTICAL -> R.drawable.ms_more_vert
+        Lucide.DISC_3 -> R.drawable.ms_album
+        Lucide.USER -> R.drawable.ms_person
+        Lucide.SETTINGS -> R.drawable.ms_settings
+        Lucide.MUSIC -> R.drawable.ms_music_note
+        Lucide.CIRCLE_USER -> R.drawable.ms_account_circle
+        Lucide.USERS -> R.drawable.ms_group
+        Lucide.HEADPHONES -> R.drawable.ms_headphones
+        Lucide.HISTORY -> R.drawable.ms_history
+        Lucide.LOG_OUT -> R.drawable.ms_logout
+        Lucide.DOWNLOAD -> R.drawable.ms_download
+        Lucide.TRASH_2 -> R.drawable.ms_delete
+        else -> null
+    }
+    if (iconRes != null) {
+        Image(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(tint),
+            modifier = modifier.size(size.value.dp),
+        )
+    } else {
+        Text(
+            text = glyph,
+            fontFamily = YtmFonts.Lucide,
+            fontSize = size,
+            lineHeight = size,
+            textAlign = TextAlign.Center,
+            style = TextStyle(
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                lineHeightStyle = LineHeightStyle(
+                    alignment = LineHeightStyle.Alignment.Center,
+                    trim = LineHeightStyle.Trim.Both,
+                ),
             ),
-        ),
-        color = tint,
-        modifier = modifier,
-    )
-}
-
-private val PlayVector: ImageVector by lazy {
-    ImageVector.Builder(
-        name = "SondaPlay",
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
-    ).apply {
-        // Centroide del triángulo alineado exactamente con x=12
-        path(
-            stroke = SolidColor(Color.Black),
-            strokeLineWidth = 2.0f,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(7.45f, 4.5f)
-            lineTo(20.95f, 12.0f)
-            lineTo(7.45f, 19.5f)
-            close()
-        }
-    }.build()
-}
-
-private val PauseVector: ImageVector by lazy {
-    ImageVector.Builder(
-        name = "SondaPause",
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
-    ).apply {
-        path(
-            stroke = SolidColor(Color.Black),
-            strokeLineWidth = 2.0f,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(7.0f, 5.0f)
-            lineTo(10.0f, 5.0f)
-            lineTo(10.0f, 19.0f)
-            lineTo(7.0f, 19.0f)
-            close()
-            moveTo(14.0f, 5.0f)
-            lineTo(17.0f, 5.0f)
-            lineTo(17.0f, 19.0f)
-            lineTo(14.0f, 19.0f)
-            close()
-        }
-    }.build()
+            color = tint,
+            modifier = modifier,
+        )
+    }
 }
 
 @Composable
@@ -222,79 +213,18 @@ fun PlayPauseVectorIcon(
     modifier: Modifier = Modifier,
 ) {
     Image(
-        imageVector = if (isPlaying) PauseVector else PlayVector,
-        contentDescription = androidx.compose.ui.res.stringResource(if (isPlaying) com.ytmrs.android.R.string.cd_pause else com.ytmrs.android.R.string.cd_play),
+        painter = painterResource(if (isPlaying) R.drawable.ms_pause_filled else R.drawable.ms_play_arrow_filled),
+        contentDescription = androidx.compose.ui.res.stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play),
         colorFilter = ColorFilter.tint(tint),
         modifier = modifier.size(size),
     )
 }
 
-private val ShareVector: ImageVector by lazy {
-    ImageVector.Builder(
-        name = "SondaShare",
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
-    ).apply {
-        path(
-            stroke = SolidColor(Color.Black),
-            strokeLineWidth = 2.0f,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(4f, 12f)
-            verticalLineTo(20f)
-            arcTo(2f, 2f, 0f, false, false, 6f, 22f)
-            horizontalLineTo(18f)
-            arcTo(2f, 2f, 0f, false, false, 20f, 20f)
-            verticalLineTo(12f)
-            moveTo(16f, 6f)
-            lineTo(12f, 2f)
-            lineTo(8f, 6f)
-            moveTo(12f, 2f)
-            verticalLineTo(15f)
-        }
-    }.build()
-}
-
-private val CastTvVector: ImageVector by lazy {
-    ImageVector.Builder(
-        name = "SondaCastTv",
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
-    ).apply {
-        path(
-            stroke = SolidColor(Color.Black),
-            strokeLineWidth = 2.0f,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(2f, 16.1f)
-            arcTo(5f, 5f, 0f, false, true, 5.9f, 20f)
-            moveTo(2f, 12.05f)
-            arcTo(9f, 9f, 0f, false, true, 9.95f, 20f)
-            moveTo(2f, 8f)
-            verticalLineTo(6f)
-            arcTo(2f, 2f, 0f, false, true, 4f, 4f)
-            horizontalLineTo(20f)
-            arcTo(2f, 2f, 0f, false, true, 22f, 6f)
-            verticalLineTo(18f)
-            arcTo(2f, 2f, 0f, false, true, 20f, 20f)
-            horizontalLineTo(14f)
-            moveTo(2f, 20f)
-            lineTo(2.01f, 20f)
-        }
-    }.build()
-}
-
 @Composable
 fun ShareVectorIcon(size: Dp, tint: Color, modifier: Modifier = Modifier) {
     Image(
-        imageVector = ShareVector,
-        contentDescription = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.cd_share),
+        painter = painterResource(R.drawable.ms_share),
+        contentDescription = androidx.compose.ui.res.stringResource(R.string.cd_share),
         colorFilter = ColorFilter.tint(tint),
         modifier = modifier.size(size),
     )
@@ -303,8 +233,8 @@ fun ShareVectorIcon(size: Dp, tint: Color, modifier: Modifier = Modifier) {
 @Composable
 fun CastTvVectorIcon(size: Dp, tint: Color, modifier: Modifier = Modifier) {
     Image(
-        imageVector = CastTvVector,
-        contentDescription = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.cd_cast_tv),
+        painter = painterResource(R.drawable.ms_cast),
+        contentDescription = androidx.compose.ui.res.stringResource(R.string.cd_cast_tv),
         colorFilter = ColorFilter.tint(tint),
         modifier = modifier.size(size),
     )

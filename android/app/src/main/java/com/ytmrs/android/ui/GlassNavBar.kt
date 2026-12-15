@@ -444,6 +444,7 @@ fun GlassBottomNavBar(
                                 glyph = glyph,
                                 size = 24.sp,
                                 tint = itemColor,
+                                filled = isSelected,
                                 modifier = Modifier.graphicsLayer {
                                     scaleX = if (reduceMotion) 1f else iconScale
                                     scaleY = if (reduceMotion) 1f else iconScale

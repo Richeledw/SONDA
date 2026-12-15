@@ -754,28 +754,30 @@ private fun LandscapeNowPlayingBody(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onLikeClick),
                         contentAlignment = Alignment.Center,
                     ) {
                         LucideIcon(
                             glyph = Lucide.HEART,
-                            size = 17.sp,
+                            size = 20.sp,
                             tint = if (rating == SongRating.LIKE) accent else Color.White.copy(alpha = 0.85f),
+                            filled = rating == SongRating.LIKE,
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onDislikeClick),
                         contentAlignment = Alignment.Center,
                     ) {
                         LucideIcon(
                             glyph = Lucide.THUMBS_DOWN,
-                            size = 17.sp,
+                            size = 20.sp,
                             tint = if (rating == SongRating.DISLIKE) accent else Color.White.copy(alpha = 0.85f),
+                            filled = rating == SongRating.DISLIKE,
                         )
                     }
                 }
@@ -1058,6 +1060,7 @@ private fun ArtworkPlayerBody(
                         glyph = Lucide.HEART,
                         size = 20.sp,
                         tint = if (liked) accent else YtmColors.TextDim,
+                        filled = liked,
                     )
                 }
                 Box(
@@ -1071,6 +1074,7 @@ private fun ArtworkPlayerBody(
                         glyph = Lucide.THUMBS_DOWN,
                         size = 20.sp,
                         tint = if (disliked) accent else YtmColors.TextDim,
+                        filled = disliked,
                     )
                 }
             }
