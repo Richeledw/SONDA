@@ -1,10 +1,16 @@
 package com.ytmrs.android.ui
 
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.RuntimeShader
+import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
+import android.os.Build
 import android.util.LruCache
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -22,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -112,17 +120,17 @@ fun AnimatedArtworkBackdrop(
 
     val reduceMotion = remember(context) { context.isAnimatorScaleZero() }
     val shouldAnimate = animatedBg && isResumed && !reduceMotion
-    var phase by remember { mutableFloatStateOf(0f) }
+    var animTime by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(shouldAnimate, bgSpeed) {
         if (!shouldAnimate) return@LaunchedEffect
-        val speedRadPerSec = (2.0 * PI / 18.0) * bgSpeed.coerceIn(0.25f, 3.0f)
+        val speed = bgSpeed.coerceIn(0.25f, 3.0f)
         var lastNanos = 0L
         while (true) {
             withFrameNanos { now ->
                 if (lastNanos != 0L) {
                     val dt = ((now - lastNanos) / 1_000_000_000.0).coerceAtMost(0.1)
-                    phase = ((phase + dt * speedRadPerSec) % (2.0 * PI)).toFloat()
+                    animTime += (dt * speed).toFloat()
                 }
                 lastNanos = now
             }
@@ -132,12 +140,8 @@ fun AnimatedArtworkBackdrop(
     val rawBrightness = bgBrightness.coerceIn(0.25f, 1.35f)
     val meanLum = entry?.meanLuminance ?: 0.18f
     val readableDim = kawarpReadableDim(meanLum * rawBrightness)
-    val brightnessAlpha = (0.94f * rawBrightness * readableDim).coerceIn(0.24f, 1.0f)
-
-    // Scrim ligero tipo Kawarp: deja brillar los colores en movimiento y sube solo en carátulas muy claras
-    val topScrimAlpha = (0.08f + meanLum * 0.36f).coerceIn(0.08f, 0.52f)
-    val midScrimAlpha = (0.14f + meanLum * 0.38f).coerceIn(0.14f, 0.58f)
-    val bottomScrimAlpha = (0.34f + meanLum * 0.36f).coerceIn(0.34f, 0.72f)
+    // Nivel atmosférico tipo PC (preset.rs np_dim ~0.25..0.38): degradado oscuro y rico sin velar el texto
+    val kawarpDim = (0.36f * rawBrightness * readableDim).coerceIn(0.12f, 0.58f)
 
     Box(modifier = modifier.fillMaxSize().background(YtmColors.Bg)) {
         // Respaldo de paleta mientras carga la carátula
@@ -147,8 +151,8 @@ fun AnimatedArtworkBackdrop(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            accent.copy(alpha = (0.48f * rawBrightness).coerceIn(0.15f, 0.75f)),
-                            YtmColors.Bg.copy(alpha = 0.88f),
+                            accent.copy(alpha = (0.32f * rawBrightness).coerceIn(0.10f, 0.50f)),
+                            YtmColors.Bg.copy(alpha = 0.92f),
                             YtmColors.Bg,
                         ),
                     ),
@@ -160,57 +164,164 @@ fun AnimatedArtworkBackdrop(
             animationSpec = tween(durationMillis = 700),
         ) { current ->
             if (current != null) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    // Capa principal con deriva orgánica tipo Kawarp en GPU
-                    Image(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    KawarpAgslLayer(
                         bitmap = current.bitmap,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                alpha = brightnessAlpha
-                                scaleX = 1.32f + 0.14f * sin(phase)
-                                scaleY = 1.32f + 0.14f * cos(phase)
-                                translationX = size.width * 0.14f * cos(phase)
-                                translationY = size.height * 0.11f * sin(phase)
-                                rotationZ = 10f * sin(phase * 0.5f)
-                            },
+                        time = animTime,
+                        intensity = if (animatedBg) 0.90f else 0f,
+                        saturation = 1.50f,
+                        dim = kawarpDim,
+                        scale = 1.25f,
+                        modifier = Modifier.fillMaxSize(),
                     )
-                    // Segunda capa contra-rotada para efecto fluido continuo
-                    Image(
-                        bitmap = current.bitmap,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                alpha = brightnessAlpha * 0.55f
-                                scaleX = 1.48f + 0.12f * cos(phase)
-                                scaleY = 1.48f + 0.12f * sin(phase)
-                                translationX = -size.width * 0.12f * sin(phase)
-                                translationY = -size.height * 0.10f * cos(phase)
-                                rotationZ = -12f * cos(phase * 0.5f)
-                            },
-                    )
+                } else {
+                    val phase = (animTime * (2.0 * PI / 18.0)).toFloat()
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Image(
+                            bitmap = current.bitmap,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    alpha = kawarpDim
+                                    scaleX = 1.32f + 0.12f * sin(phase)
+                                    scaleY = 1.32f + 0.12f * cos(phase)
+                                    translationX = size.width * 0.12f * cos(phase)
+                                    translationY = size.height * 0.10f * sin(phase)
+                                    rotationZ = 8f * sin(phase * 0.5f)
+                                },
+                        )
+                        Image(
+                            bitmap = current.bitmap,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    alpha = kawarpDim * 0.55f
+                                    scaleX = 1.46f + 0.10f * cos(phase)
+                                    scaleY = 1.46f + 0.10f * sin(phase)
+                                    translationX = -size.width * 0.10f * sin(phase)
+                                    translationY = -size.height * 0.08f * cos(phase)
+                                    rotationZ = -10f * cos(phase * 0.5f)
+                                },
+                        )
+                    }
                 }
             }
         }
 
-        // Scrim adaptativo para contraste >= 4.5:1
+        // Degradado sutil inferior para integrar controles y asegurar contraste >= 4.5:1
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color.Black.copy(alpha = topScrimAlpha),
-                            Color.Black.copy(alpha = midScrimAlpha),
-                            YtmColors.Bg.copy(alpha = bottomScrimAlpha),
+                            Color.Transparent,
+                            Color.Black.copy(alpha = 0.08f),
+                            YtmColors.Bg.copy(alpha = 0.35f),
                         ),
                     ),
                 ),
         )
+    }
+}
+
+private const val KAWARP_AGSL = """
+uniform shader u_a;
+uniform float2 u_resolution;
+uniform float2 u_imgSize;
+uniform float u_time;
+uniform float u_intensity;
+uniform float u_scale;
+uniform float u_saturation;
+uniform float u_dim;
+
+float3 mod289(float3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+float2 mod289(float2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+float3 permute(float3 x) { return mod289(((x * 34.0) + 1.0) * x); }
+
+float snoise(float2 v) {
+  const float4 C = float4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+  float2 i = floor(v + dot(v, C.yy));
+  float2 x0 = v - i + dot(i, C.xx);
+  float2 i1 = (x0.x > x0.y) ? float2(1.0, 0.0) : float2(0.0, 1.0);
+  float4 x12 = x0.xyxy + C.xxzz;
+  x12.xy -= i1;
+  i = mod289(i);
+  float3 p = permute(permute(i.y + float3(0.0, i1.y, 1.0)) + i.x + float3(0.0, i1.x, 1.0));
+  float3 m = max(0.5 - float3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+  m = m * m;
+  m = m * m;
+  float3 x = 2.0 * fract(p * C.www) - 1.0;
+  float3 h = abs(x) - 0.5;
+  float3 ox = floor(x + 0.5);
+  float3 a0 = x - ox;
+  m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+  float3 g;
+  g.x = a0.x * x0.x + h.x * x0.y;
+  g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+  return 130.0 * dot(m, g);
+}
+
+half4 main(float2 fragCoord) {
+  float2 v_uv = fragCoord / max(u_resolution, float2(1.0));
+  float2 uv = (v_uv - 0.5) / u_scale + 0.5;
+  float2 warp = float2(0.0);
+  if (u_intensity != 0.0) {
+    float t = u_time * 0.05;
+    float centerWeight = 1.0 - smoothstep(0.0, 0.7, length(uv - 0.5));
+    float n1 = snoise(uv * 0.35 + float2(t, t * 0.7));
+    float n2 = snoise(uv * 0.35 + float2(-t * 0.8, t * 0.5) + float2(50.0, 50.0));
+    float n3 = snoise(uv * 0.9 + float2(t * 1.2, -t) + float2(100.0, 0.0));
+    float n4 = snoise(uv * 0.9 + float2(-t, t * 1.1) + float2(0.0, 100.0));
+    warp = float2(n1 * 0.65 + n3 * 0.35, n2 * 0.65 + n4 * 0.35) * centerWeight * u_intensity;
+  }
+  float2 w = clamp(uv + warp, 0.0, 1.0);
+  float3 color = u_a.eval(w * u_imgSize).rgb;
+  float2 c = v_uv - 0.5;
+  color *= 1.0 - dot(c, c) * 0.3;
+  float gray = dot(color, float3(0.299, 0.587, 0.114));
+  color = mix(float3(gray), color, u_saturation);
+  color *= u_dim;
+  return half4(clamp(color, 0.0, 1.0), 1.0);
+}
+"""
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun KawarpAgslLayer(
+    bitmap: ImageBitmap,
+    time: Float,
+    intensity: Float,
+    saturation: Float,
+    dim: Float,
+    scale: Float,
+    modifier: Modifier = Modifier,
+) {
+    val shader = remember { RuntimeShader(KAWARP_AGSL) }
+    val androidBitmap = remember(bitmap) { bitmap.asAndroidBitmap() }
+    val bitmapShader = remember(androidBitmap) {
+        BitmapShader(androidBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                filterMode = BitmapShader.FILTER_MODE_LINEAR
+            }
+        }
+    }
+    val brush = remember(shader) { ShaderBrush(shader) }
+
+    Canvas(modifier = modifier) {
+        shader.setInputShader("u_a", bitmapShader)
+        shader.setFloatUniform("u_resolution", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
+        shader.setFloatUniform("u_imgSize", androidBitmap.width.toFloat(), androidBitmap.height.toFloat())
+        shader.setFloatUniform("u_time", time)
+        shader.setFloatUniform("u_intensity", intensity)
+        shader.setFloatUniform("u_scale", scale)
+        shader.setFloatUniform("u_saturation", saturation)
+        shader.setFloatUniform("u_dim", dim)
+        drawRect(brush = brush)
     }
 }
 
@@ -401,27 +512,28 @@ private fun buildBlurredEntry(src: Bitmap): BlurredBackdropEntry {
         boxBlurVertical(tmp, pixels, w, h, radius = 6)
     }
 
-    // 3. Saturación (1.45x) + contraste (1.12x) + viñeta suave como en PC shader.rs
-    val sat = 1.45f
-    val contrast = 1.12f
-    for (y in 0 until h) {
-        val cy = (y + 0.5f) / h - 0.5f
-        for (x in 0 until w) {
-            val cx = (x + 0.5f) / w - 0.5f
-            val vig = 1f - (cx * cx + cy * cy) * 0.25f
-            val idx = y * w + x
-            val c = pixels[idx]
-            var r = ((c ushr 16) and 0xFF) / 255f * vig
-            var g = ((c ushr 8) and 0xFF) / 255f * vig
-            var b = (c and 0xFF) / 255f * vig
-            val gray = 0.299f * r + 0.587f * g + 0.114f * b
-            r = ((gray + (r - gray) * sat) - 0.5f) * contrast + 0.5f
-            g = ((gray + (g - gray) * sat) - 0.5f) * contrast + 0.5f
-            b = ((gray + (b - gray) * sat) - 0.5f) * contrast + 0.5f
-            val ir = (r * 255f).roundToInt().coerceIn(0, 255)
-            val ig = (g * 255f).roundToInt().coerceIn(0, 255)
-            val ib = (b * 255f).roundToInt().coerceIn(0, 255)
-            pixels[idx] = (0xFF shl 24) or (ir shl 16) or (ig shl 8) or ib
+    // 3. En API < 33 sin AGSL, aplicamos saturación/viñeta en CPU; en API 33+ lo hace el shader Kawarp
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        val sat = 1.50f
+        for (y in 0 until h) {
+            val cy = (y + 0.5f) / h - 0.5f
+            for (x in 0 until w) {
+                val cx = (x + 0.5f) / w - 0.5f
+                val vig = 1f - (cx * cx + cy * cy) * 0.30f
+                val idx = y * w + x
+                val c = pixels[idx]
+                var r = ((c ushr 16) and 0xFF) / 255f * vig
+                var g = ((c ushr 8) and 0xFF) / 255f * vig
+                var b = (c and 0xFF) / 255f * vig
+                val gray = 0.299f * r + 0.587f * g + 0.114f * b
+                r = gray + (r - gray) * sat
+                g = gray + (g - gray) * sat
+                b = gray + (b - gray) * sat
+                val ir = (r * 255f).roundToInt().coerceIn(0, 255)
+                val ig = (g * 255f).roundToInt().coerceIn(0, 255)
+                val ib = (b * 255f).roundToInt().coerceIn(0, 255)
+                pixels[idx] = (0xFF shl 24) or (ir shl 16) or (ig shl 8) or ib
+            }
         }
     }
 
