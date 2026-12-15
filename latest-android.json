@@ -1,9 +1,9 @@
 {
-  "tagName": "v1.0.3",
-  "versionName": "1.0.3",
-  "versionCode": 7,
-  "apkUrl": "https://github.com/Richeledw/SONDA/releases/download/v1.0.3/SONDA-1.0.3.apk",
-  "size": 5823381,
-  "sha256": "ca195438e2ac483123f5c725a667659294b634f81ac89fc234d93fbbdda3ca3d",
-  "notes": "SONDA v1.0.3 — Reanudar playlists, Jam con límite por invitado y letras manuales/.lrc\n\n• Playlists: omite automáticamente canciones no disponibles/en gris y añade el botón Reanudar desde la última pista reproducida.\n• Jam: el anfitrión puede elegir el límite de canciones en espera por invitado (5, 10, 20 o Sin límite).\n• Letras: búsqueda manual en LRCLib e importación de archivos locales (.lrc / texto) desde el reproductor.\n• Conserva las mejoras de estabilidad en segundo plano y localización en 8 idiomas."
+    "tagName":  "v1.0.4",
+    "versionName":  "1.0.4",
+    "versionCode":  8,
+    "apkUrl":  "https://github.com/Richeledw/SONDA/releases/download/v1.0.4/SONDA-1.0.4.apk",
+    "size":  5878423,
+    "sha256":  "76b9c8fd91fb4005ff94828fc67dd2c9442a8288e3b29358b5b40ff61e4adce2",
+    "notes":  "SONDA v1.0.4 — Rediseño visual, fondo Kawarp AGSL, carátulas animadas e iconos Material Symbols Rounded\n\n• Navegación y mini-reproductor: barra inferior flotante redondeada de 4 pestañas (Inicio, Explorar, Radio, Biblioteca), acceso directo a Radio/Jam y mini-reproductor en cápsula.\n• Ajustes estilo Bitchord: acceso directo desde el avatar de perfil y tarjetas agrupadas con transiciones fluidas.\n• Fondo Kawarp AGSL de PC: shader GPU en tiempo real con ruido Simplex y acento dinámico en el menú inferior según la portada.\n• Carátulas animadas: portadas en movimiento (Apple Music editorialVideo) con pausa automática y ahorro de batería.\n• Iconos y accesibilidad: unificación a Material Symbols Rounded, áreas táctiles ≥ 48 dp y transiciones Shared-Axis X."
 }
