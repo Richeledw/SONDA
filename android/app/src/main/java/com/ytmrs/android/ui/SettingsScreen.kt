@@ -156,7 +156,8 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxSize(),
         ) { currentSection ->
             if (currentSection == null) {
-            Spacer(Modifier.height(12.dp))
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Spacer(Modifier.height(12.dp))
             // Buscador "Buscar ajustes"
             Row(
                 modifier = Modifier
@@ -369,8 +370,10 @@ fun SettingsScreen(
                     }
                 }
             }
-        } else {
-            Spacer(Modifier.height(14.dp))
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Spacer(Modifier.height(14.dp))
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 192.dp),
@@ -1092,7 +1095,8 @@ fun SettingsScreen(
                     }
                 }
             }
-        }
+                }
+            }
         }
     }
 }
