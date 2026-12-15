@@ -155,6 +155,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun extractPaletteAccent(bitmap: Bitmap): Color? {
+        extractKawarpAccent(bitmap)?.let { return it }
         val palette = Palette.from(bitmap).generate()
         val rgb = palette.getVibrantColor(0)
             .takeIf { it != 0 }

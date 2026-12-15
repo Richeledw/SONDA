@@ -183,7 +183,11 @@ fun resolveGlassAccent(rawAccent: Color): ResolvedGlassAccent {
 
     return ResolvedGlassAccent(
         activeColor = adjusted,
-        inactiveColor = Color.White.copy(alpha = GlassNavDefaults.InactiveContentAlpha),
+        inactiveColor = androidx.compose.ui.graphics.lerp(
+            Color.White,
+            adjusted,
+            0.38f,
+        ).copy(alpha = GlassNavDefaults.InactiveContentAlpha),
         indicatorFill = adjusted.copy(alpha = GlassNavDefaults.IndicatorAccentAlpha),
         indicatorBorder = adjusted.copy(alpha = GlassNavDefaults.IndicatorBorderAlpha),
         pulseColor = adjusted,
