@@ -4,6 +4,8 @@ import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -16,6 +18,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -270,7 +277,22 @@ fun NowPlayingScreen(
                 }
             }
 
-            when (activeTab) {
+            AnimatedContent(
+                targetState = activeTab,
+                transitionSpec = {
+                    val dir = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                    (slideInHorizontally(
+                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                    ) { w -> dir * (w * 0.25f).toInt() } +
+                        fadeIn(tween(durationMillis = 240, easing = FastOutSlowInEasing))) togetherWith
+                        (slideOutHorizontally(
+                            animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+                        ) { w -> -dir * (w * 0.25f).toInt() } +
+                            fadeOut(tween(durationMillis = 180, easing = FastOutSlowInEasing)))
+                },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) { tab ->
+                when (tab) {
                 NowPlayingTab.ART -> ArtworkPlayerBody(
                     track = track,
                     animatedCoverUrl = animatedCoverUrl,
@@ -381,6 +403,7 @@ fun NowPlayingScreen(
                         onOpenSearch = { showLyricsSearchDialog = true },
                         onImportLrc = { lrcPicker.launch(arrayOf("*/*")) },
                     )
+                }
                 }
             }
         }
@@ -998,15 +1021,23 @@ private fun ArtworkPlayerBody(
                     .background(YtmColors.Surface),
                 contentAlignment = Alignment.Center,
             ) {
-                if (artUrl != null) {
-                    AsyncImage(
-                        model = artUrl,
-                        contentDescription = track.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    LucideIcon(glyph = Lucide.MUSIC, size = 48.sp, tint = YtmColors.TextFaint)
+                Crossfade(
+                    targetState = artUrl,
+                    animationSpec = tween(durationMillis = 360),
+                    modifier = Modifier.fillMaxSize(),
+                ) { url ->
+                    if (url != null) {
+                        AsyncImage(
+                            model = url,
+                            contentDescription = track.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            LucideIcon(glyph = Lucide.MUSIC, size = 48.sp, tint = YtmColors.TextFaint)
+                        }
+                    }
                 }
                 if (animatedCoverUrl != null) {
                     AnimatedCoverVideo(

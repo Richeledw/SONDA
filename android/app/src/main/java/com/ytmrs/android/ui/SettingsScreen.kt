@@ -1,5 +1,13 @@
 package com.ytmrs.android.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -131,7 +139,23 @@ fun SettingsScreen(
             )
         }
 
-        if (activeSection == null) {
+        AnimatedContent(
+            targetState = activeSection,
+            transitionSpec = {
+                val forward = initialState == null && targetState != null
+                val dir = if (forward) 1 else -1
+                (slideInHorizontally(
+                    animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+                ) { w -> dir * (w * 0.25f).toInt() } +
+                    fadeIn(tween(durationMillis = 220, easing = FastOutSlowInEasing))) togetherWith
+                    (slideOutHorizontally(
+                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+                    ) { w -> -dir * (w * 0.25f).toInt() } +
+                        fadeOut(tween(durationMillis = 160, easing = FastOutSlowInEasing)))
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { currentSection ->
+            if (currentSection == null) {
             Spacer(Modifier.height(12.dp))
             // Buscador "Buscar ajustes"
             Row(
@@ -352,7 +376,7 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(bottom = 192.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                when (activeSection!!) {
+                when (currentSection!!) {
                     SettingsSection.ACCOUNT -> item {
                         SettingsCard {
                             Row(
@@ -1068,6 +1092,7 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
         }
     }
 }

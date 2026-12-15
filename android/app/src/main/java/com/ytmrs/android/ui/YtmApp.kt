@@ -881,8 +881,22 @@ fun YtmApp(
             // Reproductor completo deslizante (Now Playing)
             AnimatedVisibility(
                 visible = nowPlayingOpen && playerState.currentTrack != null,
-                enter = slideInVertically(initialOffsetY = { it }, animationSpec = tween(280)),
-                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(240)),
+                enter = if (reduceMotion) {
+                    fadeIn(tween(150))
+                } else {
+                    slideInVertically(
+                        initialOffsetY = { it },
+                        animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
+                    ) + fadeIn(tween(durationMillis = 260, easing = FastOutSlowInEasing))
+                },
+                exit = if (reduceMotion) {
+                    fadeOut(tween(150))
+                } else {
+                    slideOutVertically(
+                        targetOffsetY = { it },
+                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                    ) + fadeOut(tween(durationMillis = 200, easing = FastOutSlowInEasing))
+                },
             ) {
                 NowPlayingScreen(
                     state = playerState,
