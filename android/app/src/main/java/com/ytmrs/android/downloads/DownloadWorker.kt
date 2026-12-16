@@ -60,7 +60,7 @@ class DownloadWorker(
 
         ensureChannel()
         val notifId = videoId.hashCode() and 0x7FFFFFFF
-        setForeground(createForegroundInfo(notifId, title, 0, indeterminate = true))
+        runCatching { setForeground(createForegroundInfo(notifId, title, 0, indeterminate = true)) }
 
         val audioDir = File(applicationContext.filesDir, "downloads/audio").apply { mkdirs() }
         val coverDir = File(applicationContext.filesDir, "downloads/covers").apply { mkdirs() }
@@ -70,42 +70,78 @@ class DownloadWorker(
             val api = YtmApi()
             val visionOs = VisionOsClient()
             val visitorData = api.visitorData()
-            val stream = visionOs.audioStream(videoId, visitorData, opus = true)
+            // Preferir AAC (.m4a / MPEG-4 audio) por compatibilidad universal con MediaStore y reproductores;
+            // si no existe AAC, usar Opus (.webm).
+            val stream = runCatching { visionOs.audioStream(videoId, visitorData, opus = false) }
+                .getOrElse { visionOs.audioStream(videoId, visitorData, opus = true) }
             val ext = if (stream.opus) "webm" else "m4a"
             val finalFile = File(audioDir, "$videoId.$ext")
 
-            val req = Request.Builder()
-                .url(stream.url)
-                .header("User-Agent", stream.userAgent)
-                .build()
+            val total = stream.size
+            var downloaded = 0L
+            var lastNotifPct = -1
 
-            client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) {
-                    error("HTTP ${resp.code} al descargar audio")
-                }
-                val body = resp.body ?: error("Respuesta vacía")
-                val total = body.contentLength().takeIf { it > 0 } ?: stream.size
-                var downloaded = 0L
-                var lastNotifPct = -1
-
-                body.byteStream().use { input ->
-                    FileOutputStream(tempFile).use { output ->
-                        val buf = ByteArray(16 * 1024)
-                        while (true) {
-                            if (isStopped) {
-                                tempFile.delete()
-                                return@withContext Result.failure()
+            if (tempFile.exists()) tempFile.delete()
+            FileOutputStream(tempFile).use { output ->
+                val chunkBytes = 512L * 1024L
+                if (total > 0L) {
+                    var offset = 0L
+                    while (offset < total) {
+                        if (isStopped) {
+                            tempFile.delete()
+                            return@withContext Result.failure()
+                        }
+                        val end = (offset + chunkBytes - 1L).coerceAtMost(total - 1L)
+                        val req = Request.Builder()
+                            .url(stream.url)
+                            .header("User-Agent", stream.userAgent)
+                            .header("Range", "bytes=$offset-$end")
+                            .build()
+                        client.newCall(req).execute().use { resp ->
+                            if (!resp.isSuccessful && resp.code != 206) {
+                                error("HTTP ${resp.code} al descargar audio")
                             }
-                            val read = input.read(buf)
-                            if (read == -1) break
-                            output.write(buf, 0, read)
-                            downloaded += read
-                            if (total > 0) {
-                                val pct = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
-                                if (pct != lastNotifPct && (pct % 5 == 0 || pct == 100)) {
-                                    lastNotifPct = pct
-                                    setForeground(createForegroundInfo(notifId, title, pct, indeterminate = false))
+                            val body = resp.body ?: error("Respuesta vacía")
+                            val buf = ByteArray(16 * 1024)
+                            body.byteStream().use { input ->
+                                while (true) {
+                                    if (isStopped) {
+                                        tempFile.delete()
+                                        return@withContext Result.failure()
+                                    }
+                                    val read = input.read(buf)
+                                    if (read == -1) break
+                                    output.write(buf, 0, read)
+                                    downloaded += read
                                 }
+                            }
+                        }
+                        offset = end + 1L
+                        val pct = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
+                        if (pct != lastNotifPct && (pct % 5 == 0 || pct == 100)) {
+                            lastNotifPct = pct
+                            runCatching { setForeground(createForegroundInfo(notifId, title, pct, indeterminate = false)) }
+                        }
+                    }
+                } else {
+                    val req = Request.Builder()
+                        .url(stream.url)
+                        .header("User-Agent", stream.userAgent)
+                        .build()
+                    client.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) error("HTTP ${resp.code} al descargar audio")
+                        val body = resp.body ?: error("Respuesta vacía")
+                        val buf = ByteArray(16 * 1024)
+                        body.byteStream().use { input ->
+                            while (true) {
+                                if (isStopped) {
+                                    tempFile.delete()
+                                    return@withContext Result.failure()
+                                }
+                                val read = input.read(buf)
+                                if (read == -1) break
+                                output.write(buf, 0, read)
+                                downloaded += read
                             }
                         }
                     }

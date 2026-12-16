@@ -434,14 +434,15 @@ class YtmPlaybackService : MediaSessionService() {
                 if (playbackState == Player.STATE_READY && pendingFadeInOnReady) {
                     pendingFadeInOnReady = false
                     crossfadeAdvancing = false
-                    val fadeMs = (crossfadeSec * 500L).coerceIn(400L, 3500L)
+                    val fadeMs = (crossfadeSec * 700L).coerceIn(500L, 4000L)
                     fadeInJob?.cancel()
                     fadeInJob = scope.launch {
-                        val steps = 16
+                        val steps = 20
                         val stepDelay = (fadeMs / steps).coerceAtLeast(16L)
                         for (i in 1..steps) {
                             if (!isActive) break
-                            exoPlayer.volume = (0.08f + 0.92f * (i.toFloat() / steps)).coerceIn(0.08f, 1f)
+                            val t = i.toFloat() / steps
+                            exoPlayer.volume = (0.02f + 0.98f * (t * t)).coerceIn(0.02f, 1f)
                             delay(stepDelay)
                         }
                         exoPlayer.volume = 1f
@@ -557,6 +558,9 @@ class YtmPlaybackService : MediaSessionService() {
                             persistStateAsync()
                         }
                         val cfMs = crossfadeSec * 1000L
+                        if (dur > 0L && (dur - pos) <= 15_000L && autoplayEnabled && playbackQueue.upcoming() == null) {
+                            maybeTopUpAutoplay(advanceOnAppend = false)
+                        }
                         val canCrossfade = cfMs > 0L &&
                             !seekPending &&
                             dur > cfMs + 2500L &&
@@ -566,8 +570,8 @@ class YtmPlaybackService : MediaSessionService() {
                             val remaining = dur - pos
                             if (remaining in 1L..cfMs) {
                                 fadeInJob?.cancel()
-                                val ratio = (remaining.toFloat() / cfMs.toFloat()).coerceIn(0.08f, 1f)
-                                exoPlayer.volume = ratio
+                                val linear = (remaining.toFloat() / cfMs.toFloat()).coerceIn(0f, 1f)
+                                exoPlayer.volume = (0.02f + 0.98f * (linear * linear)).coerceIn(0.02f, 1f)
                                 if (remaining <= 350L && !crossfadeAdvancing) {
                                     crossfadeAdvancing = true
                                     pendingFadeInOnReady = true

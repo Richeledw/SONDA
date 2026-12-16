@@ -140,8 +140,8 @@ fun AnimatedArtworkBackdrop(
     val rawBrightness = bgBrightness.coerceIn(0.25f, 1.35f)
     val meanLum = entry?.meanLuminance ?: 0.18f
     val readableDim = kawarpReadableDim(meanLum * rawBrightness)
-    // Nivel atmosférico tipo PC (preset.rs np_dim ~0.25..0.38): degradado oscuro y rico sin velar el texto
-    val kawarpDim = (0.36f * rawBrightness * readableDim).coerceIn(0.12f, 0.58f)
+    // Nivel atmosférico tipo PC: degradado rico y claramente visible manteniendo contraste >= 4.5:1
+    val kawarpDim = (0.52f * rawBrightness * readableDim).coerceIn(0.18f, 0.74f)
 
     Box(modifier = modifier.fillMaxSize().background(YtmColors.Bg)) {
         // Respaldo de paleta mientras carga la carátula
