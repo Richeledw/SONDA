@@ -459,14 +459,14 @@ fun YtmApp(
         val bgModifier = if (settings.flatBg) {
             Modifier.background(YtmColors.Bg)
         } else {
-            val topAlpha = (0.52f * settings.bgBrightness).coerceIn(0.16f, 0.72f)
+            val topAlpha = (0.28f * settings.bgBrightness).coerceIn(0.06f, 0.52f)
             Modifier
                 .background(YtmColors.Bg)
                 .background(
                     Brush.verticalGradient(
                         0.0f to accent.copy(alpha = topAlpha),
-                        0.35f to accent.copy(alpha = topAlpha * 0.48f),
-                        0.68f to accent.copy(alpha = topAlpha * 0.16f),
+                        0.28f to accent.copy(alpha = topAlpha * 0.42f),
+                        0.58f to YtmColors.Bg.copy(alpha = 0.94f),
                         1.0f to YtmColors.Bg,
                     ),
                 )
