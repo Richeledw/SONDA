@@ -1,9 +1,9 @@
 {
-  "tagName": "v1.0.3",
-  "versionName": "1.0.3",
-  "versionCode": 7,
-  "apkUrl": "https://github.com/Richeledw/SONDA/releases/download/v1.0.3/SONDA-1.0.3.apk",
-  "size": 5823381,
-  "sha256": "ca195438e2ac483123f5c725a667659294b634f81ac89fc234d93fbbdda3ca3d",
-  "notes": "SONDA v1.0.3 — Reanudar playlists, Jam con límite por invitado y letras manuales/.lrc\n\n• Playlists: omite automáticamente canciones no disponibles/en gris y añade el botón Reanudar desde la última pista reproducida.\n• Jam: el anfitrión puede elegir el límite de canciones en espera por invitado (5, 10, 20 o Sin límite).\n• Letras: búsqueda manual en LRCLib e importación de archivos locales (.lrc / texto) desde el reproductor.\n• Conserva las mejoras de estabilidad en segundo plano y localización en 8 idiomas."
+  "tagName": "v1.1.0",
+  "versionName": "1.1.0",
+  "versionCode": 9,
+  "apkUrl": "https://github.com/Richeledw/SONDA/releases/download/v1.1.0/SONDA-1.1.0.apk",
+  "size": 5976383,
+  "sha256": "c53e6c32dadbf113e015a2309f5828032582caeb4b4b79cedc176f8da0949d29",
+  "notes": "SONDA v1.1.0 — Reproductor renovado, barra de progreso exacta, Inicio diario y búsqueda inteligente\n\n• Reproductor: diseño inmersivo a pantalla completa con degradado suave de portada y controles mejor ubicados.\n• Barra de progreso precisa: corrige saltos cerca del final (hasta 0,5 s del final real) y evita activación prematura del crossfade tras un salto.\n• Inicio renovado cada día: caché instantánea, refresco automático tras 6 h, tirar para actualizar, historial de 7 días sin duplicados y relleno con continuaciones y Explorar.\n• Búsqueda más precisa: reordenación y filtrado local con tolerancia a erratas, prioridad a pistas oficiales, secciones separadas en Todo e historial borrable.\n• Audio y descargas: motor Crossfeed binaural para auriculares y descargas persistentes en Music/SONDA (.m4a con metadatos)."
 }
