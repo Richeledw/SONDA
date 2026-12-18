@@ -466,4 +466,19 @@
     <string name="settings_crossfade_title">クロスフェード</string>
     <string name="settings_crossfade_desc">曲間の音量を滑らかに切り替えます</string>
     <string name="settings_crossfade_off">オフ</string>
+    <string name="notice_download_deleted">ダウンロードを削除しました</string>
+    <string name="notice_download_delete_denied">Music/SONDA 内のファイルを削除する権限がありません</string>
+    <string name="notice_download_delete_failed">ダウンロードを削除できませんでした: %1$s</string>
+    <string name="player_playing_from">%1$s から再生中</string>
+    <string name="player_lyric_preview_idle">リズムに乗って</string>
+    <string name="player_audio_console">オーディオコンソール</string>
+    <string name="player_audio_hq">高音質</string>
+    <string name="player_audio_offline">オフライン</string>
+    <string name="crossfeed_title">クロスフィード</string>
+    <string name="crossfeed_desc">部屋のスピーカーのように左右のチャンネルを自然にブレンドし、ヘッドホンでの聴き疲れを軽減します</string>
+    <string name="crossfeed_intensity">強度</string>
+    <string name="crossfeed_preset_subtle">弱め</string>
+    <string name="crossfeed_preset_natural">ナチュラル</string>
+    <string name="crossfeed_preset_deep">深め</string>
+    <string name="home_sign_in_personalize">ログインしてホームをパーソナライズ</string>
 </resources>

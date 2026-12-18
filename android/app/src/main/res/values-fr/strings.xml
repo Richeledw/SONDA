@@ -467,4 +467,19 @@
     <string name="settings_crossfade_title">Fondu enchaîné</string>
     <string name="settings_crossfade_desc">Transition progressive du volume entre les titres</string>
     <string name="settings_crossfade_off">Désactivé</string>
+    <string name="notice_download_deleted">Téléchargement supprimé</string>
+    <string name="notice_download_delete_denied">Autorisation refusée pour supprimer le fichier dans Music/SONDA</string>
+    <string name="notice_download_delete_failed">Impossible de supprimer le téléchargement : %1$s</string>
+    <string name="player_playing_from">Lecture depuis %1$s</string>
+    <string name="player_lyric_preview_idle">Sens le rythme</string>
+    <string name="player_audio_console">Console audio</string>
+    <string name="player_audio_hq">Haute qualité</string>
+    <string name="player_audio_offline">Hors ligne</string>
+    <string name="crossfeed_title">Crossfeed</string>
+    <string name="crossfeed_desc">Mélange naturellement les canaux stéréo comme des enceintes pour une écoute confortable au casque</string>
+    <string name="crossfeed_intensity">Intensité</string>
+    <string name="crossfeed_preset_subtle">Doux</string>
+    <string name="crossfeed_preset_natural">Naturel</string>
+    <string name="crossfeed_preset_deep">Profond</string>
+    <string name="home_sign_in_personalize">Connectez-vous pour personnaliser votre Accueil</string>
 </resources>

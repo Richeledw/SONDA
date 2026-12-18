@@ -469,4 +469,19 @@
     <string name="settings_crossfade_title">Кроссфейд</string>
     <string name="settings_crossfade_desc">Плавный переход громкости между треками</string>
     <string name="settings_crossfade_off">Выкл</string>
+    <string name="notice_download_deleted">Загрузка удалена</string>
+    <string name="notice_download_delete_denied">Нет разрешения на удаление файла из Music/SONDA</string>
+    <string name="notice_download_delete_failed">Не удалось удалить загрузку: %1$s</string>
+    <string name="player_playing_from">Воспроизведение из %1$s</string>
+    <string name="player_lyric_preview_idle">Лови ритм</string>
+    <string name="player_audio_console">Аудиоконсоль</string>
+    <string name="player_audio_hq">Высокое качество</string>
+    <string name="player_audio_offline">Офлайн</string>
+    <string name="crossfeed_title">Кроссфид (Crossfeed)</string>
+    <string name="crossfeed_desc">Естественно смешивает стереоканалы, как колонки в комнате, снижая утомляемость в наушниках</string>
+    <string name="crossfeed_intensity">Интенсивность</string>
+    <string name="crossfeed_preset_subtle">Мягкий</string>
+    <string name="crossfeed_preset_natural">Естественный</string>
+    <string name="crossfeed_preset_deep">Глубокий</string>
+    <string name="home_sign_in_personalize">Войдите, чтобы персонализировать главную</string>
 </resources>

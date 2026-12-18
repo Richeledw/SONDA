@@ -4,17 +4,27 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -73,6 +83,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -130,6 +141,9 @@ fun YtmApp(
     val scope = rememberCoroutineScope()
 
     val homeState by homeViewModel.state.collectAsStateWithLifecycle()
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        homeViewModel.refreshIfStale()
+    }
     val exploreState by exploreViewModel.state.collectAsStateWithLifecycle()
     val libraryState by libraryViewModel.state.collectAsStateWithLifecycle()
     val searchState by searchViewModel.state.collectAsStateWithLifecycle()
@@ -165,6 +179,31 @@ fun YtmApp(
                 askedNotificationPermission = true
                 notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             }
+        }
+    }
+
+    val audioReadPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            scope.launch { downloadManager.reconcileWithMediaStore() }
+        }
+    }
+
+    fun ensureAudioReadAndReconcile() {
+        val perm = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            android.Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            android.Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            perm,
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            scope.launch { downloadManager.reconcileWithMediaStore() }
+        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            audioReadPermissionLauncher.launch(perm)
         }
     }
 
@@ -212,6 +251,7 @@ fun YtmApp(
     LaunchedEffect(Unit) {
         settingsStore.migrateLegacyAppLanguageIfNeeded()
         com.ytmrs.android.theme.StringsEs.setLanguage(com.ytmrs.android.theme.effectiveAppLanguage(context))
+        downloadManager.reconcileWithMediaStore()
     }
 
     LaunchedEffect(effectiveAppLang, systemLocalesKey) {
@@ -309,6 +349,70 @@ fun YtmApp(
     var nowPlayingInitialTab by remember { mutableStateOf(NowPlayingTab.ART) }
     var statusNotice by remember { mutableStateOf<String?>(null) }
     var undoAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    var pendingDeleteVideoIds by remember { mutableStateOf<List<String>>(emptyList()) }
+    var pendingDeleteIsAll by remember { mutableStateOf(false) }
+    val deleteApprovalLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        val ids = pendingDeleteVideoIds
+        val wasAll = pendingDeleteIsAll
+        pendingDeleteVideoIds = emptyList()
+        if (result.resultCode == android.app.Activity.RESULT_OK && ids.isNotEmpty()) {
+            scope.launch {
+                downloadManager.finishPendingDeletes(ids)
+                undoAction = null
+                val lctx = com.ytmrs.android.theme.localizedContext(context)
+                statusNotice = lctx.getString(
+                    if (wasAll) com.ytmrs.android.R.string.notice_downloads_deleted
+                    else com.ytmrs.android.R.string.notice_download_deleted,
+                )
+            }
+        } else if (ids.isNotEmpty()) {
+            undoAction = null
+            statusNotice = com.ytmrs.android.theme.localizedContext(context)
+                .getString(com.ytmrs.android.R.string.notice_download_delete_denied)
+        }
+    }
+
+    fun handleDeleteDownloadResult(
+        res: com.ytmrs.android.downloads.DeleteDownloadResult,
+        isAll: Boolean,
+    ) {
+        val lctx = com.ytmrs.android.theme.localizedContext(context)
+        when (res) {
+            is com.ytmrs.android.downloads.DeleteDownloadResult.Deleted -> {
+                undoAction = null
+                statusNotice = lctx.getString(
+                    if (isAll) com.ytmrs.android.R.string.notice_downloads_deleted
+                    else com.ytmrs.android.R.string.notice_download_deleted,
+                )
+            }
+            is com.ytmrs.android.downloads.DeleteDownloadResult.RequiresApproval -> {
+                pendingDeleteVideoIds = res.pendingVideoIds
+                pendingDeleteIsAll = isAll
+                runCatching {
+                    deleteApprovalLauncher.launch(
+                        androidx.activity.result.IntentSenderRequest.Builder(res.intentSender).build(),
+                    )
+                }.onFailure { err ->
+                    pendingDeleteVideoIds = emptyList()
+                    undoAction = null
+                    statusNotice = lctx.getString(
+                        com.ytmrs.android.R.string.notice_download_delete_failed,
+                        err.message ?: "",
+                    )
+                }
+            }
+            is com.ytmrs.android.downloads.DeleteDownloadResult.Failed -> {
+                undoAction = null
+                statusNotice = lctx.getString(
+                    com.ytmrs.android.R.string.notice_download_delete_failed,
+                    res.message,
+                )
+            }
+        }
+    }
     var menuTrack by remember { mutableStateOf<com.ytmrs.android.model.Track?>(null) }
     var menuOwnedContext by remember { mutableStateOf<Triple<com.ytmrs.android.model.CollectionPage, Int, String>?>(null) }
     var addToPlaylistTrack by remember { mutableStateOf<com.ytmrs.android.model.Track?>(null) }
@@ -428,7 +532,12 @@ fun YtmApp(
         detailViewModel.ensureTranslations(effectiveTranslationLang, settings.showTranslation)
     }
 
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
     fun openCard(card: Card) {
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
         searchOpen = false
         when (val t = card.target) {
             is Target.Song -> playerController.playTrack(t.track)
@@ -453,6 +562,13 @@ fun YtmApp(
     val hazeState = remember { HazeState() }
     val saveableStateHolder = rememberSaveableStateHolder()
     val reduceMotion = remember { context.isAnimatorScaleZero() }
+
+    LaunchedEffect(nowPlayingOpen, searchOpen) {
+        if (nowPlayingOpen || !searchOpen) {
+            focusManager.clearFocus(force = true)
+            keyboardController?.hide()
+        }
+    }
 
     YtmTheme(accent = animatedAccent) {
         val accent = LocalYtmAccent.current
@@ -552,6 +668,8 @@ fun YtmApp(
                             onSuggestionClick = { s -> searchViewModel.search(s) },
                             onRetry = { searchViewModel.search() },
                             onTrackClick = { track, _ ->
+                                focusManager.clearFocus(force = true)
+                                keyboardController?.hide()
                                 playerController.playTrack(track)
                             },
                             onCardClick = ::openCard,
@@ -658,7 +776,8 @@ fun YtmApp(
                             NavTab.HOME -> HomeScreen(
                                 state = homeState,
                                 onSelectChip = homeViewModel::selectChip,
-                                onRetry = { homeViewModel.loadHome() },
+                                onRetry = { homeViewModel.loadHome(forceRefresh = true) },
+                                onRefresh = homeViewModel::pullToRefresh,
                                 onLoadMore = homeViewModel::loadMore,
                                 onCardClick = ::openCard,
                                 onTrackClick = { track ->
@@ -674,6 +793,8 @@ fun YtmApp(
                                     libraryViewModel.selectTab(com.ytmrs.android.model.LibraryTab.DOWNLOADS)
                                     libraryDetailOpen = true
                                 },
+                                isSignedIn = session != null,
+                                onSignInClick = { loginOpen = true },
                             )
                             NavTab.EXPLORE -> ExploreScreen(
                                 state = exploreState,
@@ -716,6 +837,9 @@ fun YtmApp(
                                 onOpenSection = { tab ->
                                     libraryViewModel.selectTab(tab)
                                     libraryDetailOpen = true
+                                    if (tab == com.ytmrs.android.model.LibraryTab.DOWNLOADS) {
+                                        ensureAudioReadAndReconcile()
+                                    }
                                 },
                                 onBackFromSection = { libraryDetailOpen = false },
                                 onCreatePlaylist = { title ->
@@ -741,16 +865,12 @@ fun YtmApp(
                                 onTrackMenu = { menuTrack = it },
                                 onDeleteDownload = { videoId ->
                                     scope.launch {
-                                        downloadManager.deleteTrack(videoId)
-                                        undoAction = null
-                                        statusNotice = "Descarga eliminada"
+                                        handleDeleteDownloadResult(downloadManager.deleteTrack(videoId), isAll = false)
                                     }
                                 },
                                 onDeleteAllDownloads = {
                                     scope.launch {
-                                        downloadManager.deleteAll()
-                                        undoAction = null
-                                        statusNotice = com.ytmrs.android.theme.localizedContext(context).getString(com.ytmrs.android.R.string.notice_downloads_deleted)
+                                        handleDeleteDownloadResult(downloadManager.deleteAll(), isAll = true)
                                     }
                                 },
                             )
@@ -887,28 +1007,17 @@ fun YtmApp(
                 )
             }
 
-            // Reproductor completo deslizante (Now Playing)
-            AnimatedVisibility(
+            // Reproductor completo deslizante (Now Playing) con apertura, arrastre y minimizado fluido estilo Voxtrona
+            VoxPlayerSheetHost(
                 visible = nowPlayingOpen && playerState.currentTrack != null,
-                enter = if (reduceMotion) {
-                    fadeIn(tween(150))
-                } else {
-                    slideInVertically(
-                        initialOffsetY = { it },
-                        animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
-                    ) + fadeIn(tween(durationMillis = 260, easing = FastOutSlowInEasing))
-                },
-                exit = if (reduceMotion) {
-                    fadeOut(tween(150))
-                } else {
-                    slideOutVertically(
-                        targetOffsetY = { it },
-                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
-                    ) + fadeOut(tween(durationMillis = 200, easing = FastOutSlowInEasing))
-                },
-            ) {
+                state = playerState,
+                reduceMotion = reduceMotion,
+                onDismissRequest = { nowPlayingOpen = false },
+            ) { renderedState ->
+                val curTrackId = renderedState.currentTrack?.id
+                val isCurDownloaded = curTrackId != null && downloads.any { it.videoId == curTrackId }
                 NowPlayingScreen(
-                    state = playerState,
+                    state = renderedState,
                     lyricsState = lyricsState,
                     accent = accent,
                     lyricsScale = settings.lyricsScale,
@@ -922,6 +1031,20 @@ fun YtmApp(
                     flatBg = settings.flatBg,
                     rating = ratingState,
                     initialTab = nowPlayingInitialTab,
+                    autoplayEnabled = settings.autoplay,
+                    isOfflineAudio = isCurDownloaded,
+                    isTrackMenuOpen = menuTrack != null,
+                    settings = settings,
+                    onUpdateSettings = { transform ->
+                        scope.launch { settingsStore.update(transform) }
+                    },
+                    onToggleAutoplay = {
+                        scope.launch { settingsStore.update { it.copy(autoplay = !it.autoplay) } }
+                    },
+                    onArtistClick = { artistId ->
+                        nowPlayingOpen = false
+                        detailViewModel.open(DetailRoute.Artist(artistId))
+                    },
                     onClose = { nowPlayingOpen = false },
                     onPlayPause = playerController::togglePlayPause,
                     onNext = playerController::next,
@@ -936,7 +1059,7 @@ fun YtmApp(
                     onSearchLyrics = detailViewModel::searchLyricsManual,
                     onImportLyrics = detailViewModel::importLocalLyrics,
                     onLikeClick = {
-                        val id = playerState.currentTrack?.id ?: return@NowPlayingScreen
+                        val id = renderedState.currentTrack?.id ?: return@NowPlayingScreen
                         if (session == null) {
                             loginOpen = true
                         } else {
@@ -944,7 +1067,7 @@ fun YtmApp(
                         }
                     },
                     onDislikeClick = {
-                        val id = playerState.currentTrack?.id ?: return@NowPlayingScreen
+                        val id = renderedState.currentTrack?.id ?: return@NowPlayingScreen
                         if (session == null) {
                             loginOpen = true
                         } else {
@@ -1146,9 +1269,7 @@ fun YtmApp(
                     },
                     onDeleteDownload = { track ->
                         scope.launch {
-                            downloadManager.deleteTrack(track.id)
-                            undoAction = null
-                            statusNotice = "Descarga eliminada"
+                            handleDeleteDownloadResult(downloadManager.deleteTrack(track.id), isAll = false)
                         }
                     },
                 )
@@ -1375,6 +1496,7 @@ private fun TopSearchBar(
     onOpenProfileDrawer: () -> Unit,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1390,6 +1512,7 @@ private fun TopSearchBar(
                     .size(48.dp)
                     .clip(CircleShape)
                     .clickable {
+                        focusManager.clearFocus(force = true)
                         keyboard?.hide()
                         onCloseSearch()
                     },
@@ -1472,6 +1595,7 @@ private fun TopSearchBar(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(
                             onSearch = {
+                                focusManager.clearFocus(force = true)
                                 keyboard?.hide()
                                 onSearchSubmit()
                             }
@@ -1526,62 +1650,41 @@ internal fun PlayerBar(
     val fraction = (state.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     val playBg = if (accentControls) accent else YtmColors.Text
     val barShape = RoundedCornerShape(GlassNavDefaults.MiniPlayerCornerRadius)
-    val density = LocalDensity.current
-    val haptic = LocalHapticFeedback.current
-    val swipeThresholdPx = with(density) { 68.dp.toPx() }
-    var dragOffsetX by remember(track?.id) { mutableFloatStateOf(0f) }
-    val animatedDragX by animateFloatAsState(
-        targetValue = dragOffsetX,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-    )
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp, max = 96.dp)
-            .graphicsLayer {
-                translationX = animatedDragX * 0.42f
-                alpha = (1f - (kotlin.math.abs(animatedDragX) / (swipeThresholdPx * 3.2f))).coerceIn(0.65f, 1f)
-            }
-            .pointerInput(track?.id, swipeThresholdPx) {
-                if (track == null) return@pointerInput
-                detectHorizontalDragGestures(
-                    onDragEnd = {
-                        when {
-                            dragOffsetX <= -swipeThresholdPx -> {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onNext()
-                            }
-                            dragOffsetX >= swipeThresholdPx -> {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onPrevious()
-                            }
-                        }
-                        dragOffsetX = 0f
-                    },
-                    onDragCancel = { dragOffsetX = 0f },
-                    onHorizontalDrag = { change, dragAmount ->
-                        change.consume()
-                        dragOffsetX = (dragOffsetX + dragAmount).coerceIn(-swipeThresholdPx * 1.6f, swipeThresholdPx * 1.6f)
-                    },
-                )
-            }
+            .swipeTrackGesture(
+                trackKey = track?.id,
+                enabled = track != null,
+                canNext = state.canSwipeNext(),
+                canPrevious = state.canSwipePrevious(),
+                distanceThreshold = 68.dp,
+                rotationDivisor = null,
+                translationFactor = 0.42f,
+                onNext = onNext,
+                onPrevious = onPrevious,
+            )
             .sondaGlass(shape = barShape, hazeState = hazeState, blurEnabled = frostedGlass)
             .clickable(enabled = track != null, onClick = onOpenNowPlaying),
     ) {
-        // Línea fina de progreso arriba del mini reproductor (como en el escritorio)
+        // Línea fina de progreso dentro del tramo recto superior, sin invadir el bisel ni las esquinas de 32dp
         if (alwaysShowSeek && track != null && state.durationMs > 0L) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.5.dp)
+                    .padding(horizontal = 28.dp, vertical = 1.dp)
+                    .height(2.dp)
+                    .clip(RoundedCornerShape(1.dp))
                     .background(Color.White.copy(alpha = 0.08f))
                     .align(Alignment.TopStart),
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(fraction)
-                        .height(2.5.dp)
+                        .height(2.dp)
+                        .clip(RoundedCornerShape(1.dp))
                         .background(accent),
                 )
             }
@@ -1769,4 +1872,202 @@ private fun formatMs(ms: Long): String {
     val m = totalSec / 60L
     val s = totalSec % 60L
     return "$m:${s.toString().padStart(2, '0')}"
+}
+
+/**
+ * Contenedor animado para [NowPlayingScreen] inspirado en `PlayerSheetKt` de Voxtrona:
+ * mantiene la pantalla montada hasta completar el cierre, soporta arrastre vertical con
+ * transferencia de velocidad al soltar y usa un resorte críticamente amortiguado sin
+ * parpadeos de opacidad durante la apertura y el minimizado.
+ */
+@Composable
+private fun VoxPlayerSheetHost(
+    visible: Boolean,
+    state: com.ytmrs.android.playback.PlayerUiState,
+    reduceMotion: Boolean,
+    onDismissRequest: () -> Unit,
+    content: @Composable (com.ytmrs.android.playback.PlayerUiState) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val fallbackHeightPx = with(density) {
+        LocalConfiguration.current.screenHeightDp.dp.toPx()
+    }.coerceAtLeast(1f)
+    var sheetHeightPx by remember { mutableFloatStateOf(fallbackHeightPx) }
+    var mounted by remember { mutableStateOf(visible) }
+    var lastState by remember { mutableStateOf(state) }
+    if (state.currentTrack != null) {
+        lastState = state
+    }
+
+    val closedFraction = remember { Animatable(if (visible) 0f else 1f) }
+    var dismissVelocityFraction by remember { mutableFloatStateOf(0f) }
+
+    if (visible && !mounted) {
+        mounted = true
+    }
+
+    LaunchedEffect(visible, reduceMotion) {
+        if (visible) {
+            mounted = true
+            dismissVelocityFraction = 0f
+            if (reduceMotion) {
+                closedFraction.animateTo(0f, tween(durationMillis = 140))
+            } else {
+                closedFraction.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = 240f,
+                    ),
+                )
+            }
+        } else if (mounted) {
+            if (reduceMotion) {
+                closedFraction.animateTo(1f, tween(durationMillis = 140))
+            } else {
+                val initVel = dismissVelocityFraction
+                dismissVelocityFraction = 0f
+                closedFraction.animateTo(
+                    targetValue = 1f,
+                    initialVelocity = initVel,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = 290f,
+                    ),
+                )
+            }
+            mounted = false
+        }
+    }
+
+    if (!mounted || lastState.currentTrack == null) return
+
+    val nestedConnection = remember(visible, reduceMotion) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                if (reduceMotion || !visible || source != NestedScrollSource.UserInput) {
+                    return androidx.compose.ui.geometry.Offset.Zero
+                }
+                // Si el usuario ya había empezado a bajar la hoja, permitir subirla antes que el contenido interno
+                if (available.y < 0f && closedFraction.value > 0f) {
+                    val deltaFrac = available.y / sheetHeightPx.coerceAtLeast(1f)
+                    val prev = closedFraction.value
+                    val next = (prev + deltaFrac).coerceIn(0f, 1f)
+                    scope.launch { closedFraction.snapTo(next) }
+                    val consumedY = (next - prev) * sheetHeightPx.coerceAtLeast(1f)
+                    return androidx.compose.ui.geometry.Offset(0f, consumedY)
+                }
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: androidx.compose.ui.geometry.Offset,
+                available: androidx.compose.ui.geometry.Offset,
+                source: NestedScrollSource,
+            ): androidx.compose.ui.geometry.Offset {
+                if (reduceMotion || !visible || source != NestedScrollSource.UserInput) {
+                    return androidx.compose.ui.geometry.Offset.Zero
+                }
+                if (available.y > 0f) {
+                    val deltaFrac = available.y / sheetHeightPx.coerceAtLeast(1f)
+                    val prev = closedFraction.value
+                    val next = (prev + deltaFrac).coerceIn(0f, 1f)
+                    scope.launch { closedFraction.snapTo(next) }
+                    val consumedY = (next - prev) * sheetHeightPx.coerceAtLeast(1f)
+                    return androidx.compose.ui.geometry.Offset(0f, consumedY)
+                }
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (!reduceMotion && visible && closedFraction.value > 0f) {
+                    val shouldDismiss = closedFraction.value > 0.25f || available.y > 1450f
+                    if (shouldDismiss) {
+                        dismissVelocityFraction = (available.y / sheetHeightPx.coerceAtLeast(1f)).coerceIn(0f, 6f)
+                        onDismissRequest()
+                    } else {
+                        val initVel = (available.y / sheetHeightPx.coerceAtLeast(1f)).coerceIn(-4f, 4f)
+                        scope.launch {
+                            closedFraction.animateTo(
+                                targetValue = 0f,
+                                initialVelocity = initVel,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = 280f,
+                                ),
+                            )
+                        }
+                    }
+                    return available
+                }
+                return Velocity.Zero
+            }
+        }
+    }
+
+    val frac = closedFraction.value.coerceIn(0f, 1f)
+    val scrimAlpha = (0.44f * (1f - frac)).coerceIn(0f, 0.44f)
+    val cornerRadius = (28f * frac).coerceIn(0f, 28f).dp
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (scrimAlpha > 0.005f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = scrimAlpha)),
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { sheetHeightPx = it.height.toFloat().coerceAtLeast(1f) }
+                .nestedScroll(nestedConnection)
+                .draggable(
+                    orientation = Orientation.Vertical,
+                    enabled = visible && !reduceMotion,
+                    state = rememberDraggableState { delta ->
+                        scope.launch {
+                            val next = (closedFraction.value + delta / sheetHeightPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                            closedFraction.snapTo(next)
+                        }
+                    },
+                    onDragStopped = { velocityY ->
+                        if (closedFraction.value > 0.25f || velocityY > 1450f) {
+                            dismissVelocityFraction = (velocityY / sheetHeightPx.coerceAtLeast(1f)).coerceIn(0f, 6f)
+                            onDismissRequest()
+                        } else {
+                            val initVel = (velocityY / sheetHeightPx.coerceAtLeast(1f)).coerceIn(-4f, 4f)
+                            scope.launch {
+                                closedFraction.animateTo(
+                                    targetValue = 0f,
+                                    initialVelocity = initVel,
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = 280f,
+                                    ),
+                                )
+                            }
+                        }
+                    },
+                )
+                .graphicsLayer {
+                    if (reduceMotion) {
+                        alpha = 1f - frac
+                    } else {
+                        translationY = frac * sheetHeightPx
+                    }
+                }
+                .then(
+                    if (!reduceMotion && frac > 0.005f) {
+                        Modifier.clip(RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius))
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
+            content(lastState)
+        }
+    }
 }

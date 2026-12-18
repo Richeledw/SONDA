@@ -109,7 +109,13 @@ class YtmApi {
         }
     }
 
-    suspend fun home(params: String? = null): HomePage = withContext(Dispatchers.IO) {
+    suspend fun home(
+        params: String? = null,
+        forceFreshVisitor: Boolean = false,
+    ): HomePage = withContext(Dispatchers.IO) {
+        if (forceFreshVisitor && SessionStore.current()?.currentSession == null) {
+            getWebContext(forceFresh = true)
+        }
         val body = JSONObject().apply {
             put("browseId", "FEmusic_home")
             if (!params.isNullOrEmpty()) {

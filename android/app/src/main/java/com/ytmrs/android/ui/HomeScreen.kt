@@ -24,7 +24,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -54,16 +57,20 @@ import com.ytmrs.android.theme.YtmColors
 import com.ytmrs.android.theme.YtmFonts
 import com.ytmrs.android.theme.YtmRadii
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: HomeUiState,
     onSelectChip: (Chip) -> Unit,
     onRetry: () -> Unit,
+    onRefresh: () -> Unit = onRetry,
     onLoadMore: () -> Unit,
     onCardClick: (Card) -> Unit,
     onTrackClick: (Track) -> Unit,
     onTrackMenu: ((Track) -> Unit)? = null,
     onGoToDownloads: (() -> Unit)? = null,
+    isSignedIn: Boolean = true,
+    onSignInClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val accent = LocalYtmAccent.current
@@ -182,47 +189,88 @@ fun HomeScreen(
                 }
             }
 
-            LazyColumn(
-                state = listState,
+            PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = onRefresh,
                 modifier = modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 192.dp),
-                verticalArrangement = Arrangement.spacedBy(26.dp),
             ) {
-                if (state.page.chips.isNotEmpty()) {
-                    item(key = "chips") {
-                        ChipRow(
-                            chips = state.page.chips,
-                            onSelectChip = onSelectChip,
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 192.dp),
+                    verticalArrangement = Arrangement.spacedBy(26.dp),
+                ) {
+                    if (state.page.chips.isNotEmpty()) {
+                        item(key = "chips") {
+                            ChipRow(
+                                chips = state.page.chips,
+                                onSelectChip = onSelectChip,
+                            )
+                        }
+                    }
+
+                    if (!isSignedIn && onSignInClick != null) {
+                        item(key = "sign_in_hint") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color.White.copy(alpha = 0.06f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+                                    .clickable(onClick = onSignInClick)
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                LucideIcon(
+                                    glyph = Lucide.CIRCLE_USER,
+                                    size = 18.sp,
+                                    tint = accent,
+                                )
+                                Text(
+                                    text = stringResource(R.string.home_sign_in_personalize),
+                                    fontFamily = YtmFonts.Inter,
+                                    fontSize = 13.sp,
+                                    color = YtmColors.TextDim,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                LucideIcon(
+                                    glyph = Lucide.CHEVRON_RIGHT,
+                                    size = 16.sp,
+                                    tint = YtmColors.TextFaint,
+                                )
+                            }
+                        }
+                    }
+
+                    items(
+                        items = state.page.shelves,
+                        key = { "${it.title}_${it.hashCode()}" },
+                    ) { shelf ->
+                        ShelfSection(
+                            shelf = shelf,
+                            onCardClick = onCardClick,
+                            onTrackClick = onTrackClick,
+                            onTrackMenu = onTrackMenu,
                         )
                     }
-                }
 
-                items(
-                    items = state.page.shelves,
-                    key = { "${it.title}_${it.hashCode()}" },
-                ) { shelf ->
-                    ShelfSection(
-                        shelf = shelf,
-                        onCardClick = onCardClick,
-                        onTrackClick = onTrackClick,
-                        onTrackMenu = onTrackMenu,
-                    )
-                }
-
-                if (state.isLoadingMore) {
-                    item(key = "loading_more") {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 16.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = StringsEs.LOADING,
-                                fontFamily = YtmFonts.Inter,
-                                fontSize = 13.sp,
-                                color = YtmColors.TextFaint,
-                            )
+                    if (state.isLoadingMore) {
+                        item(key = "loading_more") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 16.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = StringsEs.LOADING,
+                                    fontFamily = YtmFonts.Inter,
+                                    fontSize = 13.sp,
+                                    color = YtmColors.TextFaint,
+                                )
+                            }
                         }
                     }
                 }

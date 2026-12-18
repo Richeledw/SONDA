@@ -467,4 +467,19 @@
     <string name="settings_crossfade_title">Crossfade</string>
     <string name="settings_crossfade_desc">Sanfter Lautstärkeübergang zwischen Titeln</string>
     <string name="settings_crossfade_off">Aus</string>
+    <string name="notice_download_deleted">Download gelöscht</string>
+    <string name="notice_download_delete_denied">Berechtigung zum Löschen der Datei in Music/SONDA verweigert</string>
+    <string name="notice_download_delete_failed">Download konnte nicht gelöscht werden: %1$s</string>
+    <string name="player_playing_from">Wiedergabe aus %1$s</string>
+    <string name="player_lyric_preview_idle">Fühl den Takt</string>
+    <string name="player_audio_console">Audiokonsole</string>
+    <string name="player_audio_hq">Hohe Qualität</string>
+    <string name="player_audio_offline">Offline</string>
+    <string name="crossfeed_title">Crossfeed</string>
+    <string name="crossfeed_desc">Mischt Stereokanäle natürlich wie Raum-Lautsprecher für entspanntes Hören mit Kopfhörern</string>
+    <string name="crossfeed_intensity">Intensität</string>
+    <string name="crossfeed_preset_subtle">Sanft</string>
+    <string name="crossfeed_preset_natural">Natürlich</string>
+    <string name="crossfeed_preset_deep">Tief</string>
+    <string name="home_sign_in_personalize">Melde dich an, um deine Startseite zu personalisieren</string>
 </resources>

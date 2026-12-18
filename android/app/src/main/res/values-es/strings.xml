@@ -467,4 +467,19 @@
     <string name="settings_crossfade_title">Crossfade</string>
     <string name="settings_crossfade_desc">Transición gradual de volumen entre canciones</string>
     <string name="settings_crossfade_off">Desactivado</string>
+    <string name="notice_download_deleted">Descarga eliminada</string>
+    <string name="notice_download_delete_denied">Permiso denegado para eliminar el archivo en Music/SONDA</string>
+    <string name="notice_download_delete_failed">No se pudo eliminar la descarga: %1$s</string>
+    <string name="player_playing_from">Sonando desde %1$s</string>
+    <string name="player_lyric_preview_idle">Entra el ritmo</string>
+    <string name="player_audio_console">Consola de audio</string>
+    <string name="player_audio_hq">Alta calidad</string>
+    <string name="player_audio_offline">Sin conexión</string>
+    <string name="crossfeed_title">Crossfeed</string>
+    <string name="crossfeed_desc">Mezcla suavemente ambos canales como altavoces en una sala para escuchar con auriculares sin fatiga</string>
+    <string name="crossfeed_intensity">Intensidad</string>
+    <string name="crossfeed_preset_subtle">Suave</string>
+    <string name="crossfeed_preset_natural">Natural</string>
+    <string name="crossfeed_preset_deep">Profundo</string>
+    <string name="home_sign_in_personalize">Inicia sesión para personalizar tu Inicio</string>
 </resources>
