@@ -119,6 +119,10 @@ class YtmPlaybackService : MediaSessionService() {
     private var crossfadeSec = 3
     private var pendingFadeInOnReady = false
     private var crossfadeAdvancing = false
+    private var seekInFlight = false
+    private var lastUserSeekElapsedMs = 0L
+    private var pendingPrePrepareSeekMs: Long? = null
+    private var seekConfirmCounter = 0L
     private var autoplayEnabled = true
     private var filterUnreliableEnabled = true
     private var stopOnTaskRemoved = true
@@ -150,13 +154,8 @@ class YtmPlaybackService : MediaSessionService() {
         }
     }
 
-    private fun clampSeekTargetMs(targetMs: Long, durationMs: Long): Long {
-        val safe = targetMs.coerceAtLeast(0L)
-        if (durationMs <= 0L) return safe
-        if (durationMs <= 3_000L) return safe.coerceAtMost(durationMs)
-        val maxTargetMs = (durationMs - 1_500L).coerceAtLeast(0L)
-        return safe.coerceAtMost(maxTargetMs)
-    }
+    private fun clampSeekTargetMs(targetMs: Long, durationMs: Long): Long =
+        SeekMath.clampTargetMs(targetMs, durationMs)
 
     private var mediaSession: MediaSession? = null
     private lateinit var notificationProvider: DefaultMediaNotificationProvider
@@ -353,6 +352,7 @@ class YtmPlaybackService : MediaSessionService() {
                     }
                 }
                 EqualizerEngine.update(s.eqEnabled, s.eqNoClip, s.eqBands)
+                CrossfeedEngine.update(s.crossfeedEnabled, s.crossfeedAmount)
                 if (turnedOn) {
                     maybeTopUpAutoplay()
                 }
@@ -368,7 +368,7 @@ class YtmPlaybackService : MediaSessionService() {
                 return androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .setAudioProcessors(arrayOf(EqualizerEngine.processor))
+                    .setAudioProcessors(arrayOf(EqualizerEngine.processor, CrossfeedEngine.processor))
                     .build()
             }
         }
@@ -388,7 +388,14 @@ class YtmPlaybackService : MediaSessionService() {
 
         exoPlayer.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                PlaybackStateBus._state.update { it.copy(isPlaying = isPlaying) }
+                val curPos = if (hasPreparedMedia) exoPlayer.currentPosition.coerceAtLeast(0L) else PlaybackStateBus._state.value.positionMs
+                PlaybackStateBus._state.update {
+                    it.copy(
+                        isPlaying = isPlaying,
+                        positionMs = curPos,
+                        positionSampledAtMs = android.os.SystemClock.elapsedRealtime(),
+                    )
+                }
                 val keepAwake = isPlaying ||
                     exoPlayer.playWhenReady ||
                     PlaybackStateBus._state.value.isBuffering
@@ -415,13 +422,23 @@ class YtmPlaybackService : MediaSessionService() {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 val buffering = playbackState == Player.STATE_BUFFERING
                 val dur = realDurationMs()
-                if (playbackState == Player.STATE_READY &&
-                    pendingSeekUntilMs > 0L &&
-                    kotlin.math.abs(exoPlayer.currentPosition - pendingSeekTargetMs) < 1_000L
-                ) {
+                if (playbackState == Player.STATE_READY && seekInFlight) {
+                    seekInFlight = false
                     pendingSeekUntilMs = 0L
+                    seekConfirmCounter++
+                    val settledPos = exoPlayer.currentPosition.coerceAtLeast(0L)
+                    PlaybackStateBus._state.update {
+                        it.copy(
+                            isBuffering = false,
+                            positionMs = settledPos,
+                            positionSampledAtMs = android.os.SystemClock.elapsedRealtime(),
+                            durationMs = dur,
+                            seekConfirmSeq = seekConfirmCounter,
+                        )
+                    }
+                } else {
+                    PlaybackStateBus._state.update { it.copy(isBuffering = buffering, durationMs = dur) }
                 }
-                PlaybackStateBus._state.update { it.copy(isBuffering = buffering, durationMs = dur) }
                 val stateName = when (playbackState) {
                     Player.STATE_IDLE -> "IDLE"
                     Player.STATE_BUFFERING -> "BUFFERING"
@@ -434,15 +451,14 @@ class YtmPlaybackService : MediaSessionService() {
                 if (playbackState == Player.STATE_READY && pendingFadeInOnReady) {
                     pendingFadeInOnReady = false
                     crossfadeAdvancing = false
-                    val fadeMs = (crossfadeSec * 700L).coerceIn(500L, 4000L)
+                    val fadeMs = (crossfadeSec * 500L).coerceIn(400L, 3500L)
                     fadeInJob?.cancel()
                     fadeInJob = scope.launch {
-                        val steps = 20
+                        val steps = 16
                         val stepDelay = (fadeMs / steps).coerceAtLeast(16L)
                         for (i in 1..steps) {
                             if (!isActive) break
-                            val t = i.toFloat() / steps
-                            exoPlayer.volume = (0.02f + 0.98f * (t * t)).coerceIn(0.02f, 1f)
+                            exoPlayer.volume = (0.08f + 0.92f * (i.toFloat() / steps)).coerceIn(0.08f, 1f)
                             delay(stepDelay)
                         }
                         exoPlayer.volume = 1f
@@ -477,12 +493,21 @@ class YtmPlaybackService : MediaSessionService() {
                 ) {
                     val newPos = newPosition.positionMs.coerceAtLeast(0L)
                     val dur = realDurationMs()
+                    seekInFlight = false
                     pendingSeekUntilMs = 0L
+                    seekConfirmCounter++
                     fadeInJob?.cancel()
                     pendingFadeInOnReady = false
                     crossfadeAdvancing = false
                     exoPlayer.volume = 1f
-                    PlaybackStateBus._state.update { it.copy(positionMs = newPos, durationMs = dur) }
+                    PlaybackStateBus._state.update {
+                        it.copy(
+                            positionMs = newPos,
+                            positionSampledAtMs = android.os.SystemClock.elapsedRealtime(),
+                            durationMs = dur,
+                            seekConfirmSeq = seekConfirmCounter,
+                        )
+                    }
                     com.ytmrs.android.diag.SondaLogBuffer.i(
                         TAG,
                         "onPositionDiscontinuity(reason=$reason old=${oldPosition.positionMs}ms new=${newPos}ms dur=${dur}ms)",
@@ -543,26 +568,30 @@ class YtmPlaybackService : MediaSessionService() {
                 if (hasPreparedMedia) {
                     val dur = realDurationMs()
                     val now = System.currentTimeMillis()
+                    val nowElapsed = android.os.SystemClock.elapsedRealtime()
                     val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
-                    val seekPending = now < pendingSeekUntilMs &&
-                        kotlin.math.abs(pos - pendingSeekTargetMs) >= 1_000L
+                    val postSeekCooldown = SeekMath.isCrossfadeBlockedAfterSeek(nowElapsed, lastUserSeekElapsedMs)
                     if (exoPlayer.isPlaying) {
-                        if (seekPending) {
+                        if (seekInFlight) {
                             PlaybackStateBus._state.update { it.copy(durationMs = dur) }
                         } else {
-                            if (pendingSeekUntilMs > 0L) pendingSeekUntilMs = 0L
-                            PlaybackStateBus._state.update { it.copy(positionMs = pos, durationMs = dur) }
+                            PlaybackStateBus._state.update {
+                                it.copy(
+                                    positionMs = pos,
+                                    positionSampledAtMs = nowElapsed,
+                                    durationMs = dur,
+                                )
+                            }
                         }
                         if (now - lastSavedAtMs >= 5_000L) {
                             lastSavedAtMs = now
                             persistStateAsync()
                         }
                         val cfMs = crossfadeSec * 1000L
-                        if (dur > 0L && (dur - pos) <= 15_000L && autoplayEnabled && playbackQueue.upcoming() == null) {
-                            maybeTopUpAutoplay(advanceOnAppend = false)
-                        }
                         val canCrossfade = cfMs > 0L &&
-                            !seekPending &&
+                            !seekInFlight &&
+                            !postSeekCooldown &&
+                            !crossfadeAdvancing &&
                             dur > cfMs + 2500L &&
                             playbackQueue.repeat != RepeatMode.ONE &&
                             playbackQueue.upcoming() != null
@@ -590,11 +619,20 @@ class YtmPlaybackService : MediaSessionService() {
                         } else if (fadeInJob?.isActive != true && exoPlayer.volume < 0.99f) {
                             exoPlayer.volume = 1f
                         }
-                    } else if (dur != PlaybackStateBus._state.value.durationMs) {
-                        PlaybackStateBus._state.update { it.copy(durationMs = dur) }
+                    } else if (!seekInFlight) {
+                        val curState = PlaybackStateBus._state.value
+                        if (pos != curState.positionMs || dur != curState.durationMs) {
+                            PlaybackStateBus._state.update {
+                                it.copy(
+                                    positionMs = pos,
+                                    positionSampledAtMs = nowElapsed,
+                                    durationMs = dur,
+                                )
+                            }
+                        }
                     }
                 }
-                delay(if (exoPlayer.isPlaying) 250L else 1000L)
+                delay(if (exoPlayer.isPlaying) 120L else 1000L)
             }
         }
 
@@ -637,19 +675,36 @@ class YtmPlaybackService : MediaSessionService() {
             }
 
             override fun seekTo(positionMs: Long) {
+                fadeInJob?.cancel()
+                pendingFadeInOnReady = false
+                crossfadeAdvancing = false
+                if (::exoPlayer.isInitialized && exoPlayer.volume < 0.99f) {
+                    exoPlayer.volume = 1f
+                }
                 val dur = realDurationMs()
                 val safe = clampSeekTargetMs(positionMs, dur)
+                val nowElapsed = android.os.SystemClock.elapsedRealtime()
+                lastUserSeekElapsedMs = nowElapsed
                 pendingSeekTargetMs = safe
-                pendingSeekUntilMs = System.currentTimeMillis() + 1_200L
-                PlaybackStateBus._state.update { it.copy(positionMs = safe, durationMs = dur) }
+                pendingSeekUntilMs = 0L
+                seekInFlight = true
+                PlaybackStateBus._state.update {
+                    it.copy(
+                        positionMs = safe,
+                        positionSampledAtMs = nowElapsed,
+                        durationMs = dur,
+                    )
+                }
                 com.ytmrs.android.diag.SondaLogBuffer.i(
                     TAG,
-                    "seekTo: requested=${positionMs}ms clamped=${safe}ms dur=${dur}ms",
+                    "seekTo: requested=${positionMs}ms clamped=${safe}ms dur=${dur}ms prepared=$hasPreparedMedia",
                 )
                 if (hasPreparedMedia) {
                     super.seekTo(safe)
+                } else {
+                    pendingPrePrepareSeekMs = safe
                 }
-                persistStateAsync()
+                persistStateAsync(overridePositionMs = safe)
             }
 
             override fun seekToNext() {
@@ -1000,7 +1055,12 @@ class YtmPlaybackService : MediaSessionService() {
         if (pos > 3_000L) {
             Log.d(TAG, "previousTrack(): pos=${pos}ms > 3000ms -> seekTo(0), idx=$prevIdx")
             exoPlayer.seekTo(0L)
-            PlaybackStateBus._state.update { it.copy(positionMs = 0L) }
+            PlaybackStateBus._state.update {
+                it.copy(
+                    positionMs = 0L,
+                    positionSampledAtMs = android.os.SystemClock.elapsedRealtime(),
+                )
+            }
             return
         }
         val ok = playbackQueue.stepBack()
@@ -1014,7 +1074,12 @@ class YtmPlaybackService : MediaSessionService() {
             startCurrentTrack(resumeAtMs = 0L, autoPlay = true)
         } else {
             exoPlayer.seekTo(0L)
-            PlaybackStateBus._state.update { it.copy(positionMs = 0L) }
+            PlaybackStateBus._state.update {
+                it.copy(
+                    positionMs = 0L,
+                    positionSampledAtMs = android.os.SystemClock.elapsedRealtime(),
+                )
+            }
         }
     }
 
@@ -1031,6 +1096,16 @@ class YtmPlaybackService : MediaSessionService() {
     }
 
     private fun startCurrentTrack(resumeAtMs: Long, autoPlay: Boolean, isRetry: Boolean = false) {
+        fadeInJob?.cancel()
+        fadeInJob = null
+        crossfadeAdvancing = false
+        seekInFlight = false
+        pendingPrePrepareSeekMs = null
+        lastUserSeekElapsedMs = 0L
+        hasPreparedMedia = false
+        if (::exoPlayer.isInitialized && exoPlayer.volume < 0.99f && !pendingFadeInOnReady) {
+            exoPlayer.volume = 1f
+        }
         terminalAdvanceJob?.cancel()
         terminalAdvanceJob = null
         val track = playbackQueue.current() ?: return
@@ -1055,6 +1130,7 @@ class YtmPlaybackService : MediaSessionService() {
                 isBuffering = true,
                 isPlaying = false,
                 positionMs = resumeAtMs,
+                positionSampledAtMs = android.os.SystemClock.elapsedRealtime(),
                 durationMs = (track.durationSec ?: 0) * 1000L,
                 error = null,
             )
@@ -1063,9 +1139,9 @@ class YtmPlaybackService : MediaSessionService() {
 
         playJob = scope.launch {
             try {
-                val localFile = downloadManager.localAudioFile(track.id)
-                if (localFile != null) {
-                    startLocalFile(track, localFile, resumeAtMs, autoPlay)
+                val localUri = downloadManager.localAudioUri(track.id)
+                if (localUri != null) {
+                    startLocalUri(track, localUri, resumeAtMs, autoPlay)
                 } else {
                     val visitorData = ytmApi.visitorData()
                     if (visionosHlsSession.get()) {
@@ -1242,19 +1318,20 @@ class YtmPlaybackService : MediaSessionService() {
             .build()
     }
 
-    private fun startLocalFile(
+    private fun startLocalUri(
         track: Track,
-        file: java.io.File,
+        uri: Uri,
         resumeAtMs: Long,
         autoPlay: Boolean,
     ) {
-        Log.d(TAG, "Reproduciendo descarga local para ${track.id}: ${file.name}")
+        Log.d(TAG, "Reproduciendo descarga local para ${track.id}: $uri")
         currentBuffer?.cancel()
         currentBuffer = null
-        val mediaItem = buildMediaItem(track, Uri.fromFile(file))
+        val effectiveResumeMs = pendingPrePrepareSeekMs?.also { pendingPrePrepareSeekMs = null } ?: resumeAtMs
+        val mediaItem = buildMediaItem(track, uri)
         val dsFactory = androidx.media3.datasource.DefaultDataSource.Factory(applicationContext)
         val mediaSource = ProgressiveMediaSource.Factory(dsFactory, exactExtractorsFactory).createMediaSource(mediaItem)
-        exoPlayer.setMediaSource(mediaSource, resumeAtMs)
+        exoPlayer.setMediaSource(mediaSource, effectiveResumeMs)
         exoPlayer.prepare()
         exoPlayer.playWhenReady = autoPlay
     }
@@ -1301,11 +1378,12 @@ class YtmPlaybackService : MediaSessionService() {
         val durationMs = buffer.durationMs.takeIf { it > 0 } ?: PlaybackStateBus._state.value.durationMs
         PlaybackStateBus._state.update { it.copy(durationMs = durationMs) }
 
+        val effectiveResumeMs = pendingPrePrepareSeekMs?.also { pendingPrePrepareSeekMs = null } ?: resumeAtMs
         val mediaItem = buildMediaItem(track, Uri.parse("ytm://stream/${track.id}"))
         val mediaSource = ProgressiveMediaSource.Factory(StreamBufferDataSource.Factory(buffer), exactExtractorsFactory)
             .createMediaSource(mediaItem)
 
-        exoPlayer.setMediaSource(mediaSource, resumeAtMs)
+        exoPlayer.setMediaSource(mediaSource, effectiveResumeMs)
         exoPlayer.prepare()
         exoPlayer.playWhenReady = autoPlay
 
@@ -1338,13 +1416,14 @@ class YtmPlaybackService : MediaSessionService() {
         val durationMs = hls.durationMs.takeIf { it > 0 } ?: PlaybackStateBus._state.value.durationMs
         PlaybackStateBus._state.update { it.copy(durationMs = durationMs) }
 
+        val effectiveResumeMs = pendingPrePrepareSeekMs?.also { pendingPrePrepareSeekMs = null } ?: resumeAtMs
         val httpFactory = DefaultHttpDataSource.Factory()
             .setUserAgent(hls.userAgent)
             .setAllowCrossProtocolRedirects(true)
         val mediaItem = buildMediaItem(track, Uri.parse(hls.mediaPlaylistUrl))
         val hlsSource = HlsMediaSource.Factory(httpFactory).createMediaSource(mediaItem)
 
-        exoPlayer.setMediaSource(hlsSource, resumeAtMs)
+        exoPlayer.setMediaSource(hlsSource, effectiveResumeMs)
         exoPlayer.prepare()
         exoPlayer.playWhenReady = autoPlay
     }
