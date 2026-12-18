@@ -674,6 +674,8 @@ fun YtmApp(
                             },
                             onCardClick = ::openCard,
                             onTrackMenu = { menuTrack = it },
+                            onRemoveHistory = searchViewModel::removeHistoryItem,
+                            onClearHistory = searchViewModel::clearHistory,
                         )
                     } else if (detailState.current != null) {
                         DetailHostScreen(

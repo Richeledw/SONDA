@@ -481,4 +481,6 @@
     <string name="crossfeed_preset_natural">ナチュラル</string>
     <string name="crossfeed_preset_deep">深め</string>
     <string name="home_sign_in_personalize">ログインしてホームをパーソナライズ</string>
+    <string name="search_recent_title">最近の検索</string>
+    <string name="search_clear_history">クリア</string>
 </resources>

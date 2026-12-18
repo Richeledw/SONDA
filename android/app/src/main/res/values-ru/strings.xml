@@ -484,4 +484,6 @@
     <string name="crossfeed_preset_natural">Естественный</string>
     <string name="crossfeed_preset_deep">Глубокий</string>
     <string name="home_sign_in_personalize">Войдите, чтобы персонализировать главную</string>
+    <string name="search_recent_title">Недавние запросы</string>
+    <string name="search_clear_history">Очистить</string>
 </resources>

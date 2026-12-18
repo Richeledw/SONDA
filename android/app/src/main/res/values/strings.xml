@@ -482,4 +482,6 @@
     <string name="crossfeed_preset_natural">Natural</string>
     <string name="crossfeed_preset_deep">Deep</string>
     <string name="home_sign_in_personalize">Sign in to personalize your Home feed</string>
+    <string name="search_recent_title">Recent searches</string>
+    <string name="search_clear_history">Clear</string>
 </resources>

@@ -482,4 +482,6 @@
     <string name="crossfeed_preset_natural">Natürlich</string>
     <string name="crossfeed_preset_deep">Tief</string>
     <string name="home_sign_in_personalize">Melde dich an, um deine Startseite zu personalisieren</string>
+    <string name="search_recent_title">Letzte Suchanfragen</string>
+    <string name="search_clear_history">Löschen</string>
 </resources>

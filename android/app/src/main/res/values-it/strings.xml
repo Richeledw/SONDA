@@ -482,4 +482,6 @@
     <string name="crossfeed_preset_natural">Naturale</string>
     <string name="crossfeed_preset_deep">Profondo</string>
     <string name="home_sign_in_personalize">Accedi per personalizzare la tua Home</string>
+    <string name="search_recent_title">Ricerche recenti</string>
+    <string name="search_clear_history">Cancella</string>
 </resources>
