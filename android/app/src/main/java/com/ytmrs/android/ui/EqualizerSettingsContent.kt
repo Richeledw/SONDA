@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.ytmrs.android.R
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -41,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ytmrs.android.playback.CrossfeedEngine
 import com.ytmrs.android.playback.EqualizerEngine
 import com.ytmrs.android.theme.Lucide
 import com.ytmrs.android.theme.LucideIcon
@@ -70,6 +74,18 @@ fun EqualizerSettingsContent(
         }
     }
 
+    fun applyCrossfeed(
+        enabled: Boolean = settings.crossfeedEnabled,
+        amount: Float = settings.crossfeedAmount,
+    ) {
+        val clamped = amount.coerceIn(0f, 1f)
+        CrossfeedEngine.update(enabled, clamped)
+        onUpdateSettings {
+            it.copy(crossfeedEnabled = enabled, crossfeedAmount = clamped)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -81,7 +97,10 @@ fun EqualizerSettingsContent(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Fila 1: Ecualizador (interruptor general)
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { applyEq(enabled = !settings.eqEnabled) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -268,7 +287,10 @@ fun EqualizerSettingsContent(
 
             // Fila 4: Evitar clipping
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { applyEq(noClip = !settings.eqNoClip) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -298,6 +320,205 @@ fun EqualizerSettingsContent(
                         uncheckedTrackColor = Color.White.copy(alpha = 0.22f),
                     ),
                 )
+            }
+        }
+    }
+
+    CrossfeedSettingsCard(
+        enabled = settings.crossfeedEnabled,
+        amount = settings.crossfeedAmount,
+        accent = accent,
+        onToggle = { v -> applyCrossfeed(enabled = v) },
+        onAmountChange = { next ->
+            applyCrossfeed(
+                enabled = if (next > 0.01f && !settings.crossfeedEnabled) true else settings.crossfeedEnabled,
+                amount = next,
+            )
+        },
+    )
+    }
+}
+
+@Composable
+private fun CrossfeedSettingsCard(
+    enabled: Boolean,
+    amount: Float,
+    accent: Color,
+    onToggle: (Boolean) -> Unit,
+    onAmountChange: (Float) -> Unit,
+) {
+    val clamped = amount.coerceIn(0f, 1f)
+    val pctText = "${(clamped * 100f).roundToInt()}%"
+    val presets = listOf(
+        0.30f to stringResource(R.string.crossfeed_preset_subtle),
+        0.50f to stringResource(R.string.crossfeed_preset_natural),
+        0.75f to stringResource(R.string.crossfeed_preset_deep),
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(YtmRadii.Panel))
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(YtmRadii.Panel))
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onToggle(!enabled) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LucideIcon(
+                            glyph = Lucide.HEADPHONES,
+                            size = 15.sp,
+                            tint = if (enabled) accent else YtmColors.TextDim,
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = stringResource(R.string.crossfeed_title),
+                            fontFamily = YtmFonts.Inter,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.5.sp,
+                            color = YtmColors.Text,
+                        )
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = stringResource(R.string.crossfeed_desc),
+                        fontFamily = YtmFonts.Inter,
+                        fontSize = 12.sp,
+                        color = YtmColors.TextDim,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = onToggle,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = accent,
+                        uncheckedThumbColor = Color.White,
+                        uncheckedTrackColor = Color.White.copy(alpha = 0.22f),
+                    ),
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(0.5.dp)
+                    .background(Color.White.copy(alpha = 0.08f)),
+            )
+
+            // Presets rápidos (Suave 30% | Natural 50% | Profundo 75%)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                presets.forEach { (presetVal, label) ->
+                    val selected = enabled && kotlin.math.abs(clamped - presetVal) < 0.04f
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (selected) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.07f),
+                            )
+                            .border(
+                                width = 0.75.dp,
+                                color = if (selected) accent.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.08f),
+                                shape = RoundedCornerShape(12.dp),
+                            )
+                            .clickable { onAmountChange(presetVal) }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            fontFamily = YtmFonts.Inter,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            fontSize = 12.5.sp,
+                            color = if (selected) accent else YtmColors.Text,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+
+            // Control deslizante continuo 0% – 100%
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.crossfeed_intensity),
+                        fontFamily = YtmFonts.Inter,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp,
+                        color = YtmColors.TextDim,
+                    )
+                    Text(
+                        text = if (enabled) pctText else stringResource(R.string.settings_crossfade_off),
+                        fontFamily = YtmFonts.Inter,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        color = if (enabled) accent else YtmColors.TextFaint,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                val barColor = if (enabled) accent else YtmColors.TextFaint
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(30.dp)
+                        .pointerInput(Unit) {
+                            detectTapGestures { offset ->
+                                val f = (offset.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+                                val stepped = (f * 20f).roundToInt() / 20f
+                                onAmountChange(stepped)
+                            }
+                        }
+                        .pointerInput(Unit) {
+                            detectHorizontalDragGestures { change, _ ->
+                                change.consume()
+                                val f = (change.position.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+                                onAmountChange(f)
+                            }
+                        },
+                ) {
+                    val trackH = 5.dp.toPx()
+                    val padX = 7.dp.toPx()
+                    val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
+                    val cy = size.height * 0.5f
+                    val r = CornerRadius(trackH * 0.5f, trackH * 0.5f)
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.16f),
+                        topLeft = Offset(padX, cy - trackH * 0.5f),
+                        size = Size(usableW, trackH),
+                        cornerRadius = r,
+                    )
+                    val fillW = usableW * clamped
+                    if (fillW > 0f) {
+                        drawRoundRect(
+                            color = barColor,
+                            topLeft = Offset(padX, cy - trackH * 0.5f),
+                            size = Size(fillW, trackH),
+                            cornerRadius = r,
+                        )
+                    }
+                    drawCircle(
+                        color = if (enabled) Color.White else YtmColors.TextDim,
+                        radius = 6.5.dp.toPx(),
+                        center = Offset(padX + fillW, cy),
+                    )
+                }
             }
         }
     }

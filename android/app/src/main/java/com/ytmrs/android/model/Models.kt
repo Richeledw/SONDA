@@ -18,10 +18,21 @@ data class Thumb(
             if (url.contains("googleusercontent.com") || url.contains("ggpht.com")) {
                 val idx = url.lastIndexOf('=')
                 if (idx != -1) {
-                    return "${url.substring(0, idx)}=w$px-h$px-l90-rj"
+                    return "${url.substring(0, idx)}=s$px-l90-rj"
                 }
             }
             return url
+        }
+
+        fun isLetterboxed4x3(thumbs: List<Thumb>, url: String?): Boolean {
+            if (url == null) return false
+            if (url.contains("ytimg.com") && (url.contains("hqdefault") || url.contains("sddefault") || url.contains("0.jpg"))) {
+                return true
+            }
+            val best = thumbs.maxByOrNull { it.width } ?: return false
+            if (best.width <= 0 || best.height <= 0) return false
+            val ratio = best.width.toFloat() / best.height.toFloat()
+            return url.contains("ytimg.com") && ratio in 1.25f..1.42f
         }
     }
 }

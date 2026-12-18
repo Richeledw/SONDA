@@ -138,10 +138,11 @@ fun AnimatedArtworkBackdrop(
     }
 
     val rawBrightness = bgBrightness.coerceIn(0.25f, 1.35f)
+    val baseDim = 0.58f * rawBrightness
     val meanLum = entry?.meanLuminance ?: 0.18f
-    val readableDim = kawarpReadableDim(meanLum * rawBrightness)
-    // Nivel atmosférico tipo PC (preset.rs np_dim ~0.25..0.38): degradado oscuro y rico sin velar el texto
-    val kawarpDim = (0.36f * rawBrightness * readableDim).coerceIn(0.12f, 0.58f)
+    val readableDim = kawarpReadableDim(meanLum * baseDim)
+    // Nivel atmosférico tipo PC: aplica readableDim sobre la luminancia ya atenuada para no oscurecer portadas mixtas
+    val kawarpDim = (baseDim * readableDim).coerceIn(0.16f, 0.72f)
 
     Box(modifier = modifier.fillMaxSize().background(YtmColors.Bg)) {
         // Respaldo de paleta mientras carga la carátula
@@ -266,6 +267,12 @@ float snoise(float2 v) {
   return 130.0 * dot(m, g);
 }
 
+float hash(float3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.zyx + 31.32);
+  return fract((p.x + p.y) * p.z);
+}
+
 half4 main(float2 fragCoord) {
   float2 v_uv = fragCoord / max(u_resolution, float2(1.0));
   float2 uv = (v_uv - 0.5) / u_scale + 0.5;
@@ -286,6 +293,7 @@ half4 main(float2 fragCoord) {
   float gray = dot(color, float3(0.299, 0.587, 0.114));
   color = mix(float3(gray), color, u_saturation);
   color *= u_dim;
+  color += (hash(float3(floor(fragCoord), floor(u_time * 30.0))) - 0.5) * 0.006;
   return half4(clamp(color, 0.0, 1.0), 1.0);
 }
 """

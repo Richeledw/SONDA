@@ -1119,7 +1119,7 @@ fun SettingsScreen(
 
 private fun sectionKeywords(section: SettingsSection): List<String> = when (section) {
     SettingsSection.ACCOUNT -> listOf("google", "sesión", "perfil", "foto", "nombre")
-    SettingsSection.PLAYBACK -> listOf("opus", "calidad", "autoplay", "wifi", "descargas", "aleatorio", "recordar", "posición", "detener", "ecualizador", "eq", "bandas", "graves", "agudos", "clipping", "flat", "bass")
+    SettingsSection.PLAYBACK -> listOf("opus", "calidad", "autoplay", "wifi", "descargas", "aleatorio", "recordar", "posición", "detener", "ecualizador", "eq", "bandas", "graves", "agudos", "clipping", "flat", "bass", "crossfeed", "auriculares", "binaural")
     SettingsSection.LYRICS -> listOf("tamaño", "traducción", "idioma", "desfase", "sincronización")
     SettingsSection.APPEARANCE -> listOf("tema", "oscuro", "acento", "fondo", "vidrio", "barra", "brillo", "animación")
     SettingsSection.CONNECTIONS -> listOf("sponsorblock", "segmentos")

@@ -3,10 +3,12 @@ package com.ytmrs.android.downloads
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -60,7 +62,7 @@ class DownloadWorker(
 
         ensureChannel()
         val notifId = videoId.hashCode() and 0x7FFFFFFF
-        runCatching { setForeground(createForegroundInfo(notifId, title, 0, indeterminate = true)) }
+        setForeground(createForegroundInfo(notifId, title, 0, indeterminate = true))
 
         val audioDir = File(applicationContext.filesDir, "downloads/audio").apply { mkdirs() }
         val coverDir = File(applicationContext.filesDir, "downloads/covers").apply { mkdirs() }
@@ -70,82 +72,26 @@ class DownloadWorker(
             val api = YtmApi()
             val visionOs = VisionOsClient()
             val visitorData = api.visitorData()
-            // Preferir AAC (.m4a / MPEG-4 audio) por compatibilidad universal con MediaStore y reproductores;
-            // si no existe AAC, usar Opus (.webm).
-            val stream = runCatching { visionOs.audioStream(videoId, visitorData, opus = false) }
-                .getOrElse { visionOs.audioStream(videoId, visitorData, opus = true) }
+            // AAC (.m4a) para compatibilidad total con MediaStore.Audio y metadatos MP4
+            var stream = visionOs.audioStream(videoId, visitorData, opus = false)
             val ext = if (stream.opus) "webm" else "m4a"
             val finalFile = File(audioDir, "$videoId.$ext")
 
-            val total = stream.size
-            var downloaded = 0L
-            var lastNotifPct = -1
-
-            if (tempFile.exists()) tempFile.delete()
-            FileOutputStream(tempFile).use { output ->
-                val chunkBytes = 512L * 1024L
-                if (total > 0L) {
-                    var offset = 0L
-                    while (offset < total) {
-                        if (isStopped) {
-                            tempFile.delete()
-                            return@withContext Result.failure()
-                        }
-                        val end = (offset + chunkBytes - 1L).coerceAtMost(total - 1L)
-                        val req = Request.Builder()
-                            .url(stream.url)
-                            .header("User-Agent", stream.userAgent)
-                            .header("Range", "bytes=$offset-$end")
-                            .build()
-                        client.newCall(req).execute().use { resp ->
-                            if (!resp.isSuccessful && resp.code != 206) {
-                                error("HTTP ${resp.code} al descargar audio")
-                            }
-                            val body = resp.body ?: error("Respuesta vacía")
-                            val buf = ByteArray(16 * 1024)
-                            body.byteStream().use { input ->
-                                while (true) {
-                                    if (isStopped) {
-                                        tempFile.delete()
-                                        return@withContext Result.failure()
-                                    }
-                                    val read = input.read(buf)
-                                    if (read == -1) break
-                                    output.write(buf, 0, read)
-                                    downloaded += read
-                                }
-                            }
-                        }
-                        offset = end + 1L
-                        val pct = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
-                        if (pct != lastNotifPct && (pct % 5 == 0 || pct == 100)) {
-                            lastNotifPct = pct
-                            runCatching { setForeground(createForegroundInfo(notifId, title, pct, indeterminate = false)) }
-                        }
-                    }
-                } else {
-                    val req = Request.Builder()
-                        .url(stream.url)
-                        .header("User-Agent", stream.userAgent)
-                        .build()
-                    client.newCall(req).execute().use { resp ->
-                        if (!resp.isSuccessful) error("HTTP ${resp.code} al descargar audio")
-                        val body = resp.body ?: error("Respuesta vacía")
-                        val buf = ByteArray(16 * 1024)
-                        body.byteStream().use { input ->
-                            while (true) {
-                                if (isStopped) {
-                                    tempFile.delete()
-                                    return@withContext Result.failure()
-                                }
-                                val read = input.read(buf)
-                                if (read == -1) break
-                                output.write(buf, 0, read)
-                                downloaded += read
-                            }
-                        }
-                    }
-                }
+            val downloadedOk = downloadWithRangeAndFallback(
+                initialUrl = stream.url,
+                userAgent = stream.userAgent,
+                totalSize = stream.size,
+                destFile = tempFile,
+                onProgress = { pct ->
+                    setForeground(createForegroundInfo(notifId, title, pct, indeterminate = false))
+                },
+                refreshUrl = {
+                    visionOs.audioStream(videoId, api.visitorData(forceFresh = true), opus = false).url
+                },
+            )
+            if (!downloadedOk) {
+                tempFile.delete()
+                return@withContext Result.failure()
             }
 
             if (finalFile.exists()) finalFile.delete()
@@ -155,23 +101,61 @@ class DownloadWorker(
             }
 
             var savedCoverPath: String? = null
+            var coverBytes: ByteArray? = null
             if (!coverUrl.isNullOrBlank()) {
                 runCatching {
                     val coverFile = File(coverDir, "$videoId.jpg")
                     client.newCall(Request.Builder().url(coverUrl).build()).execute().use { cResp ->
                         if (cResp.isSuccessful) {
-                            cResp.body?.byteStream()?.use { inp ->
-                                FileOutputStream(coverFile).use { out -> inp.copyTo(out) }
-                            }
-                            if (coverFile.exists() && coverFile.length() > 0) {
-                                savedCoverPath = coverFile.absolutePath
+                            val bytes = cResp.body?.bytes()
+                            if (bytes != null && bytes.isNotEmpty()) {
+                                coverBytes = bytes
+                                FileOutputStream(coverFile).use { out -> out.write(bytes) }
+                                if (coverFile.exists() && coverFile.length() > 0) {
+                                    savedCoverPath = coverFile.absolutePath
+                                }
                             }
                         }
                     }
+                }.onFailure { e ->
+                    Log.w(TAG, "No se pudo descargar carátula para $videoId: ${e.message}")
                 }
             }
 
-            val totalBytes = finalFile.length() + (savedCoverPath?.let { File(it).length() } ?: 0L)
+            if (ext == "m4a") {
+                runCatching {
+                    Mp4TagWriter.writeTags(
+                        file = finalFile,
+                        title = title,
+                        artist = artists,
+                        album = albumTitle ?: "SONDA",
+                        comment = Mp4TagWriter.buildCommentMarker(videoId),
+                        coverJpeg = coverBytes,
+                    )
+                }.onFailure { e ->
+                    Log.w(TAG, "No se pudieron escribir metadatos MP4 para $videoId: ${e.message}")
+                }
+            }
+
+            val exportedUri = if (ext == "m4a" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                runCatching {
+                    exportToPublicMusicFolder(finalFile, videoId, title, artists, albumTitle, ext)
+                }.onFailure { e ->
+                    Log.w(TAG, "Error exportando a Music/SONDA/ para $videoId: ${e.message}", e)
+                }.getOrNull()
+            } else {
+                null
+            }
+
+            val audioBytes = finalFile.length()
+            val storedAudioPath = if (exportedUri != null) {
+                runCatching { finalFile.delete() }
+                exportedUri.toString()
+            } else {
+                finalFile.absolutePath
+            }
+
+            val totalBytes = audioBytes + (savedCoverPath?.let { File(it).length() } ?: 0L)
             val entity = DownloadedTrackEntity(
                 videoId = videoId,
                 title = title,
@@ -179,14 +163,13 @@ class DownloadWorker(
                 albumTitle = albumTitle,
                 albumId = albumId,
                 durationSec = durationSec,
-                audioPath = finalFile.absolutePath,
+                audioPath = storedAudioPath,
                 coverPath = savedCoverPath,
                 sizeBytes = totalBytes,
                 downloadedAtMs = System.currentTimeMillis(),
             )
             DownloadDatabase.getInstance(applicationContext).downloadDao().upsert(entity)
-            runCatching { exportToPublicMusicFolder(finalFile, title, artists, albumTitle, ext) }
-            Log.d(TAG, "Descarga completada: $title ($videoId, ${totalBytes / 1024} KB)")
+            Log.d(TAG, "Descarga completada: $title ($videoId, ${totalBytes / 1024} KB, uri=$storedAudioPath)")
             Result.success()
         } catch (e: Exception) {
             tempFile.delete()
@@ -194,6 +177,89 @@ class DownloadWorker(
             showRetryNotification(notifId + 1, videoId, title, artists, albumTitle, albumId, durationSec, coverUrl)
             Result.failure()
         }
+    }
+
+    private suspend fun downloadWithRangeAndFallback(
+        initialUrl: String,
+        userAgent: String,
+        totalSize: Long,
+        destFile: File,
+        onProgress: suspend (Int) -> Unit,
+        refreshUrl: suspend () -> String,
+    ): Boolean {
+        val chunkSize = 512L * 1024L
+        var activeUrl = initialUrl
+        var triedSecondHost = false
+        var triedRefresh = false
+
+        FileOutputStream(destFile).use { output ->
+            var offset = 0L
+            var knownTotal = totalSize
+            var lastNotifPct = -1
+
+            while (knownTotal <= 0L || offset < knownTotal) {
+                if (isStopped) return false
+                val end = if (knownTotal > 0L) minOf(offset + chunkSize - 1L, knownTotal - 1L) else offset + chunkSize - 1L
+                val req = Request.Builder()
+                    .url(activeUrl)
+                    .header("User-Agent", userAgent)
+                    .header("Range", "bytes=$offset-$end")
+                    .build()
+
+                val code = client.newCall(req).execute().use { resp ->
+                    if (resp.code == 403) return@use 403
+                    if (!resp.isSuccessful) error("HTTP ${resp.code} al descargar audio")
+                    val contentRange = resp.header("Content-Range")
+                    if (contentRange != null) {
+                        val totalPart = contentRange.substringAfter('/', "").toLongOrNull()
+                        if (totalPart != null && totalPart > 0L) knownTotal = totalPart
+                    } else if (offset == 0L && knownTotal <= 0L) {
+                        val len = resp.body?.contentLength() ?: -1L
+                        if (len > 0L) knownTotal = len
+                    }
+                    val body = resp.body ?: error("Respuesta vacía")
+                    val buf = ByteArray(16 * 1024)
+                    body.byteStream().use { inp ->
+                        while (true) {
+                            if (isStopped) return false
+                            val read = inp.read(buf)
+                            if (read == -1) break
+                            output.write(buf, 0, read)
+                            offset += read
+                            if (knownTotal > 0L) {
+                                val pct = ((offset * 100L) / knownTotal).toInt().coerceIn(0, 100)
+                                if (pct != lastNotifPct && (pct % 5 == 0 || pct == 100)) {
+                                    lastNotifPct = pct
+                                    onProgress(pct)
+                                }
+                            }
+                        }
+                    }
+                    resp.code
+                }
+
+                if (code == 403) {
+                    if (!triedSecondHost) {
+                        val alt = com.ytmrs.android.playback.StreamBuffer.secondHost(activeUrl)
+                        if (alt != null) {
+                            triedSecondHost = true
+                            activeUrl = alt
+                            continue
+                        }
+                    }
+                    if (!triedRefresh) {
+                        triedRefresh = true
+                        triedSecondHost = false
+                        activeUrl = refreshUrl()
+                        continue
+                    }
+                    error("HTTP 403 al descargar audio")
+                }
+
+                if (knownTotal <= 0L) break
+            }
+        }
+        return destFile.exists() && destFile.length() > 0L
     }
 
     private fun ensureChannel() {
@@ -261,26 +327,27 @@ class DownloadWorker(
 
     private fun exportToPublicMusicFolder(
         sourceFile: File,
+        videoId: String,
         title: String,
         artists: String,
         albumTitle: String?,
         ext: String,
-    ) {
+    ): Uri? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !sourceFile.exists() || sourceFile.length() <= 0L) {
-            return
+            return null
         }
         val resolver = applicationContext.contentResolver
         val baseName = listOf(title, artists)
             .filter { it.isNotBlank() }
             .joinToString(" - ")
             .replace(Regex("""[\\/:*?"<>|]"""), "_")
-            .take(100)
+            .take(86)
             .ifBlank { sourceFile.nameWithoutExtension }
-        val displayName = "$baseName.$ext"
+        val displayName = "$baseName [$videoId].$ext"
         val relativePath = "${Environment.DIRECTORY_MUSIC}/SONDA/"
         val mimeType = if (ext == "webm") "audio/webm" else "audio/mp4"
 
-        // Evitar duplicados si ya existe en Music/SONDA/
+        // Reutilizar si ya existe en Music/SONDA/
         val projection = arrayOf(MediaStore.Audio.Media._ID)
         val selection = "${MediaStore.Audio.Media.DISPLAY_NAME}=? AND ${MediaStore.Audio.Media.RELATIVE_PATH}=?"
         resolver.query(
@@ -290,26 +357,30 @@ class DownloadWorker(
             arrayOf(displayName, relativePath),
             null,
         )?.use { cursor ->
-            if (cursor.moveToFirst()) return
+            if (cursor.moveToFirst()) {
+                val existingId = cursor.getLong(0)
+                return ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, existingId)
+            }
         }
 
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
             put(MediaStore.Audio.Media.TITLE, title)
             if (artists.isNotBlank()) put(MediaStore.Audio.Media.ARTIST, artists)
-            if (!albumTitle.isNullOrBlank()) put(MediaStore.Audio.Media.ALBUM, albumTitle)
+            put(MediaStore.Audio.Media.ALBUM, albumTitle?.takeIf { it.isNotBlank() } ?: "SONDA")
             put(MediaStore.Audio.Media.MIME_TYPE, mimeType)
             put(MediaStore.Audio.Media.RELATIVE_PATH, relativePath)
             put(MediaStore.Audio.Media.IS_MUSIC, 1)
             put(MediaStore.Audio.Media.IS_PENDING, 1)
         }
-        val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values) ?: return
+        val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values) ?: return null
         try {
             resolver.openOutputStream(uri)?.use { out ->
                 sourceFile.inputStream().use { inp -> inp.copyTo(out) }
             }
             val done = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
             resolver.update(uri, done, null, null)
+            return uri
         } catch (e: Exception) {
             runCatching { resolver.delete(uri, null, null) }
             throw e

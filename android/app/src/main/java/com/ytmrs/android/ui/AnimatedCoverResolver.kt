@@ -438,10 +438,46 @@ fun AnimatedCoverVideo(
             }
     }
 
+    var videoAspect by remember(clipUrl) { mutableStateOf(1f) }
+    var textureRef by remember { mutableStateOf<TextureView?>(null) }
+
+    fun applyCenterCropTransform(tv: TextureView?, aspect: Float) {
+        val view = tv ?: return
+        val vw = view.width.toFloat()
+        val vh = view.height.toFloat()
+        if (vw <= 0f || vh <= 0f || aspect <= 0f) return
+        val viewAspect = vw / vh
+        val scaleX: Float
+        val scaleY: Float
+        if (aspect > viewAspect) {
+            // El video es más ancho que el contenedor: escalar X para cubrir sin deformar
+            scaleX = aspect / viewAspect
+            scaleY = 1f
+        } else {
+            // El video es más alto que el contenedor: escalar Y para cubrir sin deformar
+            scaleX = 1f
+            scaleY = viewAspect / aspect
+        }
+        val matrix = android.graphics.Matrix()
+        matrix.setScale(scaleX, scaleY, vw * 0.5f, vh * 0.5f)
+        view.setTransform(matrix)
+    }
+
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onRenderedFirstFrame() {
                 firstFrameRendered = true
+                applyCenterCropTransform(textureRef, videoAspect)
+            }
+
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    val ratio = (videoSize.width * videoSize.pixelWidthHeightRatio) / videoSize.height.toFloat()
+                    if (ratio.isFinite() && ratio > 0.1f) {
+                        videoAspect = ratio
+                        applyCenterCropTransform(textureRef, ratio)
+                    }
+                }
             }
         }
         player.addListener(listener)
@@ -470,11 +506,18 @@ fun AnimatedCoverVideo(
     AndroidView(
         factory = { ctx ->
             TextureView(ctx).also { tv ->
+                textureRef = tv
+                tv.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    applyCenterCropTransform(tv, videoAspect)
+                }
                 player.setVideoTextureView(tv)
+                applyCenterCropTransform(tv, videoAspect)
             }
         },
         update = { tv ->
+            textureRef = tv
             player.setVideoTextureView(tv)
+            applyCenterCropTransform(tv, videoAspect)
         },
         modifier = modifier
             .fillMaxSize()

@@ -132,6 +132,7 @@ object Lucide {
     const val LOG_OUT = "\uE10E"
     const val DOWNLOAD = "\uE0B2"
     const val TRASH_2 = "\uE18E"
+    const val EQUALIZER = "\uE900"
 }
 
 @Composable
@@ -176,6 +177,7 @@ fun LucideIcon(
         Lucide.LOG_OUT -> R.drawable.ms_logout
         Lucide.DOWNLOAD -> R.drawable.ms_download
         Lucide.TRASH_2 -> R.drawable.ms_delete
+        Lucide.EQUALIZER -> R.drawable.ms_equalizer
         else -> null
     }
     if (iconRes != null) {

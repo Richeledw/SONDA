@@ -48,10 +48,12 @@ data class AppSettings(
     val smartShuffle: Boolean = false,
     val rememberPosition: Boolean = true,
     val crossfadeSec: Int = 3,
-    // Ecualizador
+    // Ecualizador y Crossfeed
     val eqEnabled: Boolean = false,
     val eqNoClip: Boolean = true,
     val eqBands: List<Float> = List(10) { 0f },
+    val crossfeedEnabled: Boolean = false,
+    val crossfeedAmount: Float = 0.50f,
     // Letras
     val lyricsScale: Float = 1.0f,
     val lyricsOffsetMs: Int = 0,
@@ -96,6 +98,8 @@ class SettingsStore(private val context: Context) {
         private val KEY_EQ_ENABLED = booleanPreferencesKey("eq_enabled")
         private val KEY_EQ_NO_CLIP = booleanPreferencesKey("eq_no_clip")
         private val KEY_EQ_BANDS = stringPreferencesKey("eq_bands")
+        private val KEY_CROSSFEED_ENABLED = booleanPreferencesKey("crossfeed_enabled")
+        private val KEY_CROSSFEED_AMOUNT = floatPreferencesKey("crossfeed_amount")
 
         private fun parseEqBands(raw: String?): List<Float> {
             if (raw.isNullOrBlank()) return List(10) { 0f }
@@ -142,6 +146,8 @@ class SettingsStore(private val context: Context) {
             eqEnabled = p[KEY_EQ_ENABLED] ?: false,
             eqNoClip = p[KEY_EQ_NO_CLIP] ?: true,
             eqBands = parseEqBands(p[KEY_EQ_BANDS]),
+            crossfeedEnabled = p[KEY_CROSSFEED_ENABLED] ?: false,
+            crossfeedAmount = (p[KEY_CROSSFEED_AMOUNT] ?: 0.50f).coerceIn(0f, 1f),
             lyricsScale = p[KEY_LYRICS_SCALE] ?: 1.0f,
             lyricsOffsetMs = p[KEY_LYRICS_OFFSET_MS] ?: 0,
             showTranslation = p[KEY_SHOW_TRANSLATION] ?: true,
@@ -183,6 +189,8 @@ class SettingsStore(private val context: Context) {
                 eqEnabled = p[KEY_EQ_ENABLED] ?: false,
                 eqNoClip = p[KEY_EQ_NO_CLIP] ?: true,
                 eqBands = parseEqBands(p[KEY_EQ_BANDS]),
+                crossfeedEnabled = p[KEY_CROSSFEED_ENABLED] ?: false,
+                crossfeedAmount = (p[KEY_CROSSFEED_AMOUNT] ?: 0.50f).coerceIn(0f, 1f),
                 lyricsScale = p[KEY_LYRICS_SCALE] ?: 1.0f,
             lyricsOffsetMs = p[KEY_LYRICS_OFFSET_MS] ?: 0,
             showTranslation = p[KEY_SHOW_TRANSLATION] ?: true,
@@ -220,6 +228,8 @@ class SettingsStore(private val context: Context) {
             p[KEY_EQ_ENABLED] = next.eqEnabled
             p[KEY_EQ_NO_CLIP] = next.eqNoClip
             p[KEY_EQ_BANDS] = next.eqBands.take(10).joinToString(",")
+            p[KEY_CROSSFEED_ENABLED] = next.crossfeedEnabled
+            p[KEY_CROSSFEED_AMOUNT] = next.crossfeedAmount.coerceIn(0f, 1f)
             p[KEY_LYRICS_SCALE] = next.lyricsScale
             p[KEY_LYRICS_OFFSET_MS] = next.lyricsOffsetMs
             p[KEY_SHOW_TRANSLATION] = next.showTranslation
