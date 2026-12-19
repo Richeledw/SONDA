@@ -3,7 +3,7 @@
   "versionName": "1.1.0",
   "versionCode": 9,
   "apkUrl": "https://github.com/Richeledw/SONDA/releases/download/v1.1.0/SONDA-1.1.0.apk",
-  "size": 5976383,
-  "sha256": "c53e6c32dadbf113e015a2309f5828032582caeb4b4b79cedc176f8da0949d29",
+  "size": 5994672,
+  "sha256": "07234e3d287f555dabc5264c3f98c11d9414e38961d71948e134574f13680503",
   "notes": "SONDA v1.1.0 — Reproductor renovado, barra de progreso exacta, Inicio diario y búsqueda inteligente\n\n• Reproductor: diseño inmersivo a pantalla completa con degradado suave de portada y controles mejor ubicados.\n• Barra de progreso precisa: corrige saltos cerca del final (hasta 0,5 s del final real) y evita activación prematura del crossfade tras un salto.\n• Inicio renovado cada día: caché instantánea, refresco automático tras 6 h, tirar para actualizar, historial de 7 días sin duplicados y relleno con continuaciones y Explorar.\n• Búsqueda más precisa: reordenación y filtrado local con tolerancia a erratas, prioridad a pistas oficiales, secciones separadas en Todo e historial borrable.\n• Audio y descargas: motor Crossfeed binaural para auriculares y descargas persistentes en Music/SONDA (.m4a con metadatos)."
 }
