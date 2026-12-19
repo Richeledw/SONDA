@@ -1,0 +1,57 @@
+name: Build SONDA iOS (.ipa)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-release.yml"
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned SONDA.app (iphoneos)
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project SONDA.xcodeproj \
+            -scheme SONDA \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+      - name: Package unsigned .ipa for AltStore / SideStore / Sideloadly
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/SONDA.app Payload/SONDA.app
+          zip -r -9 SONDA-iOS-1.0.0.ipa Payload
+          ls -lh SONDA-iOS-1.0.0.ipa
+
+      - name: Upload SONDA-iOS .ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SONDA-iOS-ipa
+          path: ios/SONDA-iOS-1.0.0.ipa
