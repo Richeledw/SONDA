@@ -1,9 +1,9 @@
 {
-    "tagName":  "v1.0.4",
-    "versionName":  "1.0.4",
-    "versionCode":  8,
-    "apkUrl":  "https://github.com/Richeledw/SONDA/releases/download/v1.0.4/SONDA-1.0.4.apk",
-    "size":  5878423,
-    "sha256":  "19bea9135fd3cdb2c76bf9253468c6ac6d41213a0395c2114a5196b1b78bd418",
-    "notes":  "SONDA v1.0.4 — Rediseño visual, fondo Kawarp AGSL, carátulas animadas e iconos Material Symbols Rounded\n\n• Navegación y mini-reproductor: barra inferior flotante redondeada de 4 pestañas (Inicio, Explorar, Radio, Biblioteca), acceso directo a Radio/Jam y mini-reproductor en cápsula.\n• Ajustes estilo Bitchord: acceso directo desde el avatar de perfil y tarjetas agrupadas con transiciones fluidas.\n• Fondo Kawarp AGSL de PC: shader GPU en tiempo real con ruido Simplex y acento dinámico en el menú inferior según la portada.\n• Carátulas animadas: portadas en movimiento (Apple Music editorialVideo) con pausa automática y ahorro de batería.\n• Iconos y accesibilidad: unificación a Material Symbols Rounded, áreas táctiles ≥ 48 dp y transiciones Shared-Axis X."
+  "tagName": "v1.1.0",
+  "versionName": "1.1.0",
+  "versionCode": 9,
+  "apkUrl": "https://github.com/Richeledw/SONDA/releases/download/v1.1.0/SONDA-1.1.0.apk",
+  "size": 5976383,
+  "sha256": "c53e6c32dadbf113e015a2309f5828032582caeb4b4b79cedc176f8da0949d29",
+  "notes": "SONDA v1.1.0 — Reproductor renovado, barra de progreso exacta, Inicio diario y búsqueda inteligente\n\n• Reproductor: diseño inmersivo a pantalla completa con degradado suave de portada y controles mejor ubicados.\n• Barra de progreso precisa: corrige saltos cerca del final (hasta 0,5 s del final real) y evita activación prematura del crossfade tras un salto.\n• Inicio renovado cada día: caché instantánea, refresco automático tras 6 h, tirar para actualizar, historial de 7 días sin duplicados y relleno con continuaciones y Explorar.\n• Búsqueda más precisa: reordenación y filtrado local con tolerancia a erratas, prioridad a pistas oficiales, secciones separadas en Todo e historial borrable.\n• Audio y descargas: motor Crossfeed binaural para auriculares y descargas persistentes en Music/SONDA (.m4a con metadatos)."
 }
