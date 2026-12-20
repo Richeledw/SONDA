@@ -8,6 +8,7 @@
 -keep class com.ytmrs.android.model.** { *; }
 -keep class com.ytmrs.android.downloads.** { *; }
 -keep class com.ytmrs.android.update.** { *; }
+-keep class com.ytmrs.android.cast.SondaCastOptionsProvider { *; }
 -keep class androidx.media3.** { *; }
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;

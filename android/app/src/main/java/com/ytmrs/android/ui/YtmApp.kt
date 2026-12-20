@@ -360,6 +360,7 @@ fun YtmApp(
     var profileDrawerOpen by remember { mutableStateOf(false) }
     var editProfileOpen by remember { mutableStateOf(false) }
     var loginOpen by remember { mutableStateOf(false) }
+    var castSheetTrack by remember { mutableStateOf<com.ytmrs.android.model.Track?>(null) }
     var nowPlayingOpen by remember { mutableStateOf(false) }
     var nowPlayingInitialTab by remember { mutableStateOf(NowPlayingTab.ART) }
     var statusNotice by remember { mutableStateOf<String?>(null) }
@@ -1192,6 +1193,21 @@ fun YtmApp(
                 )
             }
 
+            if (castSheetTrack != null) {
+                val targetTrack = castSheetTrack!!
+                CastDeviceSheet(
+                    state = castState,
+                    onStartDiscovery = castManager::startDiscovery,
+                    onStopDiscovery = castManager::stopDiscovery,
+                    onSelectDevice = { routeId ->
+                        val pos = if (playerState.currentTrack?.id == targetTrack.id) playerState.positionMs else 0L
+                        castManager.selectDevice(routeId, targetTrack, pos)
+                    },
+                    onDisconnect = castManager::disconnect,
+                    onDismiss = { castSheetTrack = null },
+                )
+            }
+
             if (loginOpen) {
                 GoogleLoginScreen(
                     sessionStore = sessionStore,
@@ -1211,14 +1227,7 @@ fun YtmApp(
                     onSetPlaybackSpeed = playerController::setPlaybackSpeed,
                     castDeviceName = if (castState.isConnected) castState.deviceName else null,
                     onCastClick = {
-                        val activity = context as? androidx.fragment.app.FragmentActivity
-                        if (activity != null) {
-                            castManager.openDevicePicker(
-                                activity = activity,
-                                currentTrack = selectedTrack,
-                                currentPositionMs = if (playerState.currentTrack?.id == selectedTrack.id) playerState.positionMs else 0L,
-                            )
-                        }
+                        castSheetTrack = selectedTrack
                     },
                     onDismiss = {
                         menuTrack = null
