@@ -484,4 +484,6 @@
     <string name="home_sign_in_personalize">Inicia sesión para personalizar tu Inicio</string>
     <string name="search_recent_title">Búsquedas recientes</string>
     <string name="search_clear_history">Borrar</string>
+    <string name="player_cast">Transmitir</string>
+    <string name="player_casting_to">Transmitiendo a %1$s</string>
 </resources>

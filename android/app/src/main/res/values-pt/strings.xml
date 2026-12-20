@@ -484,4 +484,6 @@
     <string name="home_sign_in_personalize">Faça login para personalizar seu Início</string>
     <string name="search_recent_title">Pesquisas recentes</string>
     <string name="search_clear_history">Limpar</string>
+    <string name="player_cast">Transmitir</string>
+    <string name="player_casting_to">Transmitindo para %1$s</string>
 </resources>

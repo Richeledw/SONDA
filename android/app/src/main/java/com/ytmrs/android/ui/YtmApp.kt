@@ -130,6 +130,8 @@ fun YtmApp(
 ) {
     val context = LocalContext.current
     val playerController = remember { PlayerController.getInstance(context) }
+    val castManager = remember { com.ytmrs.android.cast.SondaCastManager.getInstance(context) }
+    val castState by castManager.state.collectAsStateWithLifecycle()
     val settingsStore = remember { SettingsStore(context) }
     val sessionStore = remember { SessionStore.getInstance(context) }
     initNetworkStrings(context)
@@ -141,6 +143,13 @@ fun YtmApp(
     val scope = rememberCoroutineScope()
 
     val homeState by homeViewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        castManager.init(onSessionStarted = {
+            if (playerController.state.value.isPlaying) {
+                playerController.togglePlayPause()
+            }
+        })
+    }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         homeViewModel.refreshIfStale()
     }
@@ -155,6 +164,12 @@ fun YtmApp(
     val userPlaylists by detailViewModel.userPlaylists.collectAsStateWithLifecycle()
     val playlistsLoading by detailViewModel.playlistsLoading.collectAsStateWithLifecycle()
     val playerState by playerController.state.collectAsStateWithLifecycle()
+    LaunchedEffect(playerState.currentTrack?.id, castState.isConnected) {
+        val track = playerState.currentTrack
+        if (castState.isConnected && track != null) {
+            castManager.castTrack(track, playerState.positionMs)
+        }
+    }
     val downloadManager = remember { com.ytmrs.android.downloads.DownloadManager.getInstance(context) }
     val downloads by downloadManager.downloads.collectAsStateWithLifecycle(initialValue = emptyList())
     val totalDownloadBytes by downloadManager.totalBytes.collectAsStateWithLifecycle(initialValue = 0L)
@@ -1048,10 +1063,16 @@ fun YtmApp(
                         detailViewModel.open(DetailRoute.Artist(artistId))
                     },
                     onClose = { nowPlayingOpen = false },
-                    onPlayPause = playerController::togglePlayPause,
+                    onPlayPause = {
+                        if (castState.isConnected) castManager.togglePlayPause()
+                        else playerController.togglePlayPause()
+                    },
                     onNext = playerController::next,
                     onPrevious = playerController::previous,
-                    onSeekTo = playerController::seekTo,
+                    onSeekTo = { ms ->
+                        if (castState.isConnected) castManager.seekTo(ms)
+                        else playerController.seekTo(ms)
+                    },
                     onToggleShuffle = playerController::toggleShuffle,
                     onCycleRepeat = playerController::cycleRepeat,
                     onJumpToQueue = playerController::jumpToQueue,
@@ -1188,6 +1209,17 @@ fun YtmApp(
                     track = selectedTrack,
                     playbackSpeed = playerState.playbackSpeed,
                     onSetPlaybackSpeed = playerController::setPlaybackSpeed,
+                    castDeviceName = if (castState.isConnected) castState.deviceName else null,
+                    onCastClick = {
+                        val activity = context as? androidx.fragment.app.FragmentActivity
+                        if (activity != null) {
+                            castManager.openDevicePicker(
+                                activity = activity,
+                                currentTrack = selectedTrack,
+                                currentPositionMs = if (playerState.currentTrack?.id == selectedTrack.id) playerState.positionMs else 0L,
+                            )
+                        }
+                    },
                     onDismiss = {
                         menuTrack = null
                         menuOwnedContext = null

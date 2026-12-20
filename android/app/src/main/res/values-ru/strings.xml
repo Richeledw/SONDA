@@ -486,4 +486,6 @@
     <string name="home_sign_in_personalize">Войдите, чтобы персонализировать главную</string>
     <string name="search_recent_title">Недавние запросы</string>
     <string name="search_clear_history">Очистить</string>
+    <string name="player_cast">Трансляция</string>
+    <string name="player_casting_to">Трансляция на %1$s</string>
 </resources>

@@ -2421,6 +2421,63 @@ private fun VoxPlayerControlsDock(
     }
 }
 
+@Composable
+private fun CastVectorIcon(
+    size: androidx.compose.ui.unit.Dp,
+    tint: Color,
+    filled: Boolean = false,
+) {
+    Canvas(modifier = Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = w * 0.09f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            join = androidx.compose.ui.graphics.StrokeJoin.Round,
+        )
+        // Marco de pantalla TV (abierto en la esquina inferior izquierda)
+        val screenPath = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.08f, h * 0.36f)
+            lineTo(w * 0.08f, h * 0.22f)
+            quadraticTo(w * 0.08f, h * 0.14f, w * 0.16f, h * 0.14f)
+            lineTo(w * 0.84f, h * 0.14f)
+            quadraticTo(w * 0.92f, h * 0.14f, w * 0.92f, h * 0.22f)
+            lineTo(w * 0.92f, h * 0.78f)
+            quadraticTo(w * 0.92f, h * 0.86f, w * 0.84f, h * 0.86f)
+            lineTo(w * 0.56f, h * 0.86f)
+        }
+        drawPath(path = screenPath, color = tint, style = stroke)
+        if (filled) {
+            drawRoundRect(
+                color = tint.copy(alpha = 0.28f),
+                topLeft = Offset(w * 0.16f, h * 0.22f),
+                size = Size(w * 0.68f, h * 0.56f),
+                cornerRadius = CornerRadius(w * 0.04f, w * 0.04f),
+            )
+        }
+        // Ondas de transmisión en esquina inferior izquierda
+        drawCircle(color = tint, radius = w * 0.055f, center = Offset(w * 0.14f, h * 0.82f))
+        drawArc(
+            color = tint,
+            startAngle = -90f,
+            sweepAngle = 90f,
+            useCenter = false,
+            topLeft = Offset(w * -0.10f, h * 0.62f),
+            size = Size(w * 0.48f, h * 0.48f),
+            style = stroke,
+        )
+        drawArc(
+            color = tint,
+            startAngle = -90f,
+            sweepAngle = 90f,
+            useCenter = false,
+            topLeft = Offset(w * -0.24f, h * 0.48f),
+            size = Size(w * 0.76f, h * 0.76f),
+            style = stroke,
+        )
+    }
+}
+
 private fun safeSeekTargetMs(fraction: Float, durationMs: Long): Long =
     com.ytmrs.android.playback.SeekMath.targetFromFraction(fraction, durationMs)
 

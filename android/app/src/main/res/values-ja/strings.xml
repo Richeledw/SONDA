@@ -483,4 +483,6 @@
     <string name="home_sign_in_personalize">ログインしてホームをパーソナライズ</string>
     <string name="search_recent_title">最近の検索</string>
     <string name="search_clear_history">クリア</string>
+    <string name="player_cast">キャスト</string>
+    <string name="player_casting_to">%1$s にキャスト中</string>
 </resources>

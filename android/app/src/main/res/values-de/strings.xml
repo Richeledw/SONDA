@@ -484,4 +484,6 @@
     <string name="home_sign_in_personalize">Melde dich an, um deine Startseite zu personalisieren</string>
     <string name="search_recent_title">Letzte Suchanfragen</string>
     <string name="search_clear_history">Löschen</string>
+    <string name="player_cast">Streamen</string>
+    <string name="player_casting_to">Wiedergabe auf %1$s</string>
 </resources>

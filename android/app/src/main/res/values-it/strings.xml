@@ -484,4 +484,6 @@
     <string name="home_sign_in_personalize">Accedi per personalizzare la tua Home</string>
     <string name="search_recent_title">Ricerche recenti</string>
     <string name="search_clear_history">Cancella</string>
+    <string name="player_cast">Trasmetti</string>
+    <string name="player_casting_to">Trasmissione su %1$s</string>
 </resources>

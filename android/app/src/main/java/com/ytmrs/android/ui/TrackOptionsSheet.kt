@@ -88,6 +88,8 @@ fun TrackOptionsSheet(
     onAddToQueue: (Track) -> Unit,
     onStartRadio: (Track) -> Unit,
     onGoToAlbum: ((String) -> Unit)? = null,
+    castDeviceName: String? = null,
+    onCastClick: (() -> Unit)? = null,
     onGoToArtist: ((String) -> Unit)? = null,
     onAddToPlaylist: ((Track) -> Unit)? = null,
     onRemoveFromPlaylist: ((Track) -> Unit)? = null,
@@ -374,6 +376,18 @@ fun TrackOptionsSheet(
                 label = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.track_play_next),
                 onClick = { requestClose { onPlayNext(track) } },
             )
+            if (onCastClick != null) {
+                val castLabel = if (!castDeviceName.isNullOrBlank()) {
+                    androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.player_casting_to, castDeviceName)
+                } else {
+                    androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.player_cast)
+                }
+                TrackOptionRow(
+                    glyph = Lucide.RADIO,
+                    label = castLabel,
+                    onClick = { requestClose { onCastClick() } },
+                )
+            }
             TrackOptionRow(
                 glyph = Lucide.LIST_MUSIC,
                 label = androidx.compose.ui.res.stringResource(com.ytmrs.android.R.string.track_add_queue),

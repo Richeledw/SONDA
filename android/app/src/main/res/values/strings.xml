@@ -484,4 +484,6 @@
     <string name="home_sign_in_personalize">Sign in to personalize your Home feed</string>
     <string name="search_recent_title">Recent searches</string>
     <string name="search_clear_history">Clear</string>
+    <string name="player_cast">Cast</string>
+    <string name="player_casting_to">Casting to %1$s</string>
 </resources>
